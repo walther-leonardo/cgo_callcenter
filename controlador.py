@@ -13,7 +13,9 @@ from pathlib import Path
 # CONFIGURACIÓN
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(
+    __file__
+).resolve().parent
 
 DATA_DIR = (
     PROJECT_ROOT
@@ -33,18 +35,8 @@ LOCK_PATH = (
 
 # ============================================================
 # HORARIOS OPERATIVOS
-# ============================================================
 #
-# weekday():
-#   0 = lunes
-#   1 = martes
-#   2 = miércoles
-#   3 = jueves
-#   4 = viernes
-#   5 = sábado
-#   6 = domingo
-#
-# Lunes a viernes:
+# L-V:
 #   08:00 - 19:00
 #   intensivo desde 17:00
 #
@@ -63,74 +55,86 @@ HORARIOS = {
         "fin": time(19, 0),
         "inicio_intensivo": time(17, 0),
     },
+
     1: {
         "activo": True,
         "inicio": time(8, 0),
         "fin": time(19, 0),
         "inicio_intensivo": time(17, 0),
     },
+
     2: {
         "activo": True,
         "inicio": time(8, 0),
         "fin": time(19, 0),
         "inicio_intensivo": time(17, 0),
     },
+
     3: {
         "activo": True,
         "inicio": time(8, 0),
         "fin": time(19, 0),
         "inicio_intensivo": time(17, 0),
     },
+
     4: {
         "activo": True,
         "inicio": time(8, 0),
         "fin": time(19, 0),
         "inicio_intensivo": time(17, 0),
     },
+
     5: {
         "activo": True,
         "inicio": time(8, 0),
-        "fin": time(19, 0),
-        "inicio_intensivo": time(17, 0),
+        "fin": time(13, 0),
+        "inicio_intensivo": time(12, 0),
     },
+
     6: {
-        "activo": True,
-        "inicio": time(8, 0),
-        "fin": time(19, 0),
-        "inicio_intensivo": time(17, 0),
+        "activo": False,
+        "inicio": None,
+        "fin": None,
+        "inicio_intensivo": None,
     },
 }
 
 
 # ============================================================
 # FUENTES
-# ============================================================
 #
-# IMPORTANTE:
-#
-# El orden de este diccionario también define el orden de
-# ejecución.
-#
+# Orden de ejecución:
 # 1. ClearMechanic
 # 2. CloudTalk
+# 3. Efectividad
 #
-# subprocess.run() es bloqueante, por lo que CloudTalk
-# solamente podrá iniciar cuando ClearMechanic haya terminado.
+# Todas se ejecutan secuencialmente.
 # ============================================================
 
 FUENTES = {
     "clearmechanic": {
         "activo": True,
-        "script": "actualizador.py",
+        "script":
+            "actualizador.py",
         "intervalo_normal": 5,
         "intervalo_intensivo": 3,
     },
 
     "cloudtalk": {
         "activo": True,
-        "script": "actualizador_cloudtalk.py",
+        "script":
+            "actualizador_cloudtalk.py",
         "intervalo_normal": 5,
         "intervalo_intensivo": 3,
+    },
+
+    "efectividad": {
+        "activo": True,
+        "script":
+            "actualizador_efectividad.py",
+
+        "intervalo_normal": 60,
+        "intervalo_intensivo": 60,
     },
 }
 
@@ -140,10 +144,6 @@ FUENTES = {
 # ============================================================
 
 def cargar_estado() -> dict:
-    """
-    Recupera la fecha/hora de la última actualización
-    exitosa de cada fuente.
-    """
 
     if not ESTADO_PATH.exists():
         return {}
@@ -169,9 +169,6 @@ def cargar_estado() -> dict:
 def guardar_estado(
     estado: dict,
 ) -> None:
-    """
-    Guarda el estado del controlador.
-    """
 
     DATA_DIR.mkdir(
         parents=True,
@@ -198,23 +195,19 @@ def guardar_estado(
 def obtener_configuracion_horaria(
     ahora: datetime,
 ) -> dict | None:
-    """
-    Devuelve la configuración correspondiente al día actual.
-
-    Si el día está deshabilitado o estamos fuera del horario
-    operativo, devuelve None.
-    """
 
     configuracion = HORARIOS.get(
         ahora.weekday()
     )
 
     if not configuracion:
+
         return None
 
     if not configuracion[
         "activo"
     ]:
+
         return None
 
     hora_actual = ahora.time()
@@ -228,6 +221,7 @@ def obtener_configuracion_horaria(
             "fin"
         ]
     ):
+
         return None
 
     return configuracion
@@ -238,9 +232,6 @@ def obtener_intervalo(
     fuente: dict,
     horario: dict,
 ) -> int:
-    """
-    Determina la frecuencia aplicable según la hora actual.
-    """
 
     if (
         ahora.time()
@@ -248,6 +239,7 @@ def obtener_intervalo(
             "inicio_intensivo"
         ]
     ):
+
         return int(
             fuente[
                 "intervalo_intensivo"
@@ -262,7 +254,7 @@ def obtener_intervalo(
 
 
 # ============================================================
-# CONTROL DE FRECUENCIA
+# FRECUENCIA
 # ============================================================
 
 def corresponde_actualizar(
@@ -270,11 +262,9 @@ def corresponde_actualizar(
     ultima_ejecucion: datetime | None,
     intervalo_minutos: int,
 ) -> bool:
-    """
-    Indica si ya transcurrió el intervalo necesario.
-    """
 
     if ultima_ejecucion is None:
+
         return True
 
     minutos_transcurridos = (
@@ -290,14 +280,10 @@ def corresponde_actualizar(
 
 
 # ============================================================
-# BLOQUEO DE EJECUCIÓN
+# LOCK
 # ============================================================
 
 def adquirir_lock() -> bool:
-    """
-    Evita que existan dos controladores ejecutándose
-    simultáneamente.
-    """
 
     DATA_DIR.mkdir(
         parents=True,
@@ -328,13 +314,11 @@ def adquirir_lock() -> bool:
         return True
 
     except FileExistsError:
+
         return False
 
 
 def liberar_lock() -> None:
-    """
-    Elimina el bloqueo al terminar la ejecución.
-    """
 
     if LOCK_PATH.exists():
 
@@ -342,26 +326,18 @@ def liberar_lock() -> None:
 
 
 # ============================================================
-# EJECUCIÓN DE FUENTES
+# EJECUCIÓN
 # ============================================================
 
 def ejecutar_fuente(
     nombre: str,
     configuracion: dict,
 ) -> bool:
-    """
-    Ejecuta una fuente y espera hasta que termine.
-
-    La ejecución es deliberadamente síncrona:
-    no se inicia ninguna otra fuente mientras este
-    subprocess siga activo.
-
-    Devuelve True solamente si terminó correctamente.
-    """
 
     script = (
         PROJECT_ROOT
-        / configuracion[
+        /
+        configuracion[
             "script"
         ]
     )
@@ -369,18 +345,16 @@ def ejecutar_fuente(
     if not script.exists():
 
         raise FileNotFoundError(
-            f"No existe el script de la fuente "
-            f"{nombre}: {script}"
+            f"No existe el script "
+            f"de {nombre}: {script}"
         )
 
     print()
     print("=" * 68)
-
     print(
         f"ACTUALIZANDO FUENTE: "
         f"{nombre.upper()}"
     )
-
     print("=" * 68)
 
     inicio = datetime.now()
@@ -403,7 +377,7 @@ def ejecutar_fuente(
 
     fin = datetime.now()
 
-    duracion_segundos = int(
+    duracion = int(
         (
             fin
             -
@@ -412,7 +386,7 @@ def ejecutar_fuente(
     )
 
     minutos, segundos = divmod(
-        duracion_segundos,
+        duracion,
         60,
     )
 
@@ -426,8 +400,7 @@ def ejecutar_fuente(
         )
 
         print(
-            f"⏱️ Duración: "
-            f"{minutos}m {segundos:02d}s"
+            f"⏱️ {minutos}m {segundos:02d}s"
         )
 
         return False
@@ -438,32 +411,25 @@ def ejecutar_fuente(
     )
 
     print(
-        f"⏱️ Duración: "
-        f"{minutos}m {segundos:02d}s"
+        f"⏱️ {minutos}m {segundos:02d}s"
     )
 
     return True
 
 
 # ============================================================
-# ORQUESTADOR
+# CONTROLADOR
 # ============================================================
 
 def ejecutar_controlador() -> None:
-    """
-    Decide qué fuentes deben actualizarse.
-
-    Las fuentes se ejecutan secuencialmente.
-
-    Nunca se ejecutan ClearMechanic y CloudTalk
-    simultáneamente.
-    """
 
     ahora = datetime.now()
 
     print()
     print("=" * 68)
-    print("CGO CALL CENTER — CONTROLADOR")
+    print(
+        "CGO CALL CENTER — CONTROLADOR"
+    )
     print("=" * 68)
 
     print(
@@ -471,10 +437,8 @@ def ejecutar_controlador() -> None:
         f"{ahora:%d/%m/%Y %H:%M:%S}"
     )
 
-    horario = (
-        obtener_configuracion_horaria(
-            ahora
-        )
+    horario = obtener_configuracion_horaria(
+        ahora
     )
 
     if horario is None:
@@ -489,25 +453,14 @@ def ejecutar_controlador() -> None:
 
     fuentes_ejecutadas = 0
 
-    # --------------------------------------------------------
-    # IMPORTANTE:
-    #
-    # Este loop es deliberadamente secuencial.
-    #
-    # ejecutar_fuente() usa subprocess.run(), que no retorna
-    # hasta que el script de la fuente haya finalizado.
-    # --------------------------------------------------------
-
     for nombre, configuracion in FUENTES.items():
 
         if not configuracion[
             "activo"
         ]:
+
             continue
 
-        # Usamos la hora real antes de evaluar cada fuente.
-        # Esto es importante porque la fuente anterior puede
-        # haber demorado varios minutos.
         ahora_fuente = datetime.now()
 
         horario_fuente = (
@@ -518,10 +471,9 @@ def ejecutar_controlador() -> None:
 
         if horario_fuente is None:
 
-            print()
             print(
                 f"⏸️ {nombre}: "
-                f"ya estamos fuera del horario operativo."
+                "fuera del horario operativo."
             )
 
             continue
@@ -532,7 +484,7 @@ def ejecutar_controlador() -> None:
             horario=horario_fuente,
         )
 
-        ultima_ejecucion_texto = (
+        ultima_texto = (
             estado
             .get(
                 nombre,
@@ -545,23 +497,26 @@ def ejecutar_controlador() -> None:
 
         ultima_ejecucion = None
 
-        if ultima_ejecucion_texto:
+        if ultima_texto:
 
             try:
 
                 ultima_ejecucion = (
                     datetime.fromisoformat(
-                        ultima_ejecucion_texto
+                        ultima_texto
                     )
                 )
 
             except ValueError:
+
                 ultima_ejecucion = None
 
         if not corresponde_actualizar(
             ahora=ahora_fuente,
-            ultima_ejecucion=ultima_ejecucion,
-            intervalo_minutos=intervalo,
+            ultima_ejecucion=
+                ultima_ejecucion,
+            intervalo_minutos=
+                intervalo,
         ):
 
             print(
@@ -578,14 +533,8 @@ def ejecutar_controlador() -> None:
         )
 
         if not exito:
-            continue
 
-        # ----------------------------------------------------
-        # La hora guardada es la hora de FINALIZACIÓN.
-        #
-        # Esto evita que una fuente lenta vuelva a considerarse
-        # vencida inmediatamente después de terminar.
-        # ----------------------------------------------------
+            continue
 
         fecha_fin = datetime.now()
 

@@ -26,6 +26,7 @@ ASESOR_ALIAS = {
     "Sergio Huaman Herencia":        "Sergio Huaman Herencia",
     "Darwin Lopez Gomez":        "Darwin Lopez",
     "Darwin Lopez":        "Darwin Lopez",
+    "Ronny Robles Pascual": "Ronny Robles",
 
     # --------------------------------------------------------
     # SAN MIGUEL
@@ -51,6 +52,7 @@ ASESOR_SEDE = {
     "Liliana Camargo":        "SAN ISIDRO",
     "Sergio Huaman Herencia":        "SAN ISIDRO",
     "Darwin Lopez":        "SAN ISIDRO",
+    "Ronny Robles": "SAN ISIDRO",
     # --------------------------------------------------------
     # SAN MIGUEL
     # --------------------------------------------------------

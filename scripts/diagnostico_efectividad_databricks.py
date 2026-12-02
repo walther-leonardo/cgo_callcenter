@@ -24,8 +24,6 @@ from efectividad_reportes import (
     construir_detalle_efectividad,
     validar_detalle_efectividad,
     imprimir_auditoria_detalle,
-    construir_scorecards_operativos,
-    CONFIG_SCORECARD_2026,
 )
 
 from database import (
