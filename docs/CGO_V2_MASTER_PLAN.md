@@ -17,7 +17,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D01 | Independent applications | Citas Motos V2 handles appointments; CGO consumes its API and handles analytics. No direct dependency on its production database. |
 | D02 | Separate business units | Autos and Motos have distinct views and business configurations; share processing logic wherever reliable. No consolidated business dashboard required. Physical database layout by unit not yet decided in this conversation. |
 | D03 | Flutter Web + Python API | Gradual replacement of Streamlit presentation, preserving applicable Python logic. |
-| D04 | Separate V2 development branch | Keep `main` available for production fixes; develop backend/frontend in proposed `feature/cgo-v2`; review production fixes for propagation. No cutover before validation and approval. |
+| D04 | Separate V2 development branch | Keep `main` available for production fixes; develop backend/frontend in `feature/cgo-v2`; review production fixes for propagation. No cutover before validation and approval. |
 | D05 | Automated testing | Assistant/agent runs API tests when execution access exists; pytest and GitHub Actions proposed. User primarily validates business behavior. Cover permissions, calculations, data isolation, invalid requests, failures and regression. |
 | D06 | Isolated development database | Never connect development writes to production. Use isolated copies or fixtures for testing; D16 supersedes any assumption that full legacy history must be migrated. |
 | D07 | Self-hosted infrastructure | Dedicated mini PC, Cloudflare Tunnel, web/API available 24/7 when server and internet are available; configurable collection hours. No Firebase Hosting required. Windows temporarily, Linux intended for permanent server. |
@@ -89,7 +89,7 @@ GitHub `main` inspected during conversation; exact commit and local runtime stat
 - Current laptop can lose connectivity or shut down; recovery from saved state is essential.
 - Current configuration is scattered across Python modules; centralize in V2.
 - Previous ClearMechanic column header compatibility issue was discussed; resolution not verified here.
-- No V2 implementation, API tests, migration, deployment or branch creation verified yet.
+- V2 branch and documentation placement verified at GitHub; no V2 implementation, API tests, migration or deployment yet.
 
 ## 5. Proposed roadmap — not yet approved implementation plan
 
@@ -109,7 +109,7 @@ Sequence is provisional; finalize after design approval. Existing production rem
 
 | Date | Work completed | Evidence / remaining work |
 |---|---|---|
-| 2026-12-08 | Created `feature/cgo-v2` from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21` and placed this decision record at `docs/CGO_V2_MASTER_PLAN.md`. | Repository setup only. Verify the branch head, committed file and comparison against `main`; design discovery and all software phases remain open. |
+| 2026-12-08 | Created `feature/cgo-v2` from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21` and placed this decision record at `docs/CGO_V2_MASTER_PLAN.md`. | Verified committed file content at `fa112134a6c28f008ff7caef84513b85cb491216`; branch was one commit ahead of `main`, with only this document added. Design discovery and all software phases remain open. |
 
 ## 6. Validation register
 
