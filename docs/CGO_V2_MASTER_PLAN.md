@@ -36,6 +36,8 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D20 | Whaticket exclusively analytical | Read-only collection and KPIs; no outbound customer messaging, ticket assignment or chat management. |
 | D21 | Efficient synchronization | Incremental synchronization where reliable; full snapshots where required; checkpoints after successful persistence; handle updates/cancellations, duplicates, paging, retries and reconciliation. |
 
+| D22 | Shared SAP/Databricks effectiveness source | User confirms both units use the same SAP tables: Autos sector 13, Motos sector 14. Parameterize sector in shared query; validate matching fields and sector isolation before implementation. |
+
 ### Permissions (D08)
 
 | Permission | Superadmin | Admin | Supervisor | Viewer |
@@ -130,7 +132,7 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 
 ## 7. Open questions / dependencies
 
-- Confirm Motos effectiveness source and available matching fields in Databricks; verify current V1 exact rules and month attribution before changing anything.
+- Motos effectiveness source confirmed (D22); verify sector filters, available matching fields, current V1 exact rules and month attribution before changing anything.
 - Verify Motos API filtering, update timestamps, cancellation and rescheduling behavior; inspect actual Whaticket/CloudTalk contracts.
 - Decide exact physical database segmentation for Autos/Motos and shared configuration, separately from already agreed dev/prod isolation.
 - Define workshop-level target allocation and proportional capacity calculation (including shared agents, working hours, overlapping restrictions, rounding and retroactive adjustments).
@@ -141,9 +143,9 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 
 ## 8. Session handoff and maintenance protocol
 
-**Last confirmed decision:** D21, incremental synchronization.
+**Last confirmed decision:** D22, shared SAP/Databricks effectiveness source (Autos 13, Motos 14).
 **Current phase:** Requirements discovery / Grill Me; branch and plan setup complete, software implementation not started. One material question at a time, reuse existing answers, provide a recommendation and rationale.
-**Next recommended action:** Resolve Motos effectiveness source and attribution feasibility (inspect Databricks integration and Motos API contract first). Then settle remaining material decisions, approve design and write the implementation plan.
+**Next recommended action:** Resolve physical database segmentation for Autos/Motos and shared configuration. Inspect Databricks integration and Motos API contract to validate D22; then settle remaining material decisions, approve design and write implementation plan.
 
 For each future session:
 1. Read this file first; consult only relevant source files or earlier context if needed to resolve gaps. Treat it as a working record, not a substitute for current code or security checks.
