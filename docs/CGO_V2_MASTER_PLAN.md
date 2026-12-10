@@ -1,6 +1,6 @@
 # CGO Call Center V2 — Master Plan
 
-**Updated:** 2026-12-08 | **Status:** Requirements discovery; design not yet approved
+**Updated:** 2026-12-10 | **Status:** Requirements discovery; design not yet approved
 **Repository:** https://github.com/walther-leonardo/cgo_callcenter
 **Production:** `main` (existing Streamlit application)
 **Development branch:** `feature/cgo-v2` (created from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21`)
@@ -15,7 +15,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | ID | Decision | Requirements / implications |
 |---|---|---|
 | D01 | Independent applications | Citas Motos V2 handles appointments; CGO consumes its API and handles analytics. No direct dependency on its production database. |
-| D02 | Separate business units | Autos and Motos have distinct views and business configurations; share processing logic wherever reliable. No consolidated business dashboard required. Physical database layout by unit not yet decided in this conversation. |
+| D02 | Separate business units | Autos and Motos have distinct views and business configurations; share processing logic wherever reliable. No consolidated business dashboard required. Physical separation confirmed in D23. |
 | D03 | Flutter Web + Python API | Gradual replacement of Streamlit presentation, preserving applicable Python logic. |
 | D04 | Separate V2 development branch | Keep `main` available for production fixes; develop backend/frontend in `feature/cgo-v2`; review production fixes for propagation. No cutover before validation and approval. |
 | D05 | Automated testing | Assistant/agent runs API tests when execution access exists; pytest and GitHub Actions proposed. User primarily validates business behavior. Cover permissions, calculations, data isolation, invalid requests, failures and regression. |
@@ -35,8 +35,13 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D19 | PWA and push | Responsive Flutter Web, installable PWA, desktop/mobile/TV modes, Web Push notifications. No native apps required initially. WhatsApp optional/manual sharing; no personal-account automation dependency. |
 | D20 | Whaticket exclusively analytical | Read-only collection and KPIs; no outbound customer messaging, ticket assignment or chat management. |
 | D21 | Efficient synchronization | Incremental synchronization where reliable; full snapshots where required; checkpoints after successful persistence; handle updates/cancellations, duplicates, paging, retries and reconciliation. |
-
-| D22 | Shared SAP/Databricks effectiveness source | User confirms both units use the same SAP tables: Autos sector 13, Motos sector 14. Parameterize sector in shared query; validate matching fields and sector isolation before implementation. |
+| D22 | Shared SAP/Databricks effectiveness source | Both units use the same SAP tables: Autos sector 13, Motos sector 14. Parameterize sector in shared query; validate matching fields and isolation. |
+| D23 | Three separate SQLite databases | config.db for shared administration; autos.db and motos.db for respective business data. Separate database sets per environment. Reuse access/processing logic. |
+| D24 | Local backup only | Daily local backups of all three databases; default seven-day configurable retention, pre-migration backup, integrity checks, Superadmin-only manual backup/restore, failure alerts. External backups out of scope; disk loss risk accepted. |
+| D25 | Clean initialization | No legacy database records, snapshots, manual corrections, agent configurations or targets migrated. Existing effectiveness functionality was never deployed to production (user report). Preserve matching, attribution, commission logic, manual review, and scorecard/table presentation; reconstruct history from sources. Validate parity and escalate business-rule defects before changing them. |
+| D26 | Historical initialization | Start January 1, 2026 for both units, subject to reliable source coverage; process month by month, configurable starting date per unit. Retain historical effectiveness as it grows; not a rolling 12-month deletion rule. Never invent historical targets or commissions. |
+| D27 | Balanced reconciliation and historical alerts | Current month at least twice daily; previous month daily; older months on demand. Preserve existing matching window; alert on detected changes after normal maturation, especially commission impact. Preserve manual corrections; source modification detection feasibility pending. |
+| D28 | Monthly commission closing | Option B approved: Open (recalculate), Closed (approved amount preserved), Pending adjustment (subsequent change requires review). Analytical results may update; closed commission baseline cannot be silently overwritten. Display differences and alerts; payroll adjustments outside scope. Closing authority, timing and adjustment approval workflow pending. |
 
 ### Permissions (D08)
 
@@ -62,7 +67,7 @@ Prevent privilege escalation; precise account provisioning and audit visibility 
 - One origin for frontend/API preferred. HTTPS, restricted access, protected credentials, backup and recovery required before management rollout. Never put customer data, browser profiles, tokens or credentials in Git.
 - Temporary Windows laptop/PC may be powered off or disconnected. Startup must serve last committed valid data immediately, identify stale sources, resume collection independently, calculate deltas on refresh, and never replace valid data with zeros after a failed job.
 - Operational sources: ClearMechanic (Autos); Citas Motos V2 API (Motos); CloudTalk; Whaticket. Each has independent timestamps, checkpoints, error status and schedules. Default 5-minute normal / 3-minute intensive intervals are proposals based on current scheduling; verify source capacity and limits. Existing weekday hours 08:00–19:00, intensive from 17:00; Saturday 08:00–13:00, intensive from 12:00; Sunday off, all configurable.
-- Effectiveness: Databricks historical initialization, current-period updates at least twice daily, recent closed-period reconciliation and on-demand historical recalculation. Historical corrections may occur; do not assume immutable source rows. Preserve V2 manual overrides, configurations and target history that cannot be reconstructed externally. Confirm legacy override migration needs separately.
+- Effectiveness: Databricks historical initialization, current-period updates at least twice daily, previous-month daily reconciliation and on-demand historical recalculation. Historical corrections may occur; do not assume immutable source rows. Preserve V2 manual overrides, configurations and target history that cannot be reconstructed externally. D25 confirms no legacy migration.
 - Keep compact operational snapshots/events sufficient for today's trend, last successful snapshot, deltas and previous operating-day same-time comparison. No long-term operational reporting. Cleanup must not remove recovery-critical data.
 - Whaticket KPI candidates: incoming/outgoing volume, conversations, open/pending/resolved states, first/average response time, agent productivity, backlog, hourly patterns, appointment linkage only if reliably attributable. Separate bot/system events from human activity where available. No claim of inactivity merely from missing events.
 - Push: operational summaries/alerts and technical alerts with configurable recipients, schedules, deduplication and restricted content; exact event catalog pending. PWA service worker and target browser compatibility need tests, especially iOS and office TVs.
@@ -91,14 +96,14 @@ GitHub `main` inspected during conversation; exact commit and local runtime stat
 - Current laptop can lose connectivity or shut down; recovery from saved state is essential.
 - Current configuration is scattered across Python modules; centralize in V2.
 - Previous ClearMechanic column header compatibility issue was discussed; resolution not verified here.
-- V2 branch and documentation placement verified at GitHub; no V2 implementation, API tests, migration or deployment yet.
+- V2 branch and document verified through GitHub; no V2 implementation, API tests, migration or deployment verified. Existing effectiveness module was never deployed to production, per user.
 
 ## 5. Proposed roadmap — not yet approved implementation plan
 
 | Phase | Deliverables | Status |
 |---|---|---|
 | 0. Requirements and discovery | Decision register, inspect source contracts and existing rules, resolve open questions, compare architecture approaches, approve design | In progress |
-| 1. Foundation | Create/verify V2 branch, isolated environment and DB, API skeleton, Flutter skeleton, authentication/RBAC, test harness/CI, configuration foundation | Branch and plan placement completed; software implementation not started |
+| 1. Foundation | Create/verify V2 branch, isolated environment and DB, API skeleton, Flutter skeleton, authentication/RBAC, test harness/CI, configuration foundation | Branch and document completed; software not started |
 | 2. Operational monitoring | Normalize sources, Autos parity, Motos API adapter, rolling snapshots, deltas, startup cache, independent scheduler and freshness | Not started |
 | 3. Performance | Databricks effectiveness, preserve attribution, scorecards, target distribution, capacity adjustments, agent master, manual review | Not started |
 | 4. Communication analytics | CloudTalk parity, Whaticket integration, activity timeline and verified KPI definitions | Not started |
@@ -109,9 +114,11 @@ Sequence is provisional; finalize after design approval. Existing production rem
 
 ### Progress register
 
-| Date | Work completed | Evidence / remaining work |
+| Date | Completed | Evidence / remaining |
 |---|---|---|
-| 2026-12-08 | Created `feature/cgo-v2` from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21` and placed this decision record at `docs/CGO_V2_MASTER_PLAN.md`. | Verified committed file content at `fa112134a6c28f008ff7caef84513b85cb491216`; branch was one commit ahead of `main`, with only this document added. Design discovery and all software phases remain open. |
+| 2026-12-08 | Branch and master plan created | `feature/cgo-v2` created from `2f6657e93732f6d9385ac61c69a660d2c64f6d21`; document verified at commit `fa112134a6c28f008ff7caef84513b85cb491216`. |
+| 2026-12-08 | D22 recorded | Commit `2c5953317c046f77bb2e0471b026b1908ed1b381`; latest repository document blob verified as `1de2528010978333c3387da7a3c3ea2fbba37ee8`. |
+| 2026-12-10 | D23–D28 confirmed; source excerpts reviewed; updated planning handoff incorporated in `feature/cgo-v2` | Committed in GitHub under `docs/CGO_V2_MASTER_PLAN.md`. No software implementation or tests run. |
 
 ## 6. Validation register
 
@@ -132,20 +139,21 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 
 ## 7. Open questions / dependencies
 
-- Motos effectiveness source confirmed (D22); verify sector filters, available matching fields, current V1 exact rules and month attribution before changing anything.
+- D22 confirms Motos source; verify actual sector filters, matching fields, historical appointment coverage and exact V1 month attribution.
 - Verify Motos API filtering, update timestamps, cancellation and rescheduling behavior; inspect actual Whaticket/CloudTalk contracts.
-- Decide exact physical database segmentation for Autos/Motos and shared configuration, separately from already agreed dev/prod isolation.
+- D23 confirms physical segmentation; finalize schemas, cross-database references and recovery consistency.
 - Define workshop-level target allocation and proportional capacity calculation (including shared agents, working hours, overlapping restrictions, rounding and retroactive adjustments).
-- Decide whether any irreplaceable legacy manual corrections/targets must be migrated despite no full operational history migration.
+- D25 confirms clean start; no legacy records migrated. Verify historical source coverage and commission configuration availability.
+- Define commission closing authority, eligibility date, adjustment review/resolution, alert recipients and detection of older source changes.
 - Define management notification triggers, recipients, confidentiality and TV session behavior.
 - Verify secure process startup on Windows and Linux, backups, restore and browser session renewal.
 - Finalize design alternatives, approved architecture and detailed implementation/testing plan. No production changes before approval.
 
 ## 8. Session handoff and maintenance protocol
 
-**Last confirmed decision:** D22, shared SAP/Databricks effectiveness source (Autos 13, Motos 14).
-**Current phase:** Requirements discovery / Grill Me; branch and plan setup complete, software implementation not started. One material question at a time, reuse existing answers, provide a recommendation and rationale.
-**Next recommended action:** Resolve physical database segmentation for Autos/Motos and shared configuration. Inspect Databricks integration and Motos API contract to validate D22; then settle remaining material decisions, approve design and write implementation plan.
+**Last confirmed decision:** D28, monthly commission closing.
+**Current phase:** Requirements discovery / Grill Me; branch and plan setup complete. One material question at a time. No implementation yet.
+**Next recommended action:** Confirm commission closing authority and timing, then adjustment workflow, target/capacity calculation, operational KPIs, integration contracts, notification and deployment details. Approve design before implementation.
 
 For each future session:
 1. Read this file first; consult only relevant source files or earlier context if needed to resolve gaps. Treat it as a working record, not a substitute for current code or security checks.
@@ -154,4 +162,67 @@ For each future session:
 4. Keep the document concise and avoid sensitive information. Link detailed design/test evidence when it becomes necessary.
 5. Once the V2 branch exists, maintain this record at `docs/CGO_V2_MASTER_PLAN.md` in that branch. Do not commit it to production `main` without explicit agreement.
 
-**Document delivery status:** Master plan committed to `feature/cgo-v2` under `docs/`; design approval remains pending.
+**Document delivery status:** D23–D28 and the draft implementation handoff committed to `feature/cgo-v2` under `docs/CGO_V2_MASTER_PLAN.md`. Design approval remains pending.
+
+
+## 9. Implementation handoff specification (draft; NOT authorization to implement)
+
+The following six sections consolidate the execution requirements. Unresolved business choices must be settled through Grill Me before the final design is approved. The Work agent may inspect sources and update documentation, but must not infer missing business rules or begin product implementation before approval. Routine reversible technical choices may be delegated after approval.
+
+### 9.1 Context and objective
+
+Current production: Streamlit operational Autos monitoring, Python collection and SQLite persistence. Effectiveness/commission code exists but was never deployed to production (user confirmation). V2 adds independent Autos/Motos dashboards, effectiveness and commission management, centralized configuration, role-based access, Whaticket analytics, responsive PWA/TV and notifications. Keep existing production independently maintainable. Exclude legacy data migration, historical operational reporting, booking or customer chat management, native apps, mandatory 2FA, external backups, automatic personal WhatsApp messaging and payroll processing. No production cutover without approval.
+
+### 9.2 Architecture and affected files
+
+Confirmed: Flutter Web/PWA, Python API, independent scheduler, three SQLite databases per isolated environment, self-hosted Windows initially then Linux, Cloudflare Tunnel. Proposed paths: `backend/` (API, services, integrations, persistence, tests), `frontend/` (Flutter lib, assets, tests), `docs/`, `.github/workflows/`. Inspect current imports and preserve existing modules wherever practical: `matching_efectividad.py`, `efectividad_reportes.py`, `actualizador_efectividad.py`, `database.py`, `collector.py`, `procesamiento.py`, `metricas.py`, `scheduler.py`, `controlador.py`, `actualizador.py`, `actualizador_cloudtalk.py`, `cloudtalk_dashboard.py`, `app.py`, Databricks diagnostic scripts and dependencies. Proposed dependencies remain those listed in section 3; verify versions and browser compatibility. Environment-variable names are not approved contracts; inventory existing settings first and document actual names for environment selection, database paths, source URLs/tokens, session secret, Databricks access and Web Push keys in a secrets-free example file. Never commit real credentials or profiles. Keep unit identity explicit in API and cross-database references; SQLite cannot enforce ordinary cross-file foreign keys, so validate references in application services and test restore consistency.
+
+### 9.3 Functional requirements and business rules
+
+- Startup: load last valid committed state before remote refresh; show freshness and unavailable states; failed imports never replace valid data with zeros. Independent jobs, retry recoverable failures, alert on expired sessions, prevent overlapping executions. Preserve only operational data needed for today, previous operating day, deltas and recovery; default seven-day cleanup with exceptions for last valid state.
+- Clean start: initialize schemas and configuration from scratch; historical effectiveness beginning 2026-01-01 only where reliable source inputs exist. Historical appointments may need to come from source systems, not old snapshots. Absence of data is not zero. No historical targets or commissions without valid configuration.
+- Effectiveness baseline verified in `matching_efectividad.py` (`clasificar_nivel`, lines 19–55): difference = attendance date minus scheduled appointment date, in calendar days. N1 = 0; N2 = -1 or +1..+3; N3 = -4..-2 or +4..+7; otherwise ineligible. Candidates match normalized plate. Preserve one-to-one matching and optimization hierarchy: maximize total matches, then N1, then minimize N3, then temporal distance, business priority and deterministic tie-break. Same-agent equivalent candidates: later scheduled time for N1, unique preventive candidate, earliest creation, smaller appointment number. Different-agent conflicts may require manual review. Inspect full code before asserting exact behavior; preserve manual overrides.
+- `actualizador_efectividad.py` currently recalculates current month plus seven previous days, with additional attendance context. V2 current month twice daily minimum, previous month daily, older months on demand. Include cross-month context for both appointments and attendance, avoid duplicates and ensure global matching parity across partitions; do not blindly treat seven days as sufficient for all chained conflicts. Compare prior and new results; alert on detected changes after maturation (scheduled date +7 calendar days, exact cutoff/time semantics to confirm), including changed attribution or commission impact. Detection of changes outside scanned months depends on reliable source change tracking; explicitly report coverage gaps. Deduplicate alerts. Preserve previous valid results on failure.
+- Commission: preserve `calcular_comision_agente` and its dependencies, including current TODOS filter and eligible service-type configuration; inspect exact tiers, rounding, date attribution and missing-configuration behavior before implementing. Existing code is reference, not proof of correctness. Preserve table/scorecard information hierarchy and formulas. Open commissions recalculate; closed baseline is immutable under automatic updates; new results produce a pending adjustment and difference, with original amount retained. Payroll is out of scope. Closing/approval authority and timing pending. Do not assume closed means paid.
+- Monthly targets, closures, caps and cross-unit support per D11–D14; exact allocation/rounding/overlap semantics pending. Permissions per matrix; Viewer cannot export. Backup three databases daily, local only, retention seven days default, integrity checks, pre-migration backup, Superadmin restore, alerts. Restore must not leave cross-file data inconsistent. Protect customer data and password hashes.
+
+### 9.4 Data/API/schema contracts (conceptual, not final)
+
+| Contract | Confirmed / proposed behavior | Pending verification |
+|---|---|---|
+| Databricks | shared SAP tables, sector 13 Autos / 14 Motos; parameterized sector and period | exact tables, fields, query predicates, timestamps, source coverage and matching identifiers |
+| Appointments | ClearMechanic Autos; Citas Motos V2 API Motos; read-only | actual API schema, history, cancellation/update semantics, pagination and authentication |
+| Matching inputs | normalized plate, appointment ID/number, scheduled date/time, creation time, agent, motives; presence ID, visit date, source | exact types, nulls, time zones, identifiers, source mappings |
+| Matching output | appointment/presence association, level, delta days, agent, conflict/manual status | exact legacy columns, scorecard and commission schema |
+| Shared config DB | users, roles/unit access, agent master, targets, schedules, capacity, notifications, audit | exact tables, constraints, versioning |
+| Unit DBs | operational snapshots/events, effectiveness detail, synchronization state; proposed commission baseline/adjustment records | exact table definitions, placement and references |
+| API | authenticated unit-scoped reads, authorized configuration writes, exports, refresh and review actions | routes, request/response schemas, HTTP status conventions; specify before coding |
+
+No invented endpoints or SQL columns. Work agent must inspect actual source contracts and produce explicit schemas and fixtures for approval where business semantics differ. Use Lima time for business dates; verify timestamp conversion against existing rules.
+
+### 9.5 Autonomous testing plan
+
+Proposed pytest, Flutter tests and GitHub Actions; actual commands must be documented from the implemented repository. Use isolated temporary DB sets and sanitized/synthetic fixtures; never write to production. Before delivery execute:
+
+| Test suite | Acceptance criteria |
+|---|---|
+| Legacy reference parity | identical inputs produce equivalent matching, attribution, scorecards, commission tiers/rounding and table data, except explicitly approved changes; document any baseline defects |
+| Matching boundaries | test -5, -4, -2, -1, 0, +1, +3, +4, +7, +8; expected levels as in 9.3; test cross-month/year, overlapping candidates, duplicates, manual review/overrides and partition parity |
+| Reconciliation/commission | repeated refresh is idempotent; late additions/removals/reassignments generate deduplicated alerts; closed approved amount unchanged, difference correct; no invented commission when inputs missing; older unscanned months explicitly marked |
+| Data isolation/auth | unit filters and role permissions enforced server-side, Viewer export denied, unauthorized accesses rejected, separate dev/test/prod paths, no secret exposure |
+| Scheduler/cache | simulate expired session, timeout, invalid file, overlap, interrupted writes, restart and stale data; unaffected jobs continue; previous valid data remains |
+| Targets/capacity | test closures, partial reductions, overlap, cross-unit support, absences, rounding and retroactive changes once formulas approved |
+| Backup/restore | daily/pre-migration backups valid; restore on temporary environment preserves all three DB relationships; retention and permission tests pass; failure alerts visible |
+| Integration contracts | mocked tests plus read-only live checks where authorized; pagination, cancellation, source isolation and checkpoint recovery; missing credentials explicitly blocked |
+| Flutter/PWA/TV | test navigation, responsive layouts, role restrictions, stale indicators, scorecard parity, install/push and target browsers where environment permits |
+
+Record command, environment, commit, pass/fail/skip totals and actual evidence; do not claim unrun live/device tests passed. No critical regression, security failure or unresolved business-rule discrepancy before acceptance. User reviews business behavior and final rollout.
+
+### 9.6 Work protocol and final delivery
+
+1. Read latest master plan and inspect branch status, existing source contracts and baseline. Do not overwrite unrelated commits. Identify discrepancies and resolve business decisions in planning before implementation; use safe technical defaults only for delegated reversible details.
+2. After explicit design approval, write a detailed implementation plan with exact paths, schema migrations, dependencies, contracts, test commands and phase acceptance gates. Work only on feature branch and isolated databases. Implement test-first where practical; run unit, integration and regression tests, investigate failures, record outcomes.
+3. For external credentials or inaccessible runtime, continue independent work with fixtures; report blocked live tests, needed access and precise reproduction steps. Do not bypass permissions or fabricate success. Stop for destructive operations, production deployment, costs, security or unapproved business rule changes. Preserve main.
+4. Report final: branch and commit links, files changed and why, completed requirements/acceptance mapping, exact executed test commands and counts, failed/skipped/blocked tests and reasons, limitations and risks, environment/dependency setup, quick user review steps with expected results, and rollback/recovery instructions. Update progress/validation records. No cutover until user approves.
+
+Planning chat accumulates 5–10 confirmed decisions and delivers updated Markdown to user; Work chat records it in GitHub. Do not commit individual planning decisions from planning chat. This batch contains six decisions D23–D28. Final scope is NOT yet closed.
