@@ -8,7 +8,7 @@
 
 ## 1. Purpose and scope
 
-Build a maintainable, low-cost management platform for PanaAutos Call Center in Lima, Peru. Preserve production continuity while adding independent Autos and Motos modules, near-real-time appointment and communication monitoring, effectiveness and target management, centralized administration, management access, and Whaticket analytics. Reuse validated Python logic rather than rewrite business rules. Citas Motos V2 remains a separate transactional application. CGO is analytical; it does not book appointments or manage customer messages.
+Build a maintainable, low-cost management platform for PanaAutos Call Center in Lima, Peru. Preserve production continuity while adding independent Autos and Motos modules, near-real-time appointment and communication monitoring, effectiveness and target management, centralized administration, management access, and historical commissions. Whaticket analytics is deferred to a future release (D38). Reuse validated Python logic rather than rewrite business rules. Citas Motos V2 remains a separate transactional application. CGO is analytical; it does not book appointments or manage customer messages.
 
 ## 2. Confirmed decision register
 
@@ -21,7 +21,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D05 | Automated testing | Assistant/agent runs API tests when execution access exists; pytest and GitHub Actions proposed. User primarily validates business behavior. Cover permissions, calculations, data isolation, invalid requests, failures and regression. |
 | D06 | Isolated development database | Never connect development writes to production. Use isolated copies or fixtures for testing; D16 supersedes any assumption that full legacy history must be migrated. |
 | D07 | Self-hosted infrastructure | Dedicated mini PC, Cloudflare Tunnel, web/API available 24/7 when server and internet are available; configurable collection hours. No Firebase Hosting required. Windows temporarily, Linux intended for permanent server. |
-| D08 | Roles and unit permissions | Superadmin, Admin, Supervisor, Viewer. Viewer cannot export. Enforce role and unit access in API. See permissions matrix. |
+| D08 | Roles and unit permissions | Superadmin, Admin, Supervisor, Viewer. Viewer cannot export. Enforce role and unit access in API; see updated matrix and D32–D35. |
 | D09 | Local authentication | Username/password, administrator-created accounts, password change at first login, admin reset, secure hashing, rate limiting, session expiry and activity logs. No mandatory 2FA for now. |
 | D10 | Centralized configuration | Manage routine rules, agents, sites, goals, schedules, frequencies and notifications via web UI; validate and audit changes; apply without restart where practical. Secrets stay protected server-side. |
 | D11 | Agent master | Permanent agent ID, external identifiers, primary assignment, authorized units and actual activity unit; support cross-unit work and supervisor coverage; preserve assignments/history. Separate user accounts and agent records. |
@@ -33,7 +33,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D17 | Rolling retention | Default seven calendar days for operational snapshots, configurable. Preserve last valid state and previous operational-day comparison even across longer closures/outages. |
 | D18 | Independent fault-tolerant scheduler | Central scheduler with source-specific schedules; keep other jobs working during source failures. Expired ClearMechanic session warns and allows manual renewal. No Windows Task Scheduler dependency. Windows now, Linux later. |
 | D19 | PWA and push | Responsive Flutter Web, installable PWA, desktop/mobile/TV modes, Web Push notifications. No native apps required initially. WhatsApp optional/manual sharing; no personal-account automation dependency. |
-| D20 | Whaticket exclusively analytical | Read-only collection and KPIs; no outbound customer messaging, ticket assignment or chat management. |
+| D20 | Whaticket exclusively analytical | Future release per D38: read-only collection and KPIs; no outbound customer messaging, ticket assignment or chat management. |
 | D21 | Efficient synchronization | Incremental synchronization where reliable; full snapshots where required; checkpoints after successful persistence; handle updates/cancellations, duplicates, paging, retries and reconciliation. |
 | D22 | Shared SAP/Databricks effectiveness source | Both units use the same SAP tables: Autos sector 13, Motos sector 14. Parameterize sector in shared query; validate matching fields and isolation. |
 | D23 | Three separate SQLite databases | config.db for shared administration; autos.db and motos.db for respective business data. Separate database sets per environment. Reuse access/processing logic. |
@@ -41,13 +41,28 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D25 | Clean initialization | No legacy database records, snapshots, manual corrections, agent configurations or targets migrated. Existing effectiveness functionality was never deployed to production (user report). Preserve matching, attribution, commission logic, manual review, and scorecard/table presentation; reconstruct history from sources. Validate parity and escalate business-rule defects before changing them. |
 | D26 | Historical initialization | Start January 1, 2026 for both units, subject to reliable source coverage; process month by month, configurable starting date per unit. Retain historical effectiveness as it grows; not a rolling 12-month deletion rule. Never invent historical targets or commissions. |
 | D27 | Balanced reconciliation and historical alerts | Current month at least twice daily; previous month daily; older months on demand. Preserve existing matching window; alert on detected changes after normal maturation, especially commission impact. Preserve manual corrections; source modification detection feasibility pending. |
-| D28 | Monthly commission closing | Option B approved: Open (recalculate), Closed (approved amount preserved), Pending adjustment (subsequent change requires review). Analytical results may update; closed commission baseline cannot be silently overwritten. Display differences and alerts; payroll adjustments outside scope. Closing authority, timing and adjustment approval workflow pending. |
+| D28 | Monthly commission closing | Option B approved: Open (recalculate), Closed (approved amount preserved), Pending adjustment (subsequent change requires review). Analytical results may update; closed commission baseline cannot be silently overwritten. Display differences and alerts; payroll adjustments outside scope. Closing authority, timing and adjustment workflow resolved in D29–D32. |
+| D29 | Controlled monthly closing | Manual closing no earlier than day 8 of following month, after successful reconciliation, resolved attribution conflicts and valid targets/policies. Authority superseded by D32: Superadmin only. Record approved amount, date and user. |
+| D30 | Adjustment register | Preserve original approved amount; record agent/unit/month, recalculated amount, signed difference, reason, pending/approved/rejected status, decision user/date. Authority superseded by D32: Superadmin only. No payroll execution. |
+| D31 | Independent editable commission engines | Both units start with shared legacy logic; independently editable formulas, targets, base incentives, thresholds and eligible services; preserve effective-dated policy versions. |
+| D32 | Exclusive commission administration | Superadmin alone configures policies, closes periods, views adjustment register, approves/rejects adjustments and receives adjustment alerts. Monetary visibility superseded by D34. |
+| D33 | Restricted formula editor | Superadmin-only mathematical expressions using allowlisted business variables and functions; validate syntax, simulate and test boundaries before activation; no arbitrary Python or code execution. Preserve policy history. |
+| D34 | Roles and individual visibility | Walther = Superadmin; managers = Admin; call center supervisor = Supervisor; agents/operators = Viewer. Admin/Supervisor see agent monetary commissions and effectiveness within authorized units; Viewer only own individual results and commissions. Enforce in API, exports, push and TV. No new Operator role. |
+| D35 | Viewer team awareness | Own individual indicators plus authorized unit aggregated team indicators; no peer individual results or rankings, no exports. Use existing indicators rather than adding KPIs. |
+| D36 | Legacy KPI and table parity | Preserve existing Streamlit operational, CloudTalk, daily/monthly effectiveness tables, filters, classifications and chart analytical purpose. Inventory before migration. No new tracking indicators in initial release except historical commissions; Whaticket deferred per D38. |
+| D37 | Distinct history boundaries | Effectiveness from 2026-01-01; commissions from 2026-11-01. Reconstruct November for review and December progress; subsequent months continue. Never assume reconstructed amount was paid or invent missing parameters. |
+| D38 | Whaticket deferred | Whaticket remains read-only analytics objective for future release only; exclude all Whaticket API work, tables, jobs, dashboards, KPIs and tests from initial implementation. No speculative implementation. |
 
-### Permissions (D08)
+### Permissions (D08, D32–D35)
 
 | Permission | Superadmin | Admin | Supervisor | Viewer |
 |---|---|---|---|---|
-| View dashboards within authorized unit(s) | Yes | Yes | Yes | Yes |
+| View aggregated dashboards within authorized unit(s) | Yes | Yes | Yes | Yes |
+| View individual effectiveness, targets and monetary commissions | All | Authorized units | Authorized units | Own agent only |
+| Configure commission policies / formulas | Yes | No | No | No |
+| Close monthly commissions | Yes | No | No | No |
+| View, approve or reject commission adjustments | Yes | No | No | No |
+| Receive commission adjustment alerts | Yes | No | No | No |
 | Export reports | Yes | Yes | Yes | No |
 | Configure targets | Yes | Yes | Yes | No |
 | Manual effectiveness corrections | Yes | Yes | Yes | No |
@@ -58,7 +73,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | Manage integrations / server health | Yes | No | No | No |
 | Manage administrators | Yes | No | No | No |
 
-Prevent privilege escalation; precise account provisioning and audit visibility rules remain to be specified. TV uses restricted read-only access.
+Prevent privilege escalation; precise account provisioning and audit visibility rules remain to be specified. Bind Viewer account to its agent ID server-side, deny peer-level drilldowns and exports, and enforce unit authorization. Aggregates must not expose peer individual records. TV uses restricted read-only access; commission amounts and individual data must not be exposed beyond permissions. Commission adjustment details are Superadmin-only even when other roles can view monetary results.
 
 ## 3. Architecture and data handling
 
@@ -66,10 +81,10 @@ Prevent privilege escalation; precise account provisioning and audit visibility 
 - **Proposed technical defaults (not final approvals):** FastAPI, SQLite, APScheduler (already used in V1), Playwright, Caddy, pytest, GitHub Actions, Argon2id, WinSW on Windows and systemd on Linux. Validate browser automation compatibility with background services; do not assume interactive sessions work under service accounts.
 - One origin for frontend/API preferred. HTTPS, restricted access, protected credentials, backup and recovery required before management rollout. Never put customer data, browser profiles, tokens or credentials in Git.
 - Temporary Windows laptop/PC may be powered off or disconnected. Startup must serve last committed valid data immediately, identify stale sources, resume collection independently, calculate deltas on refresh, and never replace valid data with zeros after a failed job.
-- Operational sources: ClearMechanic (Autos); Citas Motos V2 API (Motos); CloudTalk; Whaticket. Each has independent timestamps, checkpoints, error status and schedules. Default 5-minute normal / 3-minute intensive intervals are proposals based on current scheduling; verify source capacity and limits. Existing weekday hours 08:00–19:00, intensive from 17:00; Saturday 08:00–13:00, intensive from 12:00; Sunday off, all configurable.
+- Operational sources: ClearMechanic (Autos); Citas Motos V2 API (Motos); CloudTalk. Each has independent timestamps, checkpoints, error status and schedules. Default 5-minute normal / 3-minute intensive intervals are proposals based on current scheduling; verify source capacity and limits. Existing weekday hours 08:00–19:00, intensive from 17:00; Saturday 08:00–13:00, intensive from 12:00; Sunday off, all configurable.
 - Effectiveness: Databricks historical initialization, current-period updates at least twice daily, previous-month daily reconciliation and on-demand historical recalculation. Historical corrections may occur; do not assume immutable source rows. Preserve V2 manual overrides, configurations and target history that cannot be reconstructed externally. D25 confirms no legacy migration.
 - Keep compact operational snapshots/events sufficient for today's trend, last successful snapshot, deltas and previous operating-day same-time comparison. No long-term operational reporting. Cleanup must not remove recovery-critical data.
-- Whaticket KPI candidates: incoming/outgoing volume, conversations, open/pending/resolved states, first/average response time, agent productivity, backlog, hourly patterns, appointment linkage only if reliably attributable. Separate bot/system events from human activity where available. No claim of inactivity merely from missing events.
+- Future release only (D38), not initial scope: Whaticket KPI candidates: incoming/outgoing volume, conversations, open/pending/resolved states, first/average response time, agent productivity, backlog, hourly patterns, appointment linkage only if reliably attributable. Separate bot/system events from human activity where available. No claim of inactivity merely from missing events.
 - Push: operational summaries/alerts and technical alerts with configurable recipients, schedules, deduplication and restricted content; exact event catalog pending. PWA service worker and target browser compatibility need tests, especially iOS and office TVs.
 
 ## 4. Existing production baseline — preliminary read-only review
@@ -106,19 +121,19 @@ GitHub `main` inspected during conversation; exact commit and local runtime stat
 | 1. Foundation | Create/verify V2 branch, isolated environment and DB, API skeleton, Flutter skeleton, authentication/RBAC, test harness/CI, configuration foundation | Branch and document completed; software not started |
 | 2. Operational monitoring | Normalize sources, Autos parity, Motos API adapter, rolling snapshots, deltas, startup cache, independent scheduler and freshness | Not started |
 | 3. Performance | Databricks effectiveness, preserve attribution, scorecards, target distribution, capacity adjustments, agent master, manual review | Not started |
-| 4. Communication analytics | CloudTalk parity, Whaticket integration, activity timeline and verified KPI definitions | Not started |
+| 4. Communication analytics | CloudTalk parity and existing activity indicators only; Whaticket deferred to future release | Not started |
 | 5. Management experience | Desktop/mobile/TV layouts, PWA installability, Web Push, restricted access, export rules | Not started |
 | 6. Operational readiness | Security review, backup/restore, Windows process supervision, Linux migration plan, end-to-end validation and approved cutover | Not started |
 
 Sequence is provisional; finalize after design approval. Existing production remains operational and independently maintainable throughout.
 
 ### Progress register
-
 | Date | Completed | Evidence / remaining |
 |---|---|---|
 | 2026-12-08 | Branch and master plan created | `feature/cgo-v2` created from `2f6657e93732f6d9385ac61c69a660d2c64f6d21`; document verified at commit `fa112134a6c28f008ff7caef84513b85cb491216`. |
 | 2026-12-08 | D22 recorded | Commit `2c5953317c046f77bb2e0471b026b1908ed1b381`; latest repository document blob verified as `1de2528010978333c3387da7a3c3ea2fbba37ee8`. |
-| 2026-12-10 | D23–D28 confirmed; source excerpts reviewed; updated planning handoff incorporated in `feature/cgo-v2` | Committed in GitHub under `docs/CGO_V2_MASTER_PLAN.md`. No software implementation or tests run. |
+| 2026-12-10 | D23–D28 confirmed; source excerpts reviewed; updated planning handoff incorporated in `feature/cgo-v2` | Committed as `ed867c0cb4aea3d817525ed0969f99a47092a863`; no software implementation or tests run. |
+| 2026-12-10 | D29–D38 confirmed and incorporated in `feature/cgo-v2` | Repository baseline `ed867c0cb4aea3d817525ed0969f99a47092a863` and document blob `6551f5a37cc2fc592bb485f09009a954ed3129b6` verified before update. No software implementation or tests run. |
 
 ## 6. Validation register
 
@@ -128,7 +143,7 @@ Sequence is provisional; finalize after design approval. Existing production rem
 | V02 | Actual legacy runtime and KPI baseline | Not run |
 | V03 | Citas Motos V2 API contract, including changes/cancellations | Not verified |
 | V04 | Databricks schemas and effectiveness rules for both units | Not verified in full |
-| V05 | Whaticket and CloudTalk API capabilities/rate limits | Not verified in full |
+| V05 | CloudTalk capabilities/rate limits (Whaticket deferred) | Not verified in full |
 | V06 | Automated API and permissions tests | Not implemented or run |
 | V07 | Scheduler isolation, retries, restart/cache and expired sessions | Not run |
 | V08 | Target adjustments, retention and legacy effectiveness parity | Not run |
@@ -140,20 +155,20 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 ## 7. Open questions / dependencies
 
 - D22 confirms Motos source; verify actual sector filters, matching fields, historical appointment coverage and exact V1 month attribution.
-- Verify Motos API filtering, update timestamps, cancellation and rescheduling behavior; inspect actual Whaticket/CloudTalk contracts.
+- Verify Motos API filtering, update timestamps, cancellation and rescheduling behavior; inspect actual CloudTalk contracts (Whaticket deferred).
 - D23 confirms physical segmentation; finalize schemas, cross-database references and recovery consistency.
 - Define workshop-level target allocation and proportional capacity calculation (including shared agents, working hours, overlapping restrictions, rounding and retroactive adjustments).
 - D25 confirms clean start; no legacy records migrated. Verify historical source coverage and commission configuration availability.
-- Define commission closing authority, eligibility date, adjustment review/resolution, alert recipients and detection of older source changes.
+- Closing authority/date, adjustment workflow and visibility confirmed D29–D35; specify formula variable/function allowlist, activation/versioning, rounding, historical policy inputs, adjustment delta semantics (including repeated approved adjustments), alert detection of older source changes and handling of aggregate privacy in small teams.
 - Define management notification triggers, recipients, confidentiality and TV session behavior.
 - Verify secure process startup on Windows and Linux, backups, restore and browser session renewal.
 - Finalize design alternatives, approved architecture and detailed implementation/testing plan. No production changes before approval.
 
 ## 8. Session handoff and maintenance protocol
 
-**Last confirmed decision:** D28, monthly commission closing.
+**Last confirmed decision:** D38, Whaticket deferred to future release.
 **Current phase:** Requirements discovery / Grill Me; branch and plan setup complete. One material question at a time. No implementation yet.
-**Next recommended action:** Confirm commission closing authority and timing, then adjustment workflow, target/capacity calculation, operational KPIs, integration contracts, notification and deployment details. Approve design before implementation.
+**Next recommended action:** Resolve workshop-level target allocation and capacity reductions (Grill Me Q32), then remaining scope, permissions, source contracts, notifications and deployment; approve design before implementation.
 
 For each future session:
 1. Read this file first; consult only relevant source files or earlier context if needed to resolve gaps. Treat it as a working record, not a substitute for current code or security checks.
@@ -162,7 +177,7 @@ For each future session:
 4. Keep the document concise and avoid sensitive information. Link detailed design/test evidence when it becomes necessary.
 5. Once the V2 branch exists, maintain this record at `docs/CGO_V2_MASTER_PLAN.md` in that branch. Do not commit it to production `main` without explicit agreement.
 
-**Document delivery status:** D23–D28 and the draft implementation handoff committed to `feature/cgo-v2` under `docs/CGO_V2_MASTER_PLAN.md`. Design approval remains pending.
+**Document delivery status:** D23–D38 recorded in `feature/cgo-v2` at `docs/CGO_V2_MASTER_PLAN.md`. Design approval remains pending.
 
 
 ## 9. Implementation handoff specification (draft; NOT authorization to implement)
@@ -171,7 +186,7 @@ The following six sections consolidate the execution requirements. Unresolved bu
 
 ### 9.1 Context and objective
 
-Current production: Streamlit operational Autos monitoring, Python collection and SQLite persistence. Effectiveness/commission code exists but was never deployed to production (user confirmation). V2 adds independent Autos/Motos dashboards, effectiveness and commission management, centralized configuration, role-based access, Whaticket analytics, responsive PWA/TV and notifications. Keep existing production independently maintainable. Exclude legacy data migration, historical operational reporting, booking or customer chat management, native apps, mandatory 2FA, external backups, automatic personal WhatsApp messaging and payroll processing. No production cutover without approval.
+Current production: Streamlit operational Autos monitoring, Python collection and SQLite persistence. Effectiveness/commission code exists but was never deployed to production (user confirmation). V2 adds independent Autos/Motos dashboards, effectiveness and commission management, centralized configuration, role-based access, historical commissions, responsive PWA/TV and notifications. Keep existing production independently maintainable. Exclude Whaticket integration and new tracking KPIs other than historical commissions; exclude legacy data migration, historical operational reporting, booking or customer chat management, native apps, mandatory 2FA, external backups, automatic personal WhatsApp messaging and payroll processing. No production cutover without approval.
 
 ### 9.2 Architecture and affected files
 
@@ -183,7 +198,7 @@ Confirmed: Flutter Web/PWA, Python API, independent scheduler, three SQLite data
 - Clean start: initialize schemas and configuration from scratch; historical effectiveness beginning 2026-01-01 only where reliable source inputs exist. Historical appointments may need to come from source systems, not old snapshots. Absence of data is not zero. No historical targets or commissions without valid configuration.
 - Effectiveness baseline verified in `matching_efectividad.py` (`clasificar_nivel`, lines 19–55): difference = attendance date minus scheduled appointment date, in calendar days. N1 = 0; N2 = -1 or +1..+3; N3 = -4..-2 or +4..+7; otherwise ineligible. Candidates match normalized plate. Preserve one-to-one matching and optimization hierarchy: maximize total matches, then N1, then minimize N3, then temporal distance, business priority and deterministic tie-break. Same-agent equivalent candidates: later scheduled time for N1, unique preventive candidate, earliest creation, smaller appointment number. Different-agent conflicts may require manual review. Inspect full code before asserting exact behavior; preserve manual overrides.
 - `actualizador_efectividad.py` currently recalculates current month plus seven previous days, with additional attendance context. V2 current month twice daily minimum, previous month daily, older months on demand. Include cross-month context for both appointments and attendance, avoid duplicates and ensure global matching parity across partitions; do not blindly treat seven days as sufficient for all chained conflicts. Compare prior and new results; alert on detected changes after maturation (scheduled date +7 calendar days, exact cutoff/time semantics to confirm), including changed attribution or commission impact. Detection of changes outside scanned months depends on reliable source change tracking; explicitly report coverage gaps. Deduplicate alerts. Preserve previous valid results on failure.
-- Commission: preserve `calcular_comision_agente` and its dependencies, including current TODOS filter and eligible service-type configuration; inspect exact tiers, rounding, date attribution and missing-configuration behavior before implementing. Existing code is reference, not proof of correctness. Preserve table/scorecard information hierarchy and formulas. Open commissions recalculate; closed baseline is immutable under automatic updates; new results produce a pending adjustment and difference, with original amount retained. Payroll is out of scope. Closing/approval authority and timing pending. Do not assume closed means paid.
+- Commission: preserve `calcular_comision_agente` and its dependencies, including current TODOS filter and eligible service-type configuration; inspect exact tiers, rounding, date attribution and missing-configuration behavior before implementing. Existing code is reference, not proof of correctness. Preserve table/scorecard information hierarchy and formulas. Open commissions recalculate; closed baseline is immutable under automatic updates; new results produce a pending adjustment and difference, with original amount retained. Payroll is out of scope. Closing is Superadmin-only after day 7 of following month, successful reconciliation, resolved conflicts and valid configuration; record immutable approved baseline. Adjustment register is Superadmin-only with signed differences and pending/approved/rejected decisions. Historical commissions start 2026-11-01, November reconstructed for review and December progress; no commission before November. Independent effective-dated policy/formula per unit, restricted expression evaluator (no eval/exec or arbitrary code), validated syntax, allowlisted variables/functions, simulation and boundary tests before activation. Exact formula grammar, decimal rounding and repeated-adjustment semantics pending. Monetary results visible to Admin/Supervisor within authorized units and Viewer for own agent only; no adjustment detail outside Superadmin. Preserve existing daily/monthly effectiveness tables and existing tracking KPIs; inventory all legacy views and filters before migration; no Whaticket or speculative KPIs. Do not assume closed means paid.
 - Monthly targets, closures, caps and cross-unit support per D11–D14; exact allocation/rounding/overlap semantics pending. Permissions per matrix; Viewer cannot export. Backup three databases daily, local only, retention seven days default, integrity checks, pre-migration backup, Superadmin restore, alerts. Restore must not leave cross-file data inconsistent. Protect customer data and password hashes.
 
 ### 9.4 Data/API/schema contracts (conceptual, not final)
@@ -194,8 +209,8 @@ Confirmed: Flutter Web/PWA, Python API, independent scheduler, three SQLite data
 | Appointments | ClearMechanic Autos; Citas Motos V2 API Motos; read-only | actual API schema, history, cancellation/update semantics, pagination and authentication |
 | Matching inputs | normalized plate, appointment ID/number, scheduled date/time, creation time, agent, motives; presence ID, visit date, source | exact types, nulls, time zones, identifiers, source mappings |
 | Matching output | appointment/presence association, level, delta days, agent, conflict/manual status | exact legacy columns, scorecard and commission schema |
-| Shared config DB | users, roles/unit access, agent master, targets, schedules, capacity, notifications, audit | exact tables, constraints, versioning |
-| Unit DBs | operational snapshots/events, effectiveness detail, synchronization state; proposed commission baseline/adjustment records | exact table definitions, placement and references |
+| Shared config DB | users, roles/unit access, agent master, targets, schedules, capacity, notifications, versioned commission policies, audit | exact tables, constraints, versioning |
+| Unit DBs | operational snapshots/events, effectiveness detail, synchronization state; commission baseline/adjustment records and historical policy references | exact table definitions, placement and references |
 | API | authenticated unit-scoped reads, authorized configuration writes, exports, refresh and review actions | routes, request/response schemas, HTTP status conventions; specify before coding |
 
 No invented endpoints or SQL columns. Work agent must inspect actual source contracts and produce explicit schemas and fixtures for approval where business semantics differ. Use Lima time for business dates; verify timestamp conversion against existing rules.
@@ -208,8 +223,8 @@ Proposed pytest, Flutter tests and GitHub Actions; actual commands must be docum
 |---|---|
 | Legacy reference parity | identical inputs produce equivalent matching, attribution, scorecards, commission tiers/rounding and table data, except explicitly approved changes; document any baseline defects |
 | Matching boundaries | test -5, -4, -2, -1, 0, +1, +3, +4, +7, +8; expected levels as in 9.3; test cross-month/year, overlapping candidates, duplicates, manual review/overrides and partition parity |
-| Reconciliation/commission | repeated refresh is idempotent; late additions/removals/reassignments generate deduplicated alerts; closed approved amount unchanged, difference correct; no invented commission when inputs missing; older unscanned months explicitly marked |
-| Data isolation/auth | unit filters and role permissions enforced server-side, Viewer export denied, unauthorized accesses rejected, separate dev/test/prod paths, no secret exposure |
+| Reconciliation/commission | repeated refresh is idempotent; late additions/removals/reassignments generate deduplicated alerts; closed approved amount unchanged, difference correct; day 7 closing denied/day 8 allowed only after prerequisites; non-Superadmin closing/adjustment denied; test formula invalid syntax, forbidden code, division by zero, thresholds and policy isolation/versioning; no invented commission when inputs missing; older unscanned months explicitly marked |
+| Data isolation/auth | unit filters and role permissions enforced server-side, Viewer export denied, peer individual access denied, own results allowed, Admin/Supervisor authorized unit monetary access allowed, Superadmin-only commission administration and adjustment alerts, unauthorized accesses rejected, separate dev/test/prod paths, no secret exposure |
 | Scheduler/cache | simulate expired session, timeout, invalid file, overlap, interrupted writes, restart and stale data; unaffected jobs continue; previous valid data remains |
 | Targets/capacity | test closures, partial reductions, overlap, cross-unit support, absences, rounding and retroactive changes once formulas approved |
 | Backup/restore | daily/pre-migration backups valid; restore on temporary environment preserves all three DB relationships; retention and permission tests pass; failure alerts visible |
@@ -225,4 +240,4 @@ Record command, environment, commit, pass/fail/skip totals and actual evidence; 
 3. For external credentials or inaccessible runtime, continue independent work with fixtures; report blocked live tests, needed access and precise reproduction steps. Do not bypass permissions or fabricate success. Stop for destructive operations, production deployment, costs, security or unapproved business rule changes. Preserve main.
 4. Report final: branch and commit links, files changed and why, completed requirements/acceptance mapping, exact executed test commands and counts, failed/skipped/blocked tests and reasons, limitations and risks, environment/dependency setup, quick user review steps with expected results, and rollback/recovery instructions. Update progress/validation records. No cutover until user approves.
 
-Planning chat accumulates 5–10 confirmed decisions and delivers updated Markdown to user; Work chat records it in GitHub. Do not commit individual planning decisions from planning chat. This batch contains six decisions D23–D28. Final scope is NOT yet closed.
+Planning chat accumulates 5–10 confirmed decisions and delivers updated Markdown to user; Work chat records it in GitHub. Do not commit individual planning decisions from planning chat. This batch contains ten decisions D29–D38, following prior batch D23–D28. Final scope is NOT yet closed.
