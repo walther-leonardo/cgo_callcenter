@@ -1,8 +1,9 @@
-# CGO V2 manual installation — current backend checkpoint
+# CGO V2 manual development installation
 
 This guide covers the implemented backend, not completed M8 installation acceptance.
 V1 remains independent. Do not replace V1 startup, databases, collectors or browser profiles.
-Flutter dashboards, live integrations and production tunnel publication remain pending.
+Backend, Flutter and worker components are runnable below; complete parity, independent full
+installation acceptance, target-device validation and production publication remain pending.
 
 ## Independent folder and Python environment
 
@@ -67,11 +68,11 @@ Manual maintenance uses current Superadmin authentication and local password pro
 
 Destination must not contain an existing set. Success requires all three files, SQLite
 integrity/foreign-key checks and a SHA-256 manifest. A partial backup without a manifest
-is not restorable. Retention/daily scheduling and failure alerts are M6 work, still pending.
+is not restorable. Worker daily backups, configurable retention and read-only alerts now exist.
 
 Before updating: stop API and any future V2 worker, create a verified backup, review the
 feature branch changes, install dependencies in the V2 environment, then run initialize.
-Supported schema-1 instances are backed up before schema-2 migration. Unknown/newer or
+Supported schema-1 through schema-9 instances are backed up before schema-10 migration. Unknown/newer or
 incomplete sets are refused. Do not rerun initialization to repair an incomplete set.
 Restart and verify health/login, preserving V1 independently.
 
@@ -165,3 +166,113 @@ collection; interrupted pages preserve previous cache/checkpoint. Raw cancellati
 rescheduling lineage and missing historical times remain unchanged. No Motos analytical
 results are shown until manual master/service mappings and effectiveness semantics are
 validated. Existing other source databases continue independently.
+
+## Current Flutter, worker and management setup
+
+These instructions supersede earlier pending-feature notes. Tested Flutter 3.47.0/Dart 3.13.0,
+Python 3.15.2, Windows. Start from the V2 checkout, after isolated initialization/bootstrap:
+
+```powershell
+Set-Location frontend
+flutter pub get
+flutter analyze
+flutter test
+flutter build web --release --no-web-resources-cdn
+Set-Location ..
+node --test frontend/test/push_worker_test.cjs
+$env:CGO_V2_INSTANCE_ROOT = (Resolve-Path instances/development).Path
+$env:CGO_V2_FRONTEND_BUILD = (Resolve-Path frontend/build/web).Path
+.venv\Scripts\python.exe -m uvicorn cgo_v2.api:from_environment --factory --host 127.0.0.1 --port 8012
+```
+
+Open the loopback URL. Flutter/API share an origin; only compiled public assets are mounted,
+never the repository/instance root. First password change is mandatory. Human sessions stay
+in memory; theme and restricted TV credential may persist. No business history/configuration
+is seeded. Node 26.13.1 was used for push renderer tests; Node is not a server dependency.
+
+Maestros manages agents, authorized units, dated primary assignments, workshops and exact manual
+source mappings. Omitted initial agent assignment date means today in Lima, never backfilled
+history. External TiDB branch/agent IDs are distinct workshop/agent namespaces. Prefer stable
+CloudTalk IDs; otherwise map `name:<exact cleaned source label>` explicitly. Review unknown IDs.
+Do not infer historical assignments from current units. Temporary support is a target reduction,
+not a permanent primary assignment change. No V1 configuration/database records are imported.
+
+In a separate PowerShell terminal from the checkout:
+
+```powershell
+.venv\Scripts\python.exe -m cgo_v2 worker --instance instances/development
+```
+
+This starts local daily backup at 02:00 Lima, cleanup, configured-period commission reconciliation
+and opt-in notification queuing. After verified workshop mappings, add `--credentials .env.tidb-readonly`
+to enable D79 fixed read-only Motos collection. Operational horizon matches V1: today through
+one calendar month later inclusive, <=31-day chunks in one transaction. D82 counts each scheduled
+ID separately; cancelled/rescheduled rows remain raw but are excluded from active counts.
+Failures preserve the last valid cache/checkpoint. No V1 browser/profile/database is opened.
+
+Recovery settings reload per source run (default three retries after initial recoverable failure,
+five-second delay). Authentication/schema errors alert immediately. Per-source process locks prevent
+overlap. Ctrl+C stops this manual worker; no service/automatic startup is installed. Complete
+historical jobs and automatic noninterfering ClearMechanic/CloudTalk collection remain pending.
+Superadmin Integraciones offers read-only job/source/alert status, global backup retention,
+unit recovery settings and TV provisioning/revocation; no web process controls.
+
+## CloudTalk complete-day CSV adapter
+
+Legacy fields: `fecha`, `hora`, `duracion`, `tipo_llamada`, `agente`, `telefono_contacto`;
+optional stable `agent_external_id`. Use complete source exports and actual observation timestamps:
+
+```powershell
+.venv\Scripts\python.exe -m cgo_v2 import-cloudtalk --instance instances/development --file <complete-source.csv> --observed-at <actual-ISO-timestamp-with-offset> --from-date <YYYY-MM-DD> --to-date <exclusive-YYYY-MM-DD> --covered-unit autos
+```
+
+Maximum two dates; repeat `--covered-unit motos` only with verified complete Motos coverage.
+An Autos-filtered export cannot establish a zero-call Motos day. Legacy normalization/KPIs are
+reused; attribution follows primary unit on call date, including during temporary support.
+Unknown/missing assignments remain review-required and cannot fabricate zero. No second browser
+collector or V1 SQLite migration is enabled. Real browser/export acceptance remains pending.
+
+## Targets, policies and commission reconciliation
+
+Metas versions explicit monthly targets/reductions with reasons, largest overlap and no
+redistribution. Reference targets/capacities are not historical facts. Superadmin Comisiones
+supports version reads, restricted expression simulation, explicit policy activation, closing
+and independent adjustment decisions. Reading/simulating never activates or closes. Missing
+coverage/assignments/targets/policies remains pending; zero target requires Superadmin review.
+Money rounds half-even. Immutable original closing is allowed only after day 7 with all persisted
+prerequisites. No closing is a payroll payment. Source/mapping changes require source reconciliation.
+
+```powershell
+.venv\Scripts\python.exe -m cgo_v2 reconcile-commissions --instance instances/development --unit autos --agent-id <internal-ID> --month 2026-11
+```
+
+The host command/worker recalculates from verified local cache; no source query, activation or
+closing. Complete historical ingestion and scorecard/live parity acceptance remain pending.
+
+## Optional Web Push and HTTPS devices
+
+```powershell
+.venv\Scripts\python.exe -m cgo_v2 push-key --instance instances/development
+```
+
+The local key command refuses overwrite. Create ignored `.env.push` with only
+`CGO_V2_VAPID_PRIVATE_KEY_PATH` (absolute instance `push_keys/private.pem` path) and
+`CGO_V2_VAPID_SUBJECT` (`mailto:` or HTTPS contact). Keep key/configuration outside public assets.
+
+```powershell
+$env:CGO_V2_PUSH_CONFIG = (Resolve-Path .env.push).Path
+.venv\Scripts\python.exe -m cgo_v2 worker --instance instances/development --push-config .env.push
+```
+
+Use the same file for API and worker. Users explicitly enable browsers in Notificaciones;
+administrators separately configure predefined events/recipients/schedules. Rules default disabled.
+Defaults weekdays 12:00/19:05, Saturday 13:05; no Sunday/configured nonworking holiday summaries.
+Push renders fixed aggregate fields only, no individual/financial text/URL. Technical alerts are
+Superadmin-only. Subscriptions stay local and restore revokes them; browser logout disables the
+subscription and shared-browser switching detaches the prior owner. Real HTTPS/device delivery,
+installed iOS PWA, permission denial and TV restart/revocation require live acceptance.
+
+No Cloudflare tunnel/domain/production publishing was performed. An approved rollout needs an
+owner-controlled HTTPS hostname forwarding to this same loopback origin, protected tunnel
+credentials, validated proxy/rate limiting and all mandatory live/business gates. This is a runnable
+development guide, not M8 acceptance or cutover authorization.

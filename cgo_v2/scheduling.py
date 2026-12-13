@@ -63,6 +63,7 @@ class Job:
     following: object
     retries: int = 3
     delay_seconds: float = 5
+    configurable_recovery: bool = False
 
 
 class Worker:
@@ -108,7 +109,20 @@ class Worker:
             # Avoid duplicate collectors across accidentally started worker processes.
             with instance_lock(self.databases.root / "job_locks" / job.name,timeout=0):
                 self._save(job,"running")
-                for attempt in range(job.retries+1):
+                retries,delay = job.retries,job.delay_seconds
+                if job.configurable_recovery:
+                    import json
+                    from .settings import Recovery
+                    try:
+                        with self.databases.connect("config") as config:
+                            row = config.execute("SELECT value_json FROM settings WHERE unit=? AND name='recovery'",(job.unit,)).fetchone()
+                        settings = Recovery.model_validate(json.loads(row[0]) if row else {})
+                    except (ValueError,TypeError):
+                        job.due = job.following(self.clock())
+                        self._save(job,"error","recovery_configuration")
+                        return
+                    retries,delay = settings.retries,settings.delay_seconds
+                for attempt in range(retries+1):
                     try:
                         outcome = job.callback()
                         job.due = job.following(self.clock())
@@ -120,11 +134,11 @@ class Worker:
                         # Do not expose arbitrary exception text or attacker-controlled source codes.
                         if not isinstance(code,str) or not code.replace("_","").isalnum() or len(code)>80:
                             code = "unexpected_error"
-                        if not recoverable or attempt==job.retries:
+                        if not recoverable or attempt==retries:
                             job.due = job.following(self.clock())
                             self._save(job,"error",code,retries=attempt)
                             break
-                        self.sleep(job.delay_seconds)
+                        self.sleep(delay)
         except TimeoutError:
             # Another worker owns this source; retry the schedule later without running it twice.
             pass

@@ -17,6 +17,9 @@ def test_business_api_authorization_and_no_arbitrary_calculated_writes(environme
     client.post(BASE+"/auth/password",headers=viewer,json={"current_password":TEMP_PASSWORD,"new_password":NEW_PASSWORD})
     viewer = login(client,"viewer",NEW_PASSWORD)
     assert client.get(target+"?month=2026-11",headers=viewer).status_code==200
+    assert client.get(BASE+f"/units/autos/agents/{agent}/results/version?month=2026-11",headers=viewer).status_code==200
+    assert client.get(BASE+f"/units/autos/agents/{agent+1}/results/version?month=2026-11",headers=viewer).status_code==403
+    assert client.get(BASE+f"/units/motos/agents/{agent}/results/version?month=2026-11",headers=viewer).status_code==403
     assert client.get(BASE+f"/units/autos/agents/{agent+1}/targets?month=2026-11",headers=viewer).status_code==403
     assert client.post(target,headers=viewer,json={"month":"2026-11","amount":"1","reason":"Forbidden"}).status_code==403
     commission = BASE+f"/units/autos/agents/{agent}/commission"

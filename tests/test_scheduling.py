@@ -72,3 +72,21 @@ def test_daily_backup_retention_preserves_recovery_checkpoints(tmp_path):
     assert not (tmp_path / "backups" / "daily-2026-12-01").exists()
     assert (tmp_path / "backups" / "daily-2026-12-09" / "manifest.json").exists()
     assert (tmp_path / "backups" / "pre-migration-keep").exists()
+
+def test_recovery_settings_reload_each_source_run_and_skips_do_not_claim_success(tmp_path):
+    import json
+    db = DatabaseSet(tmp_path / "instance");db.initialize()
+    now = [datetime(2026,12,14,8,tzinfo=LIMA)]
+    calls,delays = [],[]
+    def fail(): calls.append(1);raise CollectorError("connection",True)
+    worker=Worker(db,clock=lambda:now[0],sleep=delays.append)
+    worker.add(Job("source","autos",fail,now[0],lambda current:current+timedelta(minutes=5),configurable_recovery=True))
+    with db.connect("config") as c:
+        c.execute("INSERT INTO settings(unit,name,value_json,updated_at) VALUES ('autos','recovery',?,'fixture')",(json.dumps({"retries":1,"delay_seconds":2}),));c.commit()
+    worker.tick(wait=True)
+    assert len(calls)==2 and delays==[2]
+    worker.jobs["source"].callback=lambda:False
+    now[0]+=timedelta(minutes=5);worker.tick(wait=True)
+    with db.connect("autos") as c:
+        assert c.execute("SELECT state,last_success_at FROM job_status WHERE source='source'").fetchone()==("skipped",None)
+    worker.close()

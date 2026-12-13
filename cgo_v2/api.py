@@ -13,15 +13,16 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from pydantic import Field
+from pydantic import Field,ValidationError
 
 from .auth import AccessError, IdentityService, Session, audit, digest
 from .permissions import allowed
-from .settings import CATALOG, StrictModel, validate_setting
+from .settings import CATALOG, StrictModel, validate_setting,BackupRetention
 from .storage import DatabaseSet, SCHEMA_VERSION
 from .masters import MasterService, iso_date
 from .operational import AutosCache
 from .motos_operational import MotosCache
+from .cloudtalk import CloudTalkCache
 from .targets import TargetService
 from .commissions import CommissionService
 from .formulas import evaluate, money_cents
@@ -350,9 +351,55 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
                     result[name] = dict(value=json.loads(value), configured=True, updated_at=updated_at, updated_by=updated_by)
         return result
 
+    @app.get(prefix + "/units/{unit}/masters")
+    def master_list(unit: UnitName,current: Session=Depends(ready)):
+        require(current,"business_rules",unit)
+        with databases.connect("config") as connection:
+            agents = []
+            for identifier,name,primary,active in connection.execute("SELECT a.id,a.display_name,a.primary_unit,a.active FROM agents a JOIN agent_authorized_units u ON u.agent_id=a.id WHERE u.unit=? ORDER BY a.id",(unit,)):
+                units = [r[0] for r in connection.execute("SELECT unit FROM agent_authorized_units WHERE agent_id=? ORDER BY unit",(identifier,))]
+                if current.principal.role!="superadmin" and not set(units)<=current.principal.units: continue
+                history = [dict(zip(("effective_from","unit","reason"),r)) for r in connection.execute("SELECT effective_from,unit,reason FROM agent_assignments WHERE agent_id=? ORDER BY effective_from",(identifier,))]
+                agents.append(dict(id=identifier,display_name=name,primary_unit=primary,active=bool(active),authorized_units=units,assignments=history))
+            workshops = [dict(zip(("id","display_name","active"),r)) for r in connection.execute("SELECT id,display_name,active FROM workshops WHERE unit=? ORDER BY id",(unit,))]
+            ids,workshop_ids = {a["id"] for a in agents},{w["id"] for w in workshops}
+            cursor = connection.execute("SELECT id,source,external_id,agent_id,workshop_id,effective_from,effective_to,reason FROM source_mappings ORDER BY id")
+            names = [d[0] for d in cursor.description]
+            mappings = [dict(zip(names,row)) for row in cursor if row[3] in ids or row[4] in workshop_ids]
+        return {"agents":agents,"workshops":workshops,"mappings":mappings}
+
+    @app.get(prefix + "/shared-settings/backup")
+    def backup_settings(current: Session=Depends(ready)):
+        require(current,"integration_status","autos")
+        with databases.connect("config") as connection:
+            row = connection.execute("SELECT value_json FROM settings WHERE unit='shared' AND name='backup_retention'").fetchone()
+        return {"value":BackupRetention.model_validate(json.loads(row[0]) if row else {}).model_dump()}
+
+    @app.put(prefix + "/shared-settings/backup")
+    def backup_settings_write(data: SettingChange,current: Session=Depends(ready)):
+        require(current,"integration_status","autos")
+        if not data.reason.strip(): raise AccessError(422,"Motivo requerido")
+        try: value = BackupRetention.model_validate(data.value).model_dump()
+        except ValidationError: raise AccessError(422,"Retención inválida") from None
+        with databases.connect("config") as connection:
+            before = connection.execute("SELECT value_json FROM settings WHERE unit='shared' AND name='backup_retention'").fetchone()
+            now = int(identity.clock())
+            connection.execute("INSERT INTO settings VALUES ('shared','backup_retention',?,?,?) ON CONFLICT(unit,name) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by",(json.dumps(value),str(now),current.principal.user_id))
+            audit(connection,now,current.principal.user_id,"backup_retention","shared",before=json.loads(before[0]) if before else None,after={"value":value,"reason":data.reason.strip()})
+            connection.commit()
+        return {"value":value}
+
+    @app.get(prefix + "/tv/devices")
+    def tv_device_list(current: Session=Depends(ready)):
+        require(current,"integration_status","autos")
+        with databases.connect("config") as connection:
+            cursor = connection.execute("SELECT id,label,unit,created_at,expires_at,revoked_at FROM tv_devices ORDER BY id")
+            names = [d[0] for d in cursor.description]
+            return {"devices":[dict(zip(names,row)) for row in cursor]}
+
     @app.put(prefix + "/units/{unit}/settings/{name}")
     def update_setting(unit: UnitName, name: str, data: SettingChange, current: Session = Depends(ready)):
-        require(current, "schedules" if name == "appointment_schedule" else "business_rules", unit)
+        require(current, "schedules" if name in {"appointment_schedule","recovery"} else "business_rules", unit)
         if not data.reason.strip():
             raise AccessError(422, "Motivo requerido")
         value = validate_setting(name, data.value)
@@ -376,11 +423,9 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         with databases.connect(unit) as connection:
             rows = connection.execute("SELECT source,last_success_at,last_attempt_at,state FROM source_status ORDER BY source").fetchall()
         result = [dict(zip(("source","last_success_at","last_attempt_at","state"),row)) for row in rows]
-        from .worker import source_schedule
-        schedule = source_schedule(databases,unit)
         for source in result:
-            if source["source"] in {"clearmechanic","tidb"}:
-                source["state"] = freshness(datetime.fromtimestamp(identity.clock(),ZoneInfo("America/Lima")),source["last_success_at"],schedule)
+            if source["source"] in {"clearmechanic","tidb","cloudtalk"}:
+                source["state"] = with_freshness(unit,source)["freshness"]
         return {"sources":result}
 
     @app.get(prefix + "/units/{unit}/integrations")
@@ -444,8 +489,16 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             rows = connection.execute("SELECT source,last_success_at,state FROM source_status ORDER BY source").fetchall()
         return {"unit":unit,"sources":[dict(zip(("source","last_success_at","state"),row)) for row in rows]}
 
+    def with_freshness(unit,payload):
+        from .settings import source_schedule,nonworking_holidays
+        now = datetime.fromtimestamp(identity.clock(),ZoneInfo("America/Lima"))
+        return {**payload,"freshness":freshness(now,payload.get("last_success_at") or payload.get("observed_at"),source_schedule(databases,unit),nonworking_holidays(databases,unit,now.date()))}
+
+    def operational_payload(unit):
+        return with_freshness(unit,autos.latest() if unit=="autos" else MotosCache(databases).latest())
+
     def operational_response(request: Request,unit="autos"):
-        payload = autos.latest() if unit=="autos" else MotosCache(databases).latest()
+        payload = operational_payload(unit)
         tag = '"' + digest(json.dumps(payload,sort_keys=True)) + '"'
         if request.headers.get("if-none-match") == tag:
             return Response(status_code=304,headers={"ETag":tag})
@@ -454,8 +507,8 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     @app.get(prefix + "/units/autos/operational/version")
     def autos_version(current: Session = Depends(ready)):
         require(current,"aggregate","autos")
-        payload = autos.latest()
-        return {key:payload[key] for key in ("version","state","last_success_at")}
+        payload = operational_payload("autos")
+        return {key:payload[key] for key in ("version","state","last_success_at","freshness")}
 
     @app.get(prefix + "/units/autos/operational")
     def autos_operational(request: Request, current: Session = Depends(ready)):
@@ -539,6 +592,17 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     def commission_read(unit: UnitName,agent_id: int,month: str,current: Session=Depends(ready)):
         return commissions.read(current.principal,unit,agent_id,month)
 
+    @app.get(prefix + "/units/{unit}/agents/{agent_id}/results/version")
+    def individual_version(unit: UnitName,agent_id: int,month: str,current: Session=Depends(ready)):
+        if not allowed(current.principal,"individual",unit,subject_agent_id=agent_id):
+            raise AccessError(403,"Acceso denegado")
+        from .targets import month_start
+        month_start(month)
+        with databases.connect(unit) as connection:
+            calculation = connection.execute("SELECT max(id) FROM commission_calculations WHERE agent_id=? AND month=?",(agent_id,month)).fetchone()[0]
+            periods = connection.execute("SELECT report_start,report_end,observed_at,input_version FROM effectiveness_reconciliations ORDER BY report_start,report_end").fetchall()
+        return {"version":digest(json.dumps([commissions._input_guard(unit,agent_id,month),calculation,periods]))}
+
     @app.post(prefix + "/units/{unit}/agents/{agent_id}/commission/close",status_code=201)
     def commission_close(unit: UnitName,agent_id: int,data: MonthRequest,current: Session=Depends(ready)):
         return {"id":commissions.close(current.principal,unit,agent_id,data.month)}
@@ -589,11 +653,23 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             rows = connection.execute("SELECT a.id,a.display_name FROM agents a JOIN agent_authorized_units u ON u.agent_id=a.id WHERE u.unit=? AND a.active=1 ORDER BY a.display_name",(unit,)).fetchall()
         return {"agents":[{"id":row[0],"display_name":row[1]} for row in rows]}
 
+    @app.get(prefix + "/units/{unit}/cloudtalk")
+    def cloudtalk_summary(unit: UnitName,date: date,current: Session=Depends(ready)):
+        return with_freshness(unit,CloudTalkCache(databases,identity.clock).read(current.principal,unit,date))
+
+    @app.get(prefix + "/units/{unit}/cloudtalk/agents")
+    def cloudtalk_agents(unit: UnitName,date: date,current: Session=Depends(ready)):
+        return with_freshness(unit,CloudTalkCache(databases,identity.clock).read(current.principal,unit,date,agents=True))
+
+    @app.get(prefix + "/units/{unit}/cloudtalk/version")
+    def cloudtalk_version(unit: UnitName,date: date,current: Session=Depends(ready)):
+        return with_freshness(unit,CloudTalkCache(databases,identity.clock).version(current.principal,unit,date))
+
     @app.get(prefix + "/units/motos/operational/version")
     def motos_version(current: Session=Depends(ready)):
         require(current,"aggregate","motos")
-        payload = MotosCache(databases).latest()
-        return {key:payload[key] for key in ("version","state","last_success_at")}
+        payload = operational_payload("motos")
+        return {key:payload[key] for key in ("version","state","last_success_at","freshness")}
 
     @app.get(prefix + "/units/motos/operational")
     def motos_operational(request: Request,current: Session=Depends(ready)):

@@ -5,6 +5,44 @@ M2–M6 partial with incremental validation; full M7/M8 acceptance pending. No p
 
 ## Current resumed implementation (supersedes historical status below)
 
+Owner resolved the service question as **D83**: unchanged Motos service classifier, unmatched
+descriptions remain INDETERMINADO for explicit policy eligibility. No Correctivo alias or policy
+is activated. This supersedes pending-question language in earlier dated checkpoints below.
+
+Latest complete current regression **174 passed in 47.65s**, one upstream warning; Flutter
+analyze clean, **8 widget tests** and release build **31.6s PASS**. Source/helper import fixes
+are included. New fixed bounded November service-category read passed **Live, 35 groups,
+2.698s** after scoped network retry; no customer/agent records or source writes. Actual imported
+service_level_3 values are maintenance descriptions despite the CSV field label TipoLlamada;
+do not infer call direction. Unrecognized Motos service descriptions are a pending D15 owner
+classification question; no adaptation is silently activated. Full 2026 service coverage is
+not established by this one-month diagnostic. See CGO_V2_MOTOS_SERVICE_CONTRACT.json.
+
+After **cc5a503**, CloudTalk complete-day cache/attribution/coverage, manageable master reads/forms,
+Superadmin backup/recovery/TV management and read-only monitoring, version-aware own results and
+schema-10 commission presentation were implemented. Source identity changes now invalidate prior
+effectiveness coverage and block closing until source normalization/reconciliation; local commission
+refresh cannot manufacture verified attribution. No actual host business instance or configuration
+was created. Browser collectors remain disabled; Playwright 1.66.0 is pinned only in V2.
+
+Backend regression **174 passed in 55.41s**, then changed API/scheduler/CloudTalk subset **17 passed
+in 13.47s**, PASS — Simulated. Flutter analyze clean, **8 widget tests passed**, release build
+**31.6s PASS**. Migrations from schema 8/9 preserve data and pre-backup; calculation metadata keeps
+actual results when zero targets require review. Master creation and policy activation require
+explicit form actions; Viewer CloudTalk cannot fetch peer tables and unchanged versions skip reads.
+
+Performance diagnostic caught API-path browser imports (startup 4.285s); moved normalization to
+host import and schedule reads out of worker imports. Latest synthetic real-loopback smoke: startup
+**2.1889s**, 20 status reads **7.233/10.091/16.491ms min/mean/max**, comparable to prior baseline.
+No user processes were stopped. Scoped read-only process inventory found no remaining CGO V2
+Python/Flutter processes; tool session IDs alone were not treated as running host processes.
+New synthetic 1000-appointment/500-presence ASGI benchmark measured dashboard/report/detail/summary/
+commission means **20.528/53.140/50.998/24.902/9.011ms**, process CPU and Windows memory; final working/
+peak set **126,111,744/180,342,784 bytes**. Matching-only V1 2006.191ms versus V2 matching+detail+persist
+2239.587ms are explicitly different workloads, not equivalent end-to-end parity/performance claims.
+See CGO_V2_WORKLOAD_BENCHMARK.json; all data synthetic, temp DBs removed. Live business/browser/device
+and complete independent installation acceptance remain pending. Installation guide updated accordingly.
+
 Latest batch integrated verification: `.venv\Scripts\python.exe -m pytest -q` **165 passed in
 44.39s**, one upstream TestClient warning, PASS — Simulated. `flutter analyze` clean;
 `flutter test` **6 passed**, including explicit policy/simulation activation safety;

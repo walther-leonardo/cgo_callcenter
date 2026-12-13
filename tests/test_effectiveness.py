@@ -90,3 +90,14 @@ def test_unscanned_month_is_not_zero_and_adjacent_complete_windows_combine(tmp_p
     service.refresh("autos",citas,presences,date(2026,2,1),date(2026,3,1),context_complete=True,input_version="feb")
     assert service.summary(actor,"autos",date(2026,1,1),date(2026,3,1))["available"] is True
     assert service.summary(actor,"autos",date(2026,1,1),date(2026,4,1))["available"] is False
+
+def test_mapping_change_invalidates_coverage_and_cannot_be_hidden_by_manual_override(tmp_path):
+    db = database_set(tmp_path); service = EffectivenessService(db)
+    citas,presences = fixtures(); actor = Principal(1,"superadmin",frozenset())
+    service.refresh("autos",citas,presences,date(2026,1,1),date(2026,3,1),context_complete=True,input_version="fixture")
+    with db.connect("config") as c:
+        # A changed authorized identity universe requires source normalization again.
+        c.execute("INSERT INTO agents(id,display_name,primary_unit) VALUES (2,'Second fixture','autos')")
+        c.execute("INSERT INTO agent_authorized_units VALUES (2,'autos')");c.commit()
+    assert service.summary(actor,"autos",date(2026,1,1),date(2026,3,1))["available"] is False
+    with pytest.raises(AccessError,match="Mapeos"): service.override(actor,"autos","p","a","Cannot refresh stale mapping context")

@@ -1,5 +1,31 @@
 # Motos read-only source discovery
 
+## Latest verified continuation (supersedes historical gates below)
+
+Live TiDB TLS/schema/index/2026 coverage validation already passed under explicit D79. D82
+operational projection counts scheduled IDs individually and excludes cancelled/rescheduled raw
+history. Default monthly operational horizon matches the existing Autos downloader. Source branch
+and agent/workshop mappings remain manually configured, never inferred from these diagnostics.
+
+New fixed bounded service-category check for branches 2/4, [2026-11-01,2026-12-01) passed Live:
+35 grouped service combinations, 2.698s; no customer or agent records. All observed groups were
+imported. Values include MEC Mantenimiento Preventivo, MEC Garantía, MEC Reparaciones Generales,
+MEC Diagnóstico, accessories/additional/washing services and maintenance kilometer descriptions.
+Source importer names the third legacy CSV field TipoLlamada, but observed values there are
+service descriptions such as MOT - SERV. -MANT 500; do not treat this as call direction.
+call_direction is null in these observed groups. Literal vacio means missing legacy detail, not
+an invented service. Distinct current/new appointment service semantics need their own coverage.
+
+Preventivo/Diagnóstico/Garantía match existing classification; some general repairs/other services
+remain INDETERMINADO. Owner's D15 classification choice is pending; no guessed Correctivo alias
+or policy eligibility has been activated. Artifact: CGO_V2_MOTOS_SERVICE_CONTRACT.json.
+Imported creator names are preserved separately from new app user IDs; mapping must distinguish
+legacy source identity from importer/system ownership, without automatic name matching.
+
+Owner resolved the classification question as D83: use the unchanged existing classifier;
+unmatched services remain INDETERMINADO for explicit policy eligibility. Do not add inferred
+Correctivo aliases. Earlier pending-question language above retains the diagnostic sequence only.
+
 ## Current amendment D79
 
 The owner explicitly authorizes root solely for fixed Motos reads because a dedicated user

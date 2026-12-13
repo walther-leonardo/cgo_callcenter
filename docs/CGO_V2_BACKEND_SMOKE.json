@@ -5,12 +5,12 @@
   "python": "3.15.2",
   "os": "Windows-11-10.0.26300-SP0",
   "dataset": "1 synthetic account, empty source cache, three temporary DBs",
-  "startup_seconds": 2.221,
+  "startup_seconds": 2.1889,
   "authenticated_status_requests": 20,
   "status_latency_ms": {
-    "min": 7.07,
-    "mean": 10.044,
-    "max": 13.543
+    "min": 7.233,
+    "mean": 10.091,
+    "max": 16.491
   },
   "cpu_memory": "Not measured in this transport check; M7 workload measurements pending",
   "limitations": "No external integration, frontend/device, real dataset or V1 performance comparison"

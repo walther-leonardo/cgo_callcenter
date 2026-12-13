@@ -43,6 +43,9 @@ def test_bridge_never_invents_missing_history_and_filters_services_idempotently(
     refresh(db,agent)
     result = reconcile_month(db,"autos",agent,"2026-11",clock=identity.clock)
     assert result["result"]==1 and result["amount_cents"]==5000
+    saved = commissions.read(actor,"autos",agent,"2026-11")["calculation"]
+    assert saved["result"]==1 and saved["achievement_pct"]=="50" and saved["factor_incentive_pct"]=="50"
+    assert saved["next_threshold_pct"]=="60" and saved["missing_next_threshold"]==1
     duplicate = reconcile_month(db,"autos",agent,"2026-11",clock=identity.clock)
     assert duplicate["unchanged"] and duplicate["calculation_id"]==result["calculation_id"]
     # Even with source/config present, supported-unit work cannot generate a second commission.
@@ -59,6 +62,8 @@ def test_zero_target_pending_review_survives_record_and_api_projection(environme
     result = reconcile_month(db,"autos",agent,"2026-11",clock=identity.clock)
     assert result["state"]=="pending_superadmin_review" and result["amount_cents"] is None and result["result"]==1
     assert commissions.read(actor,"autos",agent,"2026-11")["state"]=="pending_superadmin_review"
+    assert commissions.read(actor,"autos",agent,"2026-11")["calculation"]["result"]==1
+    assert commissions.read(actor,"autos",agent,"2026-11")["calculation"]["achievement_pct"] is None
     with pytest.raises(AccessError): commissions.close(actor,"autos",agent,"2026-11")
 
 
@@ -86,3 +91,14 @@ def test_dated_primary_assignment_limits_actuals_without_transferring_targets(en
     # The only Preventivo occurred while Motos was primary; Correctivo remains ineligible.
     assert result["result"]==0 and result["amount_cents"]==0
     assert targets.read(actor,"autos",agent,"2026-11")["adjusted_target"]=="2"
+
+def test_source_mapping_change_requires_source_refresh_not_only_local_commission_recalculation(environment):
+    db,identity,agent,actor,targets,commissions = configure(environment)
+    refresh(db,agent)
+    reconcile_month(db,"autos",agent,"2026-11",clock=identity.clock)
+    MasterService(db,identity.clock).map_identifier(actor,"databricks","fixture-creator","2026-01-01",None,"Synthetic mapping change",agent_id=agent)
+    with pytest.raises(AccessError,match="fuentes"): commissions.close(actor,"autos",agent,"2026-11")
+    result = reconcile_month(db,"autos",agent,"2026-11",clock=identity.clock)
+    assert result["state"]=="pending_reconciliation" and result["amount_cents"] is None
+    refresh(db,agent)
+    assert reconcile_month(db,"autos",agent,"2026-11",clock=identity.clock)["state"]=="provisional"

@@ -8,6 +8,9 @@ import 'settings_page.dart';
 import 'targets_page.dart';
 import 'notifications_page.dart';
 import 'commission_admin_page.dart';
+import 'cloudtalk_page.dart';
+import 'maintenance_page.dart';
+import 'masters_page.dart';
 import 'push_browser.dart';
 
 void main() => runApp(const CgoApp());
@@ -17,6 +20,14 @@ String isoDay(DateTime day) =>
 String money(dynamic cents) => cents == null
     ? 'Pendiente de configuración o revisión'
     : 'S/ ${(cents / 100).toStringAsFixed(2)}';
+String freshnessLabel(dynamic state) =>
+    const {
+      'actualizado': 'Actualizado',
+      'desactualizado': 'Desactualizado',
+      'sin_datos': 'Sin datos',
+      'fuera_de_horario': 'Fuera de horario',
+    }[state] ??
+    'Sin datos';
 
 class CgoApp extends StatefulWidget {
   final CgoApi? api;
@@ -496,7 +507,7 @@ class _DashboardState extends State<Dashboard> {
           'units/$unit/operational/version',
         );
         final key =
-            '${version['version']}:${version['state']}:${version['last_success_at']}';
+            '${version['version']}:${version['state']}:${version['last_success_at']}:${version['freshness']}';
         if (!force && key == signature && operational != null) {
           if (mounted && requestedUnit == unit) setState(() => error = '');
           return;
@@ -572,9 +583,13 @@ class _DashboardState extends State<Dashboard> {
         'Metas',
       if (!tv && ['superadmin', 'admin'].contains(widget.profile['role']))
         'Configuración',
+      if (!tv && ['superadmin', 'admin'].contains(widget.profile['role']))
+        'Maestros',
       if (!tv && widget.profile['agent_id'] != null) 'Mis resultados',
       if (!tv) 'Notificaciones',
+      if (!tv) 'CloudTalk',
       if (!tv && widget.profile['role'] == 'superadmin') 'Comisiones',
+      if (!tv && widget.profile['role'] == 'superadmin') 'Integraciones',
     ];
     return Scaffold(
       appBar: AppBar(
@@ -675,7 +690,27 @@ class _DashboardState extends State<Dashboard> {
                     ),
                   ),
                 Expanded(
-                  child: page == 'Comisiones'
+                  child: page == 'Maestros'
+                      ? MastersPage(
+                          key: ValueKey(unit),
+                          api: widget.api,
+                          unit: unit,
+                          manageableUnits: units,
+                        )
+                      : page == 'Integraciones'
+                      ? MaintenancePage(
+                          key: ValueKey(unit),
+                          api: widget.api,
+                          unit: unit,
+                        )
+                      : page == 'CloudTalk'
+                      ? CloudTalkPage(
+                          key: ValueKey(unit),
+                          api: widget.api,
+                          unit: unit,
+                          management: canReports,
+                        )
+                      : page == 'Comisiones'
                       ? CommissionAdminPage(
                           key: ValueKey(unit),
                           api: widget.api,
@@ -738,6 +773,7 @@ class _DashboardState extends State<Dashboard> {
           Text(
             'Última actualización válida: ${operational?['observed_at'] ?? 'Sin datos'}',
           ),
+          Text(freshnessLabel(operational?['freshness'])),
           if (summary == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
@@ -905,6 +941,9 @@ class _IndividualPageState extends State<IndividualPage> {
   final month = TextEditingController(text: isoDay(limaNow()).substring(0, 7));
   String error = '';
   Map<String, dynamic>? target, commission;
+  Timer? timer;
+  String version = '';
+  bool loading = false;
   @override
   void initState() {
     super.initState();
@@ -913,6 +952,7 @@ class _IndividualPageState extends State<IndividualPage> {
 
   @override
   void dispose() {
+    timer?.cancel();
     month.dispose();
     super.dispose();
   }
@@ -923,13 +963,31 @@ class _IndividualPageState extends State<IndividualPage> {
     if (old.unit != widget.unit) {
       target = null;
       commission = null;
+      version = '';
       unawaited(load());
     }
   }
 
   Future<void> load() async {
+    if (loading) return;
+    loading = true;
     final unit = widget.unit, selected = month.text;
     try {
+      final prefs = await widget.api.call('GET', 'units/$unit/preferences');
+      if (!mounted) return;
+      final seconds =
+          (prefs['polling'] as Map?)?['effectiveness'] as int? ?? 300;
+      timer?.cancel();
+      timer = Timer.periodic(Duration(seconds: seconds), (_) => load());
+      final current = await widget.api.call(
+        'GET',
+        'units/$unit/agents/${widget.agentId}/results/version?month=$selected',
+      );
+      final next = '$unit:$selected:${current['version']}';
+      if (next == version && target != null && commission != null) {
+        if (mounted) setState(() => error = '');
+        return;
+      }
       final results = await Future.wait([
         widget.api.call(
           'GET',
@@ -944,12 +1002,18 @@ class _IndividualPageState extends State<IndividualPage> {
         setState(() {
           target = results[0];
           commission = results[1];
+          version = next;
           error = '';
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() => error = 'No se pudieron cargar los resultados.');
+      }
+    } finally {
+      loading = false;
+      if (mounted && (unit != widget.unit || selected != month.text)) {
+        unawaited(load());
       }
     }
   }
@@ -970,6 +1034,27 @@ class _IndividualPageState extends State<IndividualPage> {
         'Meta ajustada: ${target?['adjusted_target'] ?? 'Pendiente de configuración'}',
       ),
       Text('Comisión provisional: ${money(commission?['provisional_cents'])}'),
+      if (commission?['calculation_state'] == 'pending_superadmin_review')
+        const Text(
+          'Meta ajustada cero: cumplimiento y comisión pendientes de revisión por Superadmin.',
+        ),
+      if (commission?['calculation'] is Map) ...[
+        Text(
+          'Citas efectivas elegibles: ${commission!['calculation']['result'] ?? 'Sin resultado conciliado'}',
+        ),
+        Text(
+          'Cumplimiento de meta: ${commission!['calculation']['achievement_pct'] ?? 'Pendiente'} %',
+        ),
+        Text(
+          'Incentivo base: S/ ${commission!['calculation']['base_incentive'] ?? 'Pendiente'}',
+        ),
+        Text(
+          'Factor de incentivo: ${commission!['calculation']['factor_incentive_pct'] ?? 'Pendiente o fórmula personalizada'} %',
+        ),
+        Text(
+          'Siguiente umbral: ${commission!['calculation']['next_threshold_pct'] ?? '—'} % · Faltantes: ${commission!['calculation']['missing_next_threshold'] ?? '—'}',
+        ),
+      ],
       if (commission?['approved_total_cents'] != null)
         Text('Total aprobado: ${money(commission?['approved_total_cents'])}'),
     ],

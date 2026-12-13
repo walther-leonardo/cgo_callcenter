@@ -1,6 +1,14 @@
-# cgo_v2_frontend
+# CGO V2 Flutter Web
 
-A new Flutter project.
+Spanish PanaAutos/Honda frontend using same-origin `/api/v2`, with responsive human/TV views,
+role-scoped administration, persistent theme and optional Web Push.
+See [manual setup](../docs/CGO_V2_INSTALLATION.md) and [API contracts](../docs/CGO_V2_API.md).
+
+Run `flutter pub get`, `flutter analyze`, `flutter test`, and
+`flutter build web --release --no-web-resources-cdn`. Serve only `build/web`; never put
+secrets or instance databases in `web/` or `assets/`. Real device/parity acceptance is pending.
+
+The following are generic Flutter reference links retained from the scaffold.
 
 ## Getting Started
 

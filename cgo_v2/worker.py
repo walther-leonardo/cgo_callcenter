@@ -7,20 +7,20 @@ import threading
 
 from .operational import AutosCache
 from .scheduling import Worker,Job,LIMA,next_due,day_slots
-from .settings import AppointmentSchedule,Retention
+from .settings import Retention,BackupRetention,Recovery,source_schedule,nonworking_holidays
 from .tidb import MotosCollector,TiDBSettings,CollectorError
-
-
-def source_schedule(databases,unit):
-    with databases.connect("config") as connection:
-        row = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name='appointment_schedule'",(unit,)).fetchone()
-    return AppointmentSchedule.model_validate(json.loads(row[0])).model_dump() if row else AppointmentSchedule().model_dump()
 
 
 def operational_retention(databases,unit):
     with databases.connect("config") as connection:
         row = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name='retention'",(unit,)).fetchone()
     return Retention.model_validate(json.loads(row[0]) if row else {}).operational_days
+
+
+def backup_retention(databases):
+    with databases.connect("config") as config:
+        row = config.execute("SELECT value_json FROM settings WHERE unit='shared' AND name='backup_retention'").fetchone()
+    return BackupRetention.model_validate(json.loads(row[0]) if row else {}).retention_days
 
 
 def daily_due(now,hour=2):
@@ -58,10 +58,13 @@ def backup_daily(databases,now,retention_days=7):
 def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetime.now(LIMA)):
     worker = Worker(databases,clock=clock)
     now = clock()
-    worker.add(Job("daily_backup","autos",lambda:backup_daily(databases,clock()),daily_due(now),daily_due,retries=0))
+    worker.add(Job("daily_backup","autos",lambda:backup_daily(databases,clock(),backup_retention(databases)),daily_due(now),daily_due,retries=0))
 
     def cleanup():
         AutosCache(databases).cleanup(clock().astimezone(LIMA).date(),operational_retention(databases,"autos"))
+        from .cloudtalk import CloudTalkCache
+        for unit in ("autos","motos"):
+            CloudTalkCache(databases).cleanup(unit,clock().astimezone(LIMA).date(),operational_retention(databases,unit))
         motos_days = operational_retention(databases,"motos")
         with databases.connect("motos") as connection:
             connection.execute("BEGIN IMMEDIATE")
@@ -84,9 +87,10 @@ def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetim
     from .notifications import NotificationService
     notifications = NotificationService(databases,clock=clock)
     def summary_queue():
-        notifications.queue_summary("autos",AutosCache(databases).latest()["summary"])
         from .motos_operational import MotosCache
-        notifications.queue_summary("motos",MotosCache(databases).latest()["summary"])
+        day = clock().astimezone(LIMA).date()
+        notifications.queue_summary("autos",AutosCache(databases).latest()["summary"],holidays=nonworking_holidays(databases,"autos",day))
+        notifications.queue_summary("motos",MotosCache(databases).latest()["summary"],holidays=nonworking_holidays(databases,"motos",day))
         for unit in ("autos","motos"):
             with databases.connect(unit) as connection:
                 alerts = connection.execute("SELECT source,occurred_at FROM integration_alerts WHERE resolved_at IS NULL").fetchall()
@@ -101,7 +105,11 @@ def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetim
                     sender = PushSender(PushSettings.from_file(push_config))
                 except Exception:
                     raise CollectorError("push_configuration") from None
-                result = notifications.deliver(unit,sender)
+                with databases.connect("config") as config:
+                    row = config.execute("SELECT value_json FROM settings WHERE unit=? AND name='recovery'",(unit,)).fetchone()
+                recovery = Recovery.model_validate(json.loads(row[0]) if row else {})
+                delivery = NotificationService(databases,clock=clock,retries=recovery.retries,delay_seconds=recovery.delay_seconds)
+                result = delivery.deliver(unit,sender)
                 if result["failed"]: raise CollectorError("push_delivery_failed")
             worker.add(Job("push_delivery_"+unit,unit,dispatch,now,lambda current:current+timedelta(minutes=1),retries=0))
     if credentials:
@@ -118,7 +126,7 @@ def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetim
                 raise CollectorError("workshop_mapping_required")
             MotosCollector(databases,settings).collect_operational(sorted({int(v) for v in identifiers}),current)
         schedule = source_schedule(databases,"motos")
-        worker.add(Job("motos_appointments","motos",collect,next_due(now,schedule),lambda current:next_due(current,source_schedule(databases,"motos"),inclusive=False)))
+        worker.add(Job("motos_appointments","motos",collect,next_due(now,schedule),lambda current:next_due(current,source_schedule(databases,"motos"),inclusive=False),configurable_recovery=True))
     return worker
 
 

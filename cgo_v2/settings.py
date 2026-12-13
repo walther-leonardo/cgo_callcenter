@@ -1,5 +1,6 @@
 """Validated, non-secret unit settings. Business targets/policies have separate contracts."""
 from datetime import time
+import json
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -20,6 +21,15 @@ class Polling(StrictModel):
 
 class Retention(StrictModel):
     operational_days: int = Field(default=7, ge=1, le=365)
+
+
+class BackupRetention(StrictModel):
+    retention_days: int = Field(default=7, ge=1, le=365)
+
+
+class Recovery(StrictModel):
+    retries: int = Field(default=3, ge=0, le=10)
+    delay_seconds: int = Field(default=5, ge=0, le=3600)
 
 
 class Window(StrictModel):
@@ -43,7 +53,7 @@ class AppointmentSchedule(StrictModel):
     intensive_minutes: int = Field(default=3, ge=1, le=120)
 
 
-CATALOG = {"polling": Polling, "retention": Retention, "appointment_schedule": AppointmentSchedule}
+CATALOG = {"polling": Polling, "retention": Retention, "appointment_schedule": AppointmentSchedule,"recovery":Recovery}
 
 
 def validate_setting(name: str, value: dict) -> dict:
@@ -53,3 +63,16 @@ def validate_setting(name: str, value: dict) -> dict:
         return CATALOG[name].model_validate(value).model_dump()
     except ValidationError:
         raise AccessError(422, "Configuración inválida") from None
+
+
+def source_schedule(databases,unit):
+    with databases.connect("config") as connection:
+        row = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name='appointment_schedule'",(unit,)).fetchone()
+    return AppointmentSchedule.model_validate(json.loads(row[0]) if row else {}).model_dump()
+
+
+def nonworking_holidays(databases,unit,on_date):
+    day = on_date.isoformat()
+    with databases.connect("config") as config:
+        row = config.execute("SELECT 1 FROM target_reductions r WHERE unit=? AND agent_id IS NULL AND kind='holiday' AND from_date<=? AND to_date>=? AND NOT EXISTS(SELECT 1 FROM target_reductions newer WHERE newer.supersedes_id=r.id) LIMIT 1",(unit,day,day)).fetchone()
+    return {day} if row else frozenset()

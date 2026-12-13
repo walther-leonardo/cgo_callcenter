@@ -54,3 +54,14 @@ def test_schema8_migration_retains_period_coverage_and_requires_fresh_closing_ev
         assert c.execute("SELECT report_start,report_end FROM effectiveness_reconciliations").fetchone()==("2026-11-01","2026-12-01")
         assert c.execute("SELECT amount_cents,calculation_state,input_guard FROM commission_calculations").fetchone()==(100,"provisional",None)
     assert len(list((tmp_path / "backups").glob("pre-migration-*")))==1
+
+def test_schema9_upgrade_adds_calculation_details_without_recreating_coverage(tmp_path):
+    db = DatabaseSet(tmp_path / "instance");db.initialize()
+    for name in ("config","autos","motos"):
+        with db.connect(name) as c:
+            if name!="config": c.execute("ALTER TABLE commission_calculations DROP COLUMN calculation_json")
+            c.execute("PRAGMA user_version=9");c.commit()
+    db.initialize()
+    with db.connect("autos") as c:
+        assert "calculation_json" in [r[1] for r in c.execute("PRAGMA table_info(commission_calculations)")]
+        assert c.execute("SELECT count(*) FROM effectiveness_reconciliations").fetchone()[0]==0

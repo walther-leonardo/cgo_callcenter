@@ -3,11 +3,12 @@ from datetime import date, datetime
 from fractions import Fraction
 import json
 import hashlib
+import math
 import time
 from zoneinfo import ZoneInfo
 
 from .auth import AccessError, audit
-from .formulas import evaluate, money_cents, parse
+from .formulas import evaluate, money_cents, parse,LEGACY_EXPRESSION
 from .permissions import allowed
 from .targets import month_start, exact, decimal_text
 
@@ -36,6 +37,8 @@ class CommissionService:
         with self.databases.connect(unit) as connection:
             inputs.append(connection.execute("SELECT appointment_id,row_hash FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<? ORDER BY appointment_id",(first.isoformat(),end)).fetchall())
             inputs.append(connection.execute("SELECT presence_id,appointment_id,updated_at FROM matching_overrides ORDER BY presence_id").fetchall())
+        from .effectiveness import mapping_version
+        inputs.append(mapping_version(self.databases,unit))
         return hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()
 
     def policy(self,actor,unit,month,expression,base_incentive,rounding,eligible_services,reason):
@@ -80,7 +83,15 @@ class CommissionService:
         amount = evaluate(policy[1],dict(result=result,target=target,achievement=result/target,base_incentive=policy[2]))
         if amount<0:
             raise AccessError(422,"Comisión negativa")
-        return {"state":"provisional","amount_cents":money_cents(amount,policy[3]),"policy_version":policy[0]}
+        details = {"result":decimal_text(result),"adjusted_target":decimal_text(target),"adjusted_target_exact":[target.numerator,target.denominator],
+            "achievement_pct":decimal_text(result/target*100),"base_incentive":policy[2],"expression":policy[1],"factor_incentive_pct":None,"next_threshold_pct":None,"missing_next_threshold":None}
+        if policy[1]==LEGACY_EXPRESSION:
+            base = exact(policy[2])
+            details["factor_incentive_pct"] = decimal_text(amount/base*100) if base else None
+            following = next((threshold for threshold in (Fraction(1,2),Fraction(3,5),Fraction(7,10),Fraction(4,5),Fraction(9,10),Fraction(19,20),Fraction(1),Fraction(3,2)) if result/target<threshold),None)
+            details["next_threshold_pct"] = decimal_text(following*100) if following is not None else None
+            details["missing_next_threshold"] = max(0,math.ceil(target*following-result)) if following is not None else 0
+        return {"state":"provisional","amount_cents":money_cents(amount,policy[3]),"policy_version":policy[0],**details}
 
     def record(self,unit,agent_id,month,calculation,*,target_version,reconciled_at,unresolved_conflicts,coverage_verified,input_version):
         """Worker-only verified inputs; never expose arbitrary calculation writes on HTTP."""
@@ -103,8 +114,9 @@ class CommissionService:
         guard = self._input_guard(unit,agent_id,month)
         with self.databases.connect(unit) as connection:
             connection.execute("BEGIN IMMEDIATE")
-            cursor = connection.execute("INSERT INTO commission_calculations(agent_id,month,amount_cents,policy_version,target_version,reconciled_at,unresolved_conflicts,coverage_verified,input_version,created_at,calculation_state,input_guard) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                (agent_id,month,amount,calculation.get("policy_version"),target_version,reconciled_at,unresolved_conflicts,int(coverage_verified),input_version,int(self.clock()),state,guard))
+            fields = {key:calculation.get(key) for key in ("result","adjusted_target","adjusted_target_exact","achievement_pct","base_incentive","expression","factor_incentive_pct","next_threshold_pct","missing_next_threshold")}
+            cursor = connection.execute("INSERT INTO commission_calculations(agent_id,month,amount_cents,policy_version,target_version,reconciled_at,unresolved_conflicts,coverage_verified,input_version,created_at,calculation_state,input_guard,calculation_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (agent_id,month,amount,calculation.get("policy_version"),target_version,reconciled_at,unresolved_conflicts,int(coverage_verified),input_version,int(self.clock()),state,guard,json.dumps(fields)))
             calculation_id = cursor.lastrowid
             closing = connection.execute("SELECT id,approved_cents FROM commission_closings WHERE agent_id=? AND month=?",(agent_id,month)).fetchone()
             if closing and amount is not None:
@@ -116,7 +128,7 @@ class CommissionService:
         self.require(actor,"individual",unit,agent_id)
         month_start(month)
         with self.databases.connect(unit) as connection:
-            calculation = connection.execute("SELECT amount_cents,calculation_state FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
+            calculation = connection.execute("SELECT amount_cents,calculation_state,calculation_json,unresolved_conflicts FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
             closing = connection.execute("SELECT id,approved_cents FROM commission_closings WHERE agent_id=? AND month=?",(agent_id,month)).fetchone()
             approved,pending = 0,False
             if closing:
@@ -124,6 +136,9 @@ class CommissionService:
                 pending = connection.execute("SELECT 1 FROM commission_adjustments WHERE closing_id=? AND status='pending'",(closing[0],)).fetchone() is not None
         return {"state":"pending_adjustment" if pending else "closed" if closing else calculation[1] if calculation else "pending_configuration",
             "provisional_cents":calculation[0] if calculation else None,
+            "calculation_state":calculation[1] if calculation else "pending_configuration",
+            "calculation":json.loads(calculation[2]) if calculation else {},
+            "unresolved_conflicts":calculation[3] if calculation else None,
             "original_approved_cents":closing[1] if closing else None,
             "approved_total_cents":closing[1]+approved if closing else None}
 

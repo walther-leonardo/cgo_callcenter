@@ -21,13 +21,27 @@ def decode(value):
     return pd.DataFrame.from_records(json.loads(value))
 
 
-def coverage_state(connection,start,end):
+def mapping_version(databases,unit):
+    with databases.connect("config") as config:
+        rows = config.execute("SELECT m.id,m.source,m.external_id,m.agent_id,m.workshop_id,m.effective_from,m.effective_to FROM source_mappings m LEFT JOIN workshops w ON w.id=m.workshop_id WHERE m.source IN ('clearmechanic','databricks','tidb') AND (w.unit=? OR m.agent_id IN (SELECT agent_id FROM agent_authorized_units WHERE unit=?)) ORDER BY m.id",(unit,unit)).fetchall()
+        agents = config.execute("SELECT a.id,a.active FROM agents a JOIN agent_authorized_units u ON u.agent_id=a.id WHERE u.unit=? ORDER BY a.id",(unit,)).fetchall()
+    return hashlib.sha256(json.dumps([rows,agents],sort_keys=True).encode()).hexdigest()
+
+
+def verified_mapping(version):
+    try:
+        value = json.loads(version)
+        return value.get("mapping_version") if isinstance(value,dict) else None
+    except (ValueError,TypeError): return None
+
+
+def coverage_state(connection,start,end,*,mapping_guard=None):
     """A successful refresh in another month cannot turn missing history into zero."""
-    intervals = connection.execute("SELECT report_start,report_end,observed_at FROM effectiveness_reconciliations WHERE report_start<? AND report_end>?",(end.isoformat(),start.isoformat())).fetchall()
+    intervals = connection.execute("SELECT report_start,report_end,observed_at,input_version FROM effectiveness_reconciliations WHERE report_start<? AND report_end>?",(end.isoformat(),start.isoformat())).fetchall()
     successes = []
     for offset in range((end-start).days):
         day = (start+timedelta(days=offset)).isoformat()
-        observed = [stamp for first,last,stamp in intervals if first<=day<last]
+        observed = [stamp for first,last,stamp,version in intervals if first<=day<last and (mapping_guard is None or verified_mapping(version)==mapping_guard)]
         if not observed:
             return {"available":False,"observed_at":None}
         successes.append(max(observed))
@@ -41,6 +55,11 @@ class EffectivenessService:
         if unit not in {"autos","motos"} or not context_complete or not date(2026,1,1)<=start<end:
             raise AccessError(422,"Contexto completo y período verificable requeridos")
         observed_at = observed_at or datetime.now(timezone.utc).isoformat()
+        guard = mapping_version(self.databases,unit)
+        if verified_mapping(input_version) is None:
+            input_version = json.dumps({"source_version":input_version,"mapping_version":guard},sort_keys=True)
+        elif verified_mapping(input_version)!=guard:
+            raise AccessError(409,"Mapeos cambiaron; reconstruir entradas desde las fuentes")
         cita_fields = ["id_cita","appointment_number","placa_normalizada","fecha_cita","fecha_hora_cita_lima","fecha_creacion_lima","agente","agent_id","motivos","canal_agenda","status"]
         presence_fields = ["presencia_id","placa_normalizada","fecha_visita","fuente","tiene_cotizacion","tiene_orden","numeros_cotizacion","numeros_orden"]
         if set(cita_fields)-set(citas.columns) or set(presence_fields)-set(presencias.columns):
@@ -122,7 +141,7 @@ class EffectivenessService:
             if agent_id is not None:
                 query += " AND credited_agent_id=?"; parameters.append(agent_id)
             rows = connection.execute(query+" ORDER BY scheduled_date,appointment_id",parameters).fetchall()
-            coverage = coverage_state(connection,start,end)
+            coverage = coverage_state(connection,start,end,mapping_guard=mapping_version(self.databases,unit))
         return {**coverage,"rows":[json.loads(row[0]) for row in rows]}
 
     def summary(self,actor,unit,start,end):
@@ -131,7 +150,7 @@ class EffectivenessService:
         with self.databases.connect(unit) as connection:
             state = connection.execute("SELECT observed_at,report_start,report_end FROM effectiveness_state").fetchone()
             rows = connection.execute("SELECT payload_json FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<?",(start.isoformat(),end.isoformat())).fetchall()
-            coverage = coverage_state(connection,start,end)
+            coverage = coverage_state(connection,start,end,mapping_guard=mapping_version(self.databases,unit))
         if not state or not coverage["available"]:
             return {"available":False,"summary":None,"observed_at":None}
         frame = pd.DataFrame([json.loads(r[0]) for r in rows],columns=["id_cita","es_efectiva","nivel"])
@@ -146,6 +165,8 @@ class EffectivenessService:
             state = connection.execute("SELECT report_start,report_end,input_version,appointments_json,presences_json FROM effectiveness_state").fetchone()
             if not state:
                 raise AccessError(409,"Falta contexto verificado para revisión")
+            if verified_mapping(state[2])!=mapping_version(self.databases,unit):
+                raise AccessError(409,"Mapeos cambiaron; conciliar fuentes antes de corregir")
             now = datetime.now(timezone.utc).isoformat()
             try:
                 connection.execute("INSERT INTO matching_overrides VALUES (?,?,?,?,?) ON CONFLICT(presence_id) DO UPDATE SET appointment_id=excluded.appointment_id,reason=excluded.reason,actor_user_id=excluded.actor_user_id,updated_at=excluded.updated_at",

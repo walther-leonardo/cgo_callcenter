@@ -1,0 +1,100 @@
+{
+  "status": "PASS — Simulated",
+  "scope": "Synthetic in-process ASGI and Python transforms; no external sources",
+  "python": "3.15.2",
+  "os": "Windows-11-10.0.26300-SP0",
+  "appointments": 1000,
+  "presences": 500,
+  "memory_before": {
+    "working_set_bytes": 103256064,
+    "peak_working_set_bytes": 103256064
+  },
+  "autos_persistence": {
+    "repeats": 1,
+    "wall_ms": {
+      "min": 134.27,
+      "mean": 134.27,
+      "max": 134.27
+    },
+    "cpu_seconds": 0.1094
+  },
+  "legacy_matching_only": {
+    "repeats": 1,
+    "wall_ms": {
+      "min": 2006.191,
+      "mean": 2006.191,
+      "max": 2006.191
+    },
+    "cpu_seconds": 1.8281
+  },
+  "v2_matching_detail_and_persistence": {
+    "repeats": 1,
+    "wall_ms": {
+      "min": 2239.587,
+      "mean": 2239.587,
+      "max": 2239.587
+    },
+    "cpu_seconds": 1.9375
+  },
+  "commission_local_reconciliation": {
+    "repeats": 1,
+    "wall_ms": {
+      "min": 177.658,
+      "mean": 177.658,
+      "max": 177.658
+    },
+    "cpu_seconds": 0.1406
+  },
+  "api_workloads": {
+    "dashboard": {
+      "repeats": 10,
+      "wall_ms": {
+        "min": 16.924,
+        "mean": 20.528,
+        "max": 25.815
+      },
+      "cpu_seconds": 0.1562
+    },
+    "date_filtered_services": {
+      "repeats": 10,
+      "wall_ms": {
+        "min": 47.228,
+        "mean": 53.14,
+        "max": 61.02
+      },
+      "cpu_seconds": 0.4375
+    },
+    "monthly_effectiveness": {
+      "repeats": 10,
+      "wall_ms": {
+        "min": 45.786,
+        "mean": 50.998,
+        "max": 61.472
+      },
+      "cpu_seconds": 0.4375
+    },
+    "monthly_summary": {
+      "repeats": 10,
+      "wall_ms": {
+        "min": 21.392,
+        "mean": 24.902,
+        "max": 28.334
+      },
+      "cpu_seconds": 0.1875
+    },
+    "historical_commission": {
+      "repeats": 10,
+      "wall_ms": {
+        "min": 8.182,
+        "mean": 9.011,
+        "max": 9.673
+      },
+      "cpu_seconds": 0.0781
+    }
+  },
+  "memory_after": {
+    "working_set_bytes": 126111744,
+    "peak_working_set_bytes": 180342784
+  },
+  "limitations": "Single synthetic 1000/500 fixture, ASGI in-process not browser/network latency. Legacy matching-only timing excludes detail/persistence and is not an equivalent end-to-end V1 comparison. No live workload or production acceptance."
+}

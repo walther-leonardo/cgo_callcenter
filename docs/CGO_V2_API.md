@@ -183,3 +183,36 @@ source-result/manual-override/configuration signatures; stale reductions or sour
 approval until host reconciliation. Cached reconciliation coverage is tracked by actual period;
 unscanned months remain unavailable. Worker reconciles locally configured months without source
 queries; host `reconcile-commissions` supports the same operation without closing/policy activation.
+
+## M2/M3 CloudTalk cache and attribution
+
+GET `/units/{unit}/cloudtalk?date=YYYY-MM-DD`: authorized aggregate access, existing call-count/
+connected-duration indicators only, explicit source timestamp/coverage/attribution review status;
+no agent list/phone/customer records. GET `/units/{unit}/cloudtalk/agents?date=...`: export-authorized
+management only, complete legacy per-agent KPI columns. No direct source/browser requests.
+Host adapter accepts a complete bounded day export with actual observation time. Reuses legacy
+normalization/count/duration rules. Manual cloudtalk identifiers use stable ID when supplied,
+otherwise explicit `name:<exact cleaned source label>` mappings; no fuzzy/automatic name matching.
+Calls belong to dated primary unit, including temporary support. Unknown/missing assignments
+remain unattributed/review-required and cannot fabricate unit zero. No legacy DB import or second
+browser collector is enabled. Noninterfering live collection remains an acceptance gate.
+Covered units must be explicitly declared on host import. An Autos-filtered export cannot
+establish an empty Motos day. `/cloudtalk/version?date=...` provides a cheap local version read.
+
+## Administration reads and shared maintenance settings
+
+GET `/units/{unit}/masters`: Superadmin/Admin only, manageable agents/authorized units/assignment
+history, unit workshops and source mappings. Admin cannot retrieve broader-unit masters they
+cannot manage. GET `/tv/devices`: Superadmin only, label/unit/expiry/revocation, no token/hash.
+GET/PUT `/shared-settings/backup`: Superadmin only; `{value:{retention_days:7},reason}` on PUT,
+bounded 1–365 days and previous/new audited values. Three-file backup retention is global.
+Unit settings add `recovery` (retries 3 after initial failure, 0–10; delay_seconds 5, 0–3600),
+Superadmin writes only. Worker reloads source recovery settings for each run; source-specific
+constraints remain enforced. Summary queue suppresses configured unit nonworking holidays.
+
+GET `/units/{unit}/agents/{agent_id}/results/version?month=...`: own-bound Viewer or authorized
+individual access; opaque version of local source/configuration/calculation inputs only.
+Commission reads include the persisted calculation's actual eligible count, exact adjusted target,
+achievement/base/formula, and preserved legacy tier/next-threshold fields when the legacy formula
+is active. Missing/zero-target inputs stay null/pending; custom formulas do not invent legacy tiers.
+No recalculation on HTTP and no confidential adjustment register in individual projections.

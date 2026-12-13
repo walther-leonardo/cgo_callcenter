@@ -1,0 +1,296 @@
+{
+  "status": "PASS — Live",
+  "observed_at": "2026-12-13T23:05:18.784328+00:00",
+  "scope": {
+    "branches": [
+      2,
+      4
+    ],
+    "from": "2026-11-01",
+    "to_exclusive": "2026-12-01"
+  },
+  "service_groups": [
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 500",
+      "call_direction": null,
+      "row_count": 175
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 2000",
+      "call_direction": null,
+      "row_count": 151
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 4000",
+      "call_direction": null,
+      "row_count": 67
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 6000",
+      "call_direction": null,
+      "row_count": 52
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "vacio",
+      "call_direction": null,
+      "row_count": 52
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 8000",
+      "call_direction": null,
+      "row_count": 45
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Otros Servicios",
+      "level_2": "MEC Instalación de Accesorios",
+      "level_3": "vacio",
+      "call_direction": null,
+      "row_count": 36
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Garantía",
+      "level_2": "MEC Garantía",
+      "level_3": "vacio",
+      "call_direction": null,
+      "row_count": 31
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 16000",
+      "call_direction": null,
+      "row_count": 22
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 12000",
+      "call_direction": null,
+      "row_count": 22
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 40000",
+      "call_direction": null,
+      "row_count": 18
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 10000",
+      "call_direction": null,
+      "row_count": 18
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 18000",
+      "call_direction": null,
+      "row_count": 16
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 20000",
+      "call_direction": null,
+      "row_count": 16
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 30000",
+      "call_direction": null,
+      "row_count": 14
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 14000",
+      "call_direction": null,
+      "row_count": 13
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 24000",
+      "call_direction": null,
+      "row_count": 12
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 22000",
+      "call_direction": null,
+      "row_count": 11
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 34000",
+      "call_direction": null,
+      "row_count": 10
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Garantía",
+      "level_2": "vacio",
+      "level_3": "vacio",
+      "call_direction": null,
+      "row_count": 9
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Reparaciones Generales",
+      "level_2": "MEC Reparaciones Generales",
+      "level_3": "vacio",
+      "call_direction": null,
+      "row_count": 9
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Reparaciones Generales",
+      "level_2": "MEC Diagnóstico",
+      "level_3": "vacio",
+      "call_direction": null,
+      "row_count": 8
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 32000",
+      "call_direction": null,
+      "row_count": 8
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 38000",
+      "call_direction": null,
+      "row_count": 8
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 82000",
+      "call_direction": null,
+      "row_count": 7
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 26000",
+      "call_direction": null,
+      "row_count": 7
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Otros Servicios",
+      "level_2": "MEC Servicios Adicionales",
+      "level_3": "vacio",
+      "call_direction": null,
+      "row_count": 6
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Otros Servicios",
+      "level_2": "MEC Lavado",
+      "level_3": "vacio",
+      "call_direction": null,
+      "row_count": 5
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 50000",
+      "call_direction": null,
+      "row_count": 5
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 28000",
+      "call_direction": null,
+      "row_count": 5
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 60000",
+      "call_direction": null,
+      "row_count": 4
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 66000",
+      "call_direction": null,
+      "row_count": 4
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 56000",
+      "call_direction": null,
+      "row_count": 3
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Otros Servicios",
+      "level_2": "MEC Instalación de Accesorios",
+      "level_3": "MOT - SERV. -MANT 500",
+      "call_direction": null,
+      "row_count": 2
+    },
+    {
+      "imported": 1,
+      "level_1": "MEC Mantenimiento Preventivo",
+      "level_2": "MEC Paquete Mant. Preventivo",
+      "level_3": "MOT - SERV. -MANT 52000",
+      "call_direction": null,
+      "row_count": 2
+    }
+  ],
+  "duration_seconds": 2.698,
+  "limitations": "Service/category aggregates only; not appointment/identity completeness or business-rule approval."
+}

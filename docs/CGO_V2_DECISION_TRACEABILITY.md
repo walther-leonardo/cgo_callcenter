@@ -1,7 +1,7 @@
 # CGO V2 decision traceability — implementation checkpoint
 
 2026-12-13. Evidence reflects implemented/tested scope, not production acceptance.
-Master plan D01–D82 remains binding. D80–D82 were explicitly approved in chat.
+Master plan D01–D83 remains binding. D80–D83 were explicitly approved in chat.
 Partial and pending rows must not be treated as complete; acceptance gates remain in progress/report.
 
 | Decision | Current evidence and remaining gate |
@@ -29,7 +29,7 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D21 | Atomic/idempotent Autos snapshots and bounded paginated Motos fixture collector; full reconciliation/live validation pending |
 | D22 | Live schemas and bounded sector/category probe passed; SAP sectors 13/14 distinct from quotation categories 358/359; fixed adapter unit checks tested |
 | D23 | config.db/autos.db/motos.db initialized separately; isolated instance tests |
-| D24 | Full-set locked backup/restore, pre-migration safeguards and daily seven-day retention tested; web-configurable backup retention pending |
+| D24 | Full-set locked backup/restore, pre-migration safeguards, daily backup and SA global web-configurable retention tested |
 | D25 | Clean initialization; no legacy data migration; partial rule/table preservation verified; full matching/commission parity pending |
 | D26 | Jan-2026 initialization and actual source coverage pending; no fabricated history |
 | D27 | Cached global matching/manual overrides and change audit tested; historical source jobs/maturation alerts pending |
@@ -58,7 +58,7 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D50 | Unit-scoped direct approval/reason/audit and own-only reduction history tested; form implemented |
 | D51 | Signed latest-minus-original-minus-approved difference and repeated-refresh dedup tested |
 | D52 | Rejection preserved, unchanged differences suppressed, changed difference reviewed; stale approval denied |
-| D53 | Legacy misleading forecast label documented for replacement; provisional actual UI/closed totals pending |
+| D53 | Persisted actual eligible count/exact target/achievement/base/legacy tier-next-threshold fields and provisional/approved totals presented; full legacy scorecard/table parity pending |
 | D54 | No missing policies converted to zero; policy initialization UI/history pending |
 | D55 | Predefined opt-in summary/technical catalog, recipient permissions/schedule audit and dedup tested; admin recipient UI pending |
 | D56 | Lima weekday/Saturday defaults, Sunday/holiday suppression tested; central holiday wiring pending |
@@ -67,12 +67,12 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D59 | Superadmin-issued one-unit hashed expiring/revocable device credentials; restart/negative tests; real browser/device validation pending |
 | D60 | Core responsive Flutter/table widgets tested; complete legacy charts/views/device parity pending |
 | D61 | Spanish branded login/dashboard, persistent theme and separate TV credential; target browser review pending |
-| D62 | Version-aware operational polling, configured intervals, stale response rejection/edit preservation implemented; individual polling pending |
+| D62 | Version-aware operational/CloudTalk/individual polling and configured intervals implemented; unchanged reads skipped; no configuration auto-refresh; full filter/device acceptance pending |
 | D63 | Missing vs valid zero, persisted last success and Lima schedule freshness tested; frontend source indicators pending completion |
-| D64 | Three retries after initial recoverable failure, immediate nonrecoverable alert, nonoverlap/dedup/recovery tested; configurable recovery settings pending |
-| D65 | SA-only jobs/next-run/alert reads; no web process-control routes; technical UI pending |
-| D66 | CloudTalk source/DOM/KPIs inventoried; V2 collector parity/authentication pending |
-| D67 | Dated primary assignment lookup returns unavailable for unknown history; call attribution integration pending |
+| D64 | Three default retries after initial recoverable failure, immediate nonrecoverable alert, nonoverlap/dedup/recovery and SA settings reload tested |
+| D65 | SA-only jobs/next-run/alert reads and technical UI; no web process-control routes |
+| D66 | Legacy-normalized CloudTalk complete-day cache/KPIs/covered-unit declaration tested; live noninterfering browser collection pending |
+| D67 | Call attribution uses primary unit on call date regardless of channel; permanent change/unknown identity fixtures tested |
 | D68 | Manual exact source mappings/intervals/history/ambiguity rejection tested; collector application/review UI pending |
 | D69 | Operational TiDB 2026 bounded coverage/lineage reads passed; SM/SUR have every month; independent completeness remains unverified |
 | D70 | Fixed registered reads, TLS/grants/schema/plans/paging/atomic checkpoint tested; live checks passed with D79 explicit exception |
@@ -80,11 +80,12 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D72 | V1 source files unchanged, no duplicate browser collection, no deployment; simultaneous business validation still pending |
 | D73 | Autonomous incremental changes/test/fix/checkpoints/feature commits; M4–M8 not complete |
 | D74 | Synthetic suites and live authorized Excel read distinguished; TiDB/browser/Databricks/device checks explicitly pending |
-| D75 | Measured temporary backend startup/status HTTP latency only; representative dashboard/report CPU/memory/V1 comparison pending |
-| D76 | Manual backend install/bootstrap/start/update/backup/restore/import docs; clean independent full Flutter/scheduler installation pending |
+| D75 | Loopback startup/status and populated 1000/500 ASGI dashboard/filter/report/commission CPU/RSS measured; browser import slowdown fixed; live/equivalent end-to-end V1 comparison pending |
+| D76 | Current manual backend/Flutter/worker/source/cache/backup/push setup documented; independent complete installation acceptance pending |
 | D77 | Persistent progress/report, source path assistance and sanitized evidence; remaining external validation gates recorded |
 | D78 | Business decisions unchanged; technical compatibility fixes isolated to V2 and explained; no main/deployment authorization assumed |
 | D79 | False-by-default elevated exception, TiDB-only parsing and exact SQL boundary tested; owner file confirmed and bounded live validation passed; residual risk documented |
 | D80 | Owner chose half-even monetary ties; actual policy validation enforces half_even, exact cent rounding tested; historical inputs remain unset |
 | D81 | Owner chose zero-target pending Superadmin review; no 0% achievement or zero payout fabricated; tests enforce pending state |
 | D82 | Owner chose stable active Motos ID counts over Autos duplicate grouping; mapped projection, cancellation/reschedule exclusion and duplicate fixture tested |
+| D83 | Owner confirmed unchanged Motos classifier after live service aggregate inspection; unmatched descriptions remain INDETERMINADO for explicit policy eligibility |

@@ -1,6 +1,6 @@
 # CGO Call Center V2 — Master Plan
 
-**Updated:** 2026-12-13 | **Status:** Business requirements approved through D82; implementation in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
+**Updated:** 2026-12-13 | **Status:** Business requirements approved through D83; implementation in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
 **Repository:** https://github.com/walther-leonardo/cgo_callcenter
 **Production:** `main` (existing Streamlit application)
 **Development branch:** `feature/cgo-v2` (created from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21`)
@@ -100,6 +100,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D80 | Half-even monetary rounding | Owner resolves D44 tie rule: round commissions to two decimals using half-even; exact S/1.005 becomes S/1.00. Preserve unrounded target/achievement calculations until monetary rounding. |
 | D81 | Zero adjusted target review | When approved reductions yield a zero adjusted monthly target, achievement and commission remain pending Superadmin review; never fabricate 0% achievement or zero payout. Actual effectiveness counts remain available. |
 | D82 | Motos active appointment identity | Owner explicitly chooses each active TiDB appointments.id as a separate operational appointment, even when booking details match another ID. Exclude cancelled rows and old rescheduled rows from active counts; retain raw identities and rescheduling lineage. This adapts D15's Autos duplicate grouping for Motos only. |
+| D83 | Preserve Motos service classifier | After bounded live service inspection, owner confirms the unchanged existing service classifier for Motos effectiveness/commissions. Unmatched descriptions, including otherwise unrecognized Reparaciones Generales and Otros Servicios, remain INDETERMINADO for explicit policy eligibility. No inferred Correctivo alias or automatic eligibility. |
 
 ### Permissions (D08, D32–D35, D50)
 
@@ -226,7 +227,7 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 
 ## 8. Session handoff and maintenance protocol
 
-**Last confirmed decision:** D82 counts each active Motos source ID separately. D81 zero-target pending review, D80 half-even money and D79 explicit default-off elevated TiDB exception remain approved.
+**Last confirmed decision:** D83 preserves the existing Motos service classifier/INDETERMINADO eligibility. D82 active IDs, D81 zero-target review, D80 half-even and D79 default-off elevated TiDB exception remain approved.
 **Current phase:** Codex Local implementation resumed from the existing branch; backend foundation and partial Autos/Motos source work implemented. Detailed evidence and unfinished gates are in the progress/report documents.
 **Next action:** Resume the exact checkpoint and next action in docs/CGO_V2_IMPLEMENTATION_PROGRESS.md; reuse saved validated source findings, complete outstanding integrations/UI/acceptance. TiDB live reads already passed under D79. No production cutover authorized.
 

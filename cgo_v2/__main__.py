@@ -14,7 +14,7 @@ from .storage import DatabaseSet
 
 def main():
     parser = argparse.ArgumentParser(description="CGO V2 isolated instance administration")
-    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "collect-motos", "worker", "push-key", "reconcile-commissions"])
+    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "import-cloudtalk", "collect-motos", "worker", "push-key", "reconcile-commissions"])
     parser.add_argument("--instance", required=True, type=Path)
     parser.add_argument("--backup", type=Path, help="Backup destination, or verified source for restore")
     parser.add_argument("--confirm-instance", help="Required for restore: exact absolute instance path")
@@ -26,6 +26,7 @@ def main():
     parser.add_argument("--from-date",type=date.fromisoformat)
     parser.add_argument("--to-date",type=date.fromisoformat,help="Exclusive range end; at most 31 days per collection")
     parser.add_argument("--unit",choices=["autos","motos"])
+    parser.add_argument("--covered-unit",choices=["autos","motos"],action="append",help="CloudTalk units with verified complete day coverage; repeat only if both are complete")
     parser.add_argument("--agent-id",type=int)
     parser.add_argument("--month",help="Configured commission month YYYY-MM, November 2026 onward")
     args = parser.parse_args()
@@ -61,6 +62,20 @@ def main():
             cache.record_failure(observed,"invalid_export")
             raise RuntimeError("Export rejected; prior valid cache preserved. Verify file/header/observation contract locally.") from None
         print(f"Isolated Autos cache persisted, version {snapshot}; no browser or source writes.")
+    elif args.command == "import-cloudtalk":
+        import pandas as pd
+        from datetime import timedelta
+        from .cloudtalk import CloudTalkCache
+        if not args.file or not args.observed_at or not args.covered_unit or not args.from_date or not args.to_date or not 1<=(args.to_date-args.from_date).days<=2:
+            parser.error("--file, actual --observed-at, --covered-unit and a one/two-day --from-date/--to-date range are required")
+        try:
+            observed = datetime.fromisoformat(args.observed_at)
+            if observed.tzinfo is None: raise ValueError
+            raw = pd.read_csv(args.file,dtype=str,keep_default_na=False)
+            result = CloudTalkCache(databases).persist(raw,[args.from_date+timedelta(days=i) for i in range((args.to_date-args.from_date).days)],observed,covered_units=args.covered_unit)
+        except (ValueError,OSError):
+            raise RuntimeError("CloudTalk export rejected; prior valid cache preserved. Check local dates/headers/observation.") from None
+        print(f"Local CloudTalk cache updated; {len(result['unmapped_identifiers'])} identifiers need manual mapping. No browser or legacy database opened.")
     elif args.command == "collect-motos":
         from .tidb import TiDBSettings, MotosCollector
         if not args.credentials or not args.branch_id or not args.from_date or not args.to_date:

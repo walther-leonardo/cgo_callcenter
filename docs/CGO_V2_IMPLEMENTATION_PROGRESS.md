@@ -1,7 +1,67 @@
 # CGO V2 implementation progress
 
 Updated: 2026-12-13 (America/Lima). Branch: feature/cgo-v2.
-Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D82 (D80–D82 explicitly approved in chat). No main merge, push or deployment.
+Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D83 (D80–D83 explicitly approved in chat). No main merge, push or deployment.
+
+## Latest continuation checkpoint (after cc5a503)
+
+Final current checks: **174 passed in 47.65s**, PASS — Simulated (one upstream warning);
+Flutter analyze clean, **8 widget tests**, release build **31.6s PASS**. Source/helper import
+changes are included in this full regression. Full guide, source/workload artifacts and this
+checkpoint are ready for the next feature-branch commit.
+
+Owner subsequently approved **D83**: preserve the existing Motos service classifier; otherwise
+unmatched Reparaciones Generales/Otros Servicios stay INDETERMINADO for explicit policy
+eligibility. No guessed alias/automatic policy. This resolves the pending classification question
+recorded immediately below; continue source normalization with the unchanged classifier.
+
+New necessary source diagnostic: bounded November Motos service-category aggregate passed
+**Live, 35 groups in 2.698s**, no customer/agent records. Default sandbox connection failed;
+scoped network execution succeeded. All observed groups were imported history; the misleading
+legacy field label TipoLlamada actually contains maintenance service descriptions, not call
+direction. call_direction was null in these groups; never infer it from field names. Evidence:
+CGO_V2_MOTOS_SERVICE_CONTRACT.json. Unmatched Reparaciones Generales/Otros Servicios need a
+D15 owner classification choice; async question pending. Continue independent Autos/history/UI
+work while waiting, with existing classifier unchanged. No new business decision assumed.
+
+- **cc5a503** committed the 165-test D82/source-to-ledger/browser-push batch; no push/deploy.
+- CloudTalk local complete-day adapter reuses legacy normalization/KPIs and dated primary-unit
+  attribution, with explicit covered-unit declarations (Autos-filtered export never creates Motos
+  zero), manual stable/name mappings, unknown-review preservation, streaming reads, bounded
+  retention and aggregate/management/version routes. Four fixture tests pass. Browser collection
+  is not enabled; Playwright **1.66.0** installed/pinned in V2 only; no browser binary/profile opened.
+- Source mapping/authorized-identity changes invalidate verified effectiveness coverage and block
+  stale closing; commission-only reevaluation cannot relabel stale source context as verified.
+  Guard/coverage tests pass. New master history/identifier API read is scoped to manageable units.
+- Local schema **10** persists actual eligible result, exact target/achievement/base/expression and
+  legacy tier/next-threshold inputs with calculation amounts. Zero-target actual count remains
+  available while achievement/payout are pending review. Schema 8/9 migration tests pass.
+- Superadmin shared backup retention, per-unit recovery settings (reloaded per source run),
+  secret-free device listing, read-only technical UI and manual agent/workshop/mapping/assignment
+  forms implemented. Nonworking unit holiday reductions suppress summary delivery. Individual
+  results use configured version-aware polling; operational/TV freshness uses four Lima statuses.
+- Full regression before final API import/freshness extraction: **174 passed in 55.41s**, one
+  upstream warning. Later changed API/scheduler/CloudTalk subset **17 passed in 13.47s**.
+  Flutter analyze clean, **8 widget tests passed**; current release build **31.6s PASS**.
+  No real account/master/policy/TV/push configuration was created; tests use temporary instances.
+- Real loopback smoke after resolving browser imports on API paths: startup **2.1889s**, 20
+  status reads min/mean/max **7.233/10.091/16.491ms**. Earlier diagnostic startup 4.285s and first
+  request import overhead were investigated/fixed by lazy host-only browser normalization and
+  moving read-only schedule helpers outside worker imports. No extra source queries were made.
+- Synthetic populated workload: **1,000 appointments/500 presences**, API mean milliseconds:
+  dashboard 20.528, date service report 53.140, monthly detail 50.998, summary 24.902, commission
+  9.011. Process CPU per workload and Windows working/peak set measured; final 126,111,744 /
+  180,342,784 bytes. Artifact CGO_V2_WORKLOAD_BENCHMARK.json. ASGI fixture, not live/browser
+  latency or equivalent end-to-end V1 comparison. Benchmark temp files removed automatically.
+- Manual installation guide now covers actual frontend build/same-origin serving, worker,
+  identity mappings, covered-unit CloudTalk import, local reconciliation and optional push.
+  Independent full install/live-device/business acceptance remains pending.
+- Exact next action: complete final regression/checkpoint commit; inspect new bounded Motos
+  service/legacy-field contract as needed (not previously validated), then finish historical source
+  normalization/complete-context jobs, remaining capacity/user/notification/scorecard UI and M7/M8.
+  Real source mappings/historical business inputs still require owner configuration; never infer.
+
+All lower sections retain historical checkpoints and are superseded by this section when different.
 
 ## Subsequent implementation checkpoint — supersedes earlier status below
 
