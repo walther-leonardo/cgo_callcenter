@@ -84,3 +84,5 @@ Master plan D01–D79 remains binding. Partial and pending rows must not be trea
 | D77 | Persistent progress/report, source path assistance and sanitized evidence; remaining external validation gates recorded |
 | D78 | Business decisions unchanged; technical compatibility fixes isolated to V2 and explained; no main/deployment authorization assumed |
 | D79 | Approved elevated-account exception implemented with explicit false-by-default flag, TiDB-only loading, exact registered SQL boundary and elevated-account negative tests; live validation awaits confirmed credentials file; residual risk documented |
+| D80 | Owner chose half-even monetary ties; actual policy validation enforces half_even, exact cent rounding tested; historical inputs remain unset |
+| D81 | Owner chose zero-target pending Superadmin review; no 0% achievement or zero payout fabricated; tests enforce pending state |

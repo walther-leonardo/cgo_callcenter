@@ -13,11 +13,12 @@ from pathlib import Path
 from typing import Iterator, Literal
 
 from .locking import instance_lock
+from . import business_schema
 
 Unit = Literal["autos", "motos"]
 Database = Literal["config", "autos", "motos"]
 
-SCHEMA_VERSION = _SCHEMA_VERSION = 4
+SCHEMA_VERSION = _SCHEMA_VERSION = 5
 _OPERATIONAL_SCHEMA = """
 CREATE TABLE operational_snapshots (
     id INTEGER PRIMARY KEY,
@@ -199,7 +200,7 @@ class DatabaseSet:
             if self.path(database).is_file():
                 with closing(sqlite3.connect(self.path(database))) as connection:
                     versions[database] = connection.execute("PRAGMA user_version").fetchone()[0]
-        if any(version > _SCHEMA_VERSION or version not in (1, 2, 3, 4) for version in versions.values()):
+        if any(version > _SCHEMA_VERSION or version not in (1, 2, 3, 4, 5) for version in versions.values()):
             raise RuntimeError("Existing database has an unknown schema")
         if versions and set(versions) != {"config", "autos", "motos"}:
             raise RuntimeError("Incomplete database set; recover the complete instance before initialization")
@@ -215,11 +216,11 @@ class DatabaseSet:
                     raise RuntimeError(f"{database}.db has a newer schema ({version})")
                 if version == _SCHEMA_VERSION:
                     continue
-                if version in (1,2,3):
+                if version in (1,2,3,4):
                     if database == "config":
-                        schema = (_AUTH_SCHEMA if version == 1 else "") + (_MASTER_SCHEMA if version <= 2 else "")
+                        schema = (_AUTH_SCHEMA if version == 1 else "") + (_MASTER_SCHEMA if version <= 2 else "") + business_schema.CONFIG
                     else:
-                        schema = _OPERATIONAL_SCHEMA
+                        schema = (_OPERATIONAL_SCHEMA if version <= 3 else "") + business_schema.UNIT
                     connection.executescript(
                         "BEGIN IMMEDIATE;\n" + schema + f"PRAGMA user_version={_SCHEMA_VERSION};\nCOMMIT;"
                     )
@@ -230,7 +231,7 @@ class DatabaseSet:
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
                 ).fetchone()[0]:
                     raise RuntimeError(f"{database}.db contains an unknown schema")
-                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA if database == "config" else _UNIT_SCHEMA + _OPERATIONAL_SCHEMA
+                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA + business_schema.CONFIG if database == "config" else _UNIT_SCHEMA + _OPERATIONAL_SCHEMA + business_schema.UNIT
                 # executescript commits before running; the explicit transaction ensures
                 # the schema and version become visible together.
                 connection.executescript(

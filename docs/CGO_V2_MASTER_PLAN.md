@@ -1,6 +1,6 @@
 # CGO Call Center V2 — Master Plan
 
-**Updated:** 2026-12-13 | **Status:** Business requirements approved through D79; implementation in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
+**Updated:** 2026-12-13 | **Status:** Business requirements approved through D81; implementation in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
 **Repository:** https://github.com/walther-leonardo/cgo_callcenter
 **Production:** `main` (existing Streamlit application)
 **Development branch:** `feature/cgo-v2` (created from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21`)
@@ -58,7 +58,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D41 | Independent commercial targets | Initial reference per agent: Autos 600, Motos 510 effective appointments/month; two agents each (team totals 1200 and 1020). Management reviewing targets; configurable, not derived from workshop capacity. |
 | D42 | Approved target reductions | For temporary workshop caps or individual closures suggest proportional unit capacity loss when all needed capacities are known; authorized user approves/modifies reduction. Undefined capacity: manual reduction only. Full unit closure or non-operating holiday deducts full baseline day target. Audit all adjustments. |
 | D43 | Fixed daily weights | Supersedes D13 hours-based allocation: Mon–Fri 1, Saturday 0.5, Sunday 0; calculate baseline before holiday/closure/absence reductions; no redistribution. |
-| D44 | Precision | Preserve unrounded target calculations; display daily targets to one decimal, actual appointments integer, commission achievement uses unrounded adjusted target; monetary commission displayed/rounded to two decimals. Exact monetary tie-breaking mode remains to verify. |
+| D44 | Precision | Preserve unrounded target calculations; display daily targets to one decimal, actual appointments integer, commission achievement uses unrounded adjusted target; monetary commission displayed/rounded to two decimals. D80 resolves monetary ties as half-even. |
 | D45 | Approved absences | Reduce individual targets for approved vacation, medical leave, authorized personal leave and operational support, full/partial days or ranges; not unauthorized absence or inactivity. Prevent duplicate overlapping deductions. No HR attendance system. |
 | D46 | Cross-unit support | Reduce primary unit target proportionally to authorized support period, no automatic target transfer or additional target; attribute actual appointments/effectiveness to activity unit and preserve historical assignments. |
 | D47 | Cross-unit commission | Commission uses primary unit effectiveness and adjusted target only; supported-unit results contribute to that unit operational performance, no automatic extra commission. |
@@ -97,6 +97,8 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D77 | Permanent report and collaborative live validation | Maintain docs/CGO_V2_IMPLEMENTATION_REPORT.md. Work uses authorized local project root connected to repository if available; verify local filesystem/execution access before implementation. Walther assists with credentials/authentication/actions after simulated tests; request specific intervention, evidence and verification steps. Secrets remain local. |
 | D78 | Binding business scope and autonomous technical decisions | Master plan is single source of truth. Work may select libraries, implement/refactor within scope, test/debug/optimize and commit to feature/cgo-v2. Explicit approval for business rules, KPI definitions, commission formulas, permissions, major architecture, additional costs or production deployment. Document out-of-scope ideas for later; no scope creep. |
 | D79 | Explicit TiDB elevated-account exception | Supersedes D70's mandatory dedicated read-only account: owner cannot create another account and explicitly authorizes the existing root account solely to retrieve Motos appointment information. Default remains a dedicated read-only account; elevated credentials require explicit local configuration. Use only predefined parameterized SELECTs, necessary metadata inspection and consistent-read transaction control; no arbitrary SQL, source DDL/DML/migrations, user/grant changes or write probes. TLS certificate/hostname verification, bounded efficient queries/timeouts and isolated local SQLite persistence remain mandatory. Credentials stay in ignored local configuration, never Flutter/API/logs/GitHub; never load unrelated Citas Motos authentication secrets. Residual risk accepted: application-level read-only behavior does not supply database-enforced protection against source modifications. Replacing root later must require credentials/configuration only. |
+| D80 | Half-even monetary rounding | Owner resolves D44 tie rule: round commissions to two decimals using half-even; exact S/1.005 becomes S/1.00. Preserve unrounded target/achievement calculations until monetary rounding. |
+| D81 | Zero adjusted target review | When approved reductions yield a zero adjusted monthly target, achievement and commission remain pending Superadmin review; never fabricate 0% achievement or zero payout. Actual effectiveness counts remain available. |
 
 ### Permissions (D08, D32–D35, D50)
 
@@ -223,7 +225,7 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 
 ## 8. Session handoff and maintenance protocol
 
-**Last confirmed decision:** D79, explicit default-off TiDB elevated-account exception; all other D70 source protections remain binding.
+**Last confirmed decision:** D81 zero-target pending review; D80 half-even money; D79 explicit default-off TiDB elevated-account exception. Other source protections remain binding.
 **Current phase:** Codex Local implementation resumed from the existing branch; backend foundation and partial Autos/Motos source work implemented. Detailed evidence and unfinished gates are in the progress/report documents.
 **Next action:** Resume from docs/CGO_V2_IMPLEMENTATION_PROGRESS.md; obtain the dedicated read-only TiDB account, complete live source/parity checks and remaining dependency-ordered milestones. No production cutover authorized.
 

@@ -1,0 +1,1216 @@
+{
+  "status": "PASS — Live",
+  "source_environment": "operational",
+  "account_mode": "D79 explicit elevated exception",
+  "tls_certificate_verification": true,
+  "tls_hostname_verification": true,
+  "coverage_start": "2026-01-01",
+  "coverage_end_exclusive": "2027-01-01",
+  "residual_risk": "Elevated mode has no database-enforced write protection",
+  "tls_cipher": "TLS_AES_128_GCM_SHA256",
+  "authentication_and_grants": "PASS — Live",
+  "required_schema": "PASS — Live",
+  "indexes": [
+    {
+      "table_name": "appointments",
+      "index_name": "PRIMARY",
+      "sequence_no": 1,
+      "column_name": "id"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "fk_appointments_cancelled_by",
+      "sequence_no": 1,
+      "column_name": "cancelled_by_user_id"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "fk_appointments_created_by",
+      "sequence_no": 1,
+      "column_name": "created_by_user_id"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "fk_appointments_updated_by",
+      "sequence_no": 1,
+      "column_name": "updated_by_user_id"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_call_direction",
+      "sequence_no": 1,
+      "column_name": "call_direction"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_campaign",
+      "sequence_no": 1,
+      "column_name": "campaign_id"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_created_date",
+      "sequence_no": 1,
+      "column_name": "created_date"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_document",
+      "sequence_no": 1,
+      "column_name": "document_number"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_name",
+      "sequence_no": 1,
+      "column_name": "customer_name"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_phone",
+      "sequence_no": 1,
+      "column_name": "phone"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_planner",
+      "sequence_no": 1,
+      "column_name": "branch_id"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_planner",
+      "sequence_no": 2,
+      "column_name": "scheduled_date"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_planner",
+      "sequence_no": 3,
+      "column_name": "scheduled_time"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_planner",
+      "sequence_no": 4,
+      "column_name": "status"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_plate",
+      "sequence_no": 1,
+      "column_name": "plate"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_rescheduled_from",
+      "sequence_no": 1,
+      "column_name": "rescheduled_from_appointment_id"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "idx_appointments_service",
+      "sequence_no": 1,
+      "column_name": "service_level_3_id"
+    },
+    {
+      "table_name": "appointments",
+      "index_name": "uq_appointments_legacy_id_lg",
+      "sequence_no": 1,
+      "column_name": "legacy_id_lg"
+    },
+    {
+      "table_name": "branches",
+      "index_name": "PRIMARY",
+      "sequence_no": 1,
+      "column_name": "id"
+    },
+    {
+      "table_name": "branches",
+      "index_name": "uq_branches_code",
+      "sequence_no": 1,
+      "column_name": "code"
+    }
+  ],
+  "workshops": [
+    {
+      "id": 1,
+      "code": "PAN",
+      "name": "Panama",
+      "timezone_name": "America/Lima"
+    },
+    {
+      "id": 2,
+      "code": "SM",
+      "name": "San Miguel",
+      "timezone_name": "America/Lima"
+    },
+    {
+      "id": 3,
+      "code": "SM_MML",
+      "name": "SM MML",
+      "timezone_name": "America/Lima"
+    },
+    {
+      "id": 4,
+      "code": "SUR",
+      "name": "Surquillo",
+      "timezone_name": "America/Lima"
+    }
+  ],
+  "coverage": [
+    {
+      "branch_id": 1,
+      "month": "2026-01",
+      "row_count": 602,
+      "first_date": "2026-01-05",
+      "last_date": "2026-01-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 3,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-02",
+      "row_count": 521,
+      "first_date": "2026-02-02",
+      "last_date": "2026-02-28",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 3,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-03",
+      "row_count": 480,
+      "first_date": "2026-03-03",
+      "last_date": "2026-03-28",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 1,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-04",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-05",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-06",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-07",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-08",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-09",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-10",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-11",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-12",
+      "row_count": 11,
+      "first_date": "2026-12-03",
+      "last_date": "2026-12-09",
+      "cancelled": 8,
+      "rescheduled": 2,
+      "unknown_time": 0,
+      "reschedule_links": 2,
+      "creator_ids": 2,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-01",
+      "row_count": 343,
+      "first_date": "2026-01-02",
+      "last_date": "2026-01-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-02",
+      "row_count": 332,
+      "first_date": "2026-02-02",
+      "last_date": "2026-02-28",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-03",
+      "row_count": 406,
+      "first_date": "2026-03-01",
+      "last_date": "2026-03-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-04",
+      "row_count": 426,
+      "first_date": "2026-04-01",
+      "last_date": "2026-04-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-05",
+      "row_count": 417,
+      "first_date": "2026-05-02",
+      "last_date": "2026-05-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-06",
+      "row_count": 432,
+      "first_date": "2026-06-01",
+      "last_date": "2026-06-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-07",
+      "row_count": 370,
+      "first_date": "2026-07-01",
+      "last_date": "2026-07-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-08",
+      "row_count": 481,
+      "first_date": "2026-08-01",
+      "last_date": "2026-08-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 3,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-09",
+      "row_count": 465,
+      "first_date": "2026-09-01",
+      "last_date": "2026-09-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 4,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-10",
+      "row_count": 453,
+      "first_date": "2026-10-01",
+      "last_date": "2026-10-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-11",
+      "row_count": 447,
+      "first_date": "2026-11-02",
+      "last_date": "2026-11-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 3,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 2,
+      "month": "2026-12",
+      "row_count": 95,
+      "first_date": "2026-12-01",
+      "last_date": "2026-12-12",
+      "cancelled": 1,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 1,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-01",
+      "row_count": 806,
+      "first_date": "2026-01-05",
+      "last_date": "2026-01-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 3,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-02",
+      "row_count": 763,
+      "first_date": "2026-02-02",
+      "last_date": "2026-02-28",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 3,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-03",
+      "row_count": 879,
+      "first_date": "2026-03-02",
+      "last_date": "2026-03-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-04",
+      "row_count": 814,
+      "first_date": "2026-04-01",
+      "last_date": "2026-04-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-05",
+      "row_count": 674,
+      "first_date": "2026-05-02",
+      "last_date": "2026-05-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-06",
+      "row_count": 862,
+      "first_date": "2026-06-02",
+      "last_date": "2026-06-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-07",
+      "row_count": 1021,
+      "first_date": "2026-07-01",
+      "last_date": "2026-07-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-08",
+      "row_count": 597,
+      "first_date": "2026-08-01",
+      "last_date": "2026-08-22",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 1,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-09",
+      "row_count": 127,
+      "first_date": "2026-09-01",
+      "last_date": "2026-09-05",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 1,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-10",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-11",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-12",
+      "row_count": 0,
+      "first_date": null,
+      "last_date": null,
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 0,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-01",
+      "row_count": 373,
+      "first_date": "2026-01-02",
+      "last_date": "2026-01-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-02",
+      "row_count": 321,
+      "first_date": "2026-02-02",
+      "last_date": "2026-02-28",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-03",
+      "row_count": 357,
+      "first_date": "2026-03-02",
+      "last_date": "2026-03-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 1,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-04",
+      "row_count": 412,
+      "first_date": "2026-04-01",
+      "last_date": "2026-04-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-05",
+      "row_count": 409,
+      "first_date": "2026-05-02",
+      "last_date": "2026-05-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 1,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-06",
+      "row_count": 351,
+      "first_date": "2026-06-01",
+      "last_date": "2026-06-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-07",
+      "row_count": 369,
+      "first_date": "2026-07-01",
+      "last_date": "2026-07-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-08",
+      "row_count": 397,
+      "first_date": "2026-08-01",
+      "last_date": "2026-08-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 4,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-09",
+      "row_count": 419,
+      "first_date": "2026-09-01",
+      "last_date": "2026-09-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 3,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-10",
+      "row_count": 449,
+      "first_date": "2026-10-01",
+      "last_date": "2026-10-31",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-11",
+      "row_count": 426,
+      "first_date": "2026-11-02",
+      "last_date": "2026-11-30",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 3,
+      "unknown_status": 0,
+      "broken_links": 0
+    },
+    {
+      "branch_id": 4,
+      "month": "2026-12",
+      "row_count": 102,
+      "first_date": "2026-12-01",
+      "last_date": "2026-12-12",
+      "cancelled": 0,
+      "rescheduled": 0,
+      "unknown_time": 0,
+      "reschedule_links": 0,
+      "creator_ids": 0,
+      "legacy_creators": 2,
+      "unknown_status": 0,
+      "broken_links": 0
+    }
+  ],
+  "query_plans": [
+    {
+      "branch_id": 1,
+      "plan": [
+        {
+          "id": "Projection_12",
+          "estRows": "25.00",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, citas_motos_v2.appointments.branch_id, citas_motos_v2.appointments.scheduled_date, cast(citas_motos_v2.appointments.scheduled_time, var_string(10))->Column#44, citas_motos_v2.appointments.status, citas_motos_v2.appointments.plate, citas_motos_v2.appointments.phone, citas_motos_v2.appointments.vehicle_model, citas_motos_v2.appointments.service_level_1_snapshot, citas_motos_v2.appointments.service_level_2_snapshot, citas_motos_v2.appointments.service_level_3_snapshot, citas_motos_v2.appointments.created_date, cast(citas_motos_v2.appointments.created_time, var_string(10))->Column#45, citas_motos_v2.appointments.created_by_user_id, citas_motos_v2.appointments.legacy_created_by_name, citas_motos_v2.appointments.cancelled_at, citas_motos_v2.appointments.rescheduled_from_appointment_id, citas_motos_v2.appointments.updated_at, citas_motos_v2.appointments.call_direction, citas_motos_v2.appointments.campaign_snapshot, citas_motos_v2.appointments.legacy_id_lg, citas_motos_v2.branches.code, citas_motos_v2.branches.timezone_name"
+        },
+        {
+          "id": "└─TopN_15",
+          "estRows": "25.00",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, offset:?, count:?"
+        },
+        {
+          "id": "  └─Projection_20",
+          "estRows": "88.68",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, citas_motos_v2.appointments.branch_id, citas_motos_v2.appointments.scheduled_date, citas_motos_v2.appointments.scheduled_time, citas_motos_v2.appointments.status, citas_motos_v2.appointments.plate, citas_motos_v2.appointments.phone, citas_motos_v2.appointments.vehicle_model, citas_motos_v2.appointments.service_level_1_snapshot, citas_motos_v2.appointments.service_level_2_snapshot, citas_motos_v2.appointments.service_level_3_snapshot, citas_motos_v2.appointments.created_date, citas_motos_v2.appointments.created_time, citas_motos_v2.appointments.created_by_user_id, citas_motos_v2.appointments.legacy_created_by_name, citas_motos_v2.appointments.cancelled_at, citas_motos_v2.appointments.rescheduled_from_appointment_id, citas_motos_v2.appointments.updated_at, citas_motos_v2.appointments.call_direction, citas_motos_v2.appointments.campaign_snapshot, citas_motos_v2.appointments.legacy_id_lg, citas_motos_v2.branches.code, citas_motos_v2.branches.timezone_name"
+        },
+        {
+          "id": "    └─HashJoin_22",
+          "estRows": "88.68",
+          "task": "root",
+          "access object": "",
+          "operator info": "CARTESIAN inner join"
+        },
+        {
+          "id": "      ├─Point_Get_23(Build)",
+          "estRows": "1.00",
+          "task": "root",
+          "access object": "table:branches",
+          "operator info": "handle:?"
+        },
+        {
+          "id": "      └─IndexLookUp_30(Probe)",
+          "estRows": "88.68",
+          "task": "root",
+          "access object": "",
+          "operator info": ""
+        },
+        {
+          "id": "        ├─Selection_29(Build)",
+          "estRows": "88.68",
+          "task": "cop[tikv]",
+          "access object": "",
+          "operator info": "gt(citas_motos_v2.appointments.id, ?)"
+        },
+        {
+          "id": "        │ └─IndexRangeScan_27",
+          "estRows": "88.68",
+          "task": "cop[tikv]",
+          "access object": "table:a, index:idx_appointments_planner(branch_id, scheduled_date, scheduled_time, status)",
+          "operator info": "range:[? ?,? ?), keep order:false, stats:partial[idx_appointments_created_date:unInitialized, idx_appointments_plate:unInitialized, idx_appointments_phone:unInitialized...(more: 4 unInitialized)]"
+        },
+        {
+          "id": "        └─TableRowIDScan_28(Probe)",
+          "estRows": "88.68",
+          "task": "cop[tikv]",
+          "access object": "table:a",
+          "operator info": "keep order:false, stats:partial[idx_appointments_created_date:unInitialized, idx_appointments_plate:unInitialized, idx_appointments_phone:unInitialized...(more: 4 unInitialized)]"
+        }
+      ]
+    },
+    {
+      "branch_id": 2,
+      "plan": [
+        {
+          "id": "Projection_12",
+          "estRows": "25.00",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, citas_motos_v2.appointments.branch_id, citas_motos_v2.appointments.scheduled_date, cast(citas_motos_v2.appointments.scheduled_time, var_string(10))->Column#44, citas_motos_v2.appointments.status, citas_motos_v2.appointments.plate, citas_motos_v2.appointments.phone, citas_motos_v2.appointments.vehicle_model, citas_motos_v2.appointments.service_level_1_snapshot, citas_motos_v2.appointments.service_level_2_snapshot, citas_motos_v2.appointments.service_level_3_snapshot, citas_motos_v2.appointments.created_date, cast(citas_motos_v2.appointments.created_time, var_string(10))->Column#45, citas_motos_v2.appointments.created_by_user_id, citas_motos_v2.appointments.legacy_created_by_name, citas_motos_v2.appointments.cancelled_at, citas_motos_v2.appointments.rescheduled_from_appointment_id, citas_motos_v2.appointments.updated_at, citas_motos_v2.appointments.call_direction, citas_motos_v2.appointments.campaign_snapshot, citas_motos_v2.appointments.legacy_id_lg, citas_motos_v2.branches.code, citas_motos_v2.branches.timezone_name"
+        },
+        {
+          "id": "└─TopN_15",
+          "estRows": "25.00",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, offset:?, count:?"
+        },
+        {
+          "id": "  └─Projection_20",
+          "estRows": "107.51",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, citas_motos_v2.appointments.branch_id, citas_motos_v2.appointments.scheduled_date, citas_motos_v2.appointments.scheduled_time, citas_motos_v2.appointments.status, citas_motos_v2.appointments.plate, citas_motos_v2.appointments.phone, citas_motos_v2.appointments.vehicle_model, citas_motos_v2.appointments.service_level_1_snapshot, citas_motos_v2.appointments.service_level_2_snapshot, citas_motos_v2.appointments.service_level_3_snapshot, citas_motos_v2.appointments.created_date, citas_motos_v2.appointments.created_time, citas_motos_v2.appointments.created_by_user_id, citas_motos_v2.appointments.legacy_created_by_name, citas_motos_v2.appointments.cancelled_at, citas_motos_v2.appointments.rescheduled_from_appointment_id, citas_motos_v2.appointments.updated_at, citas_motos_v2.appointments.call_direction, citas_motos_v2.appointments.campaign_snapshot, citas_motos_v2.appointments.legacy_id_lg, citas_motos_v2.branches.code, citas_motos_v2.branches.timezone_name"
+        },
+        {
+          "id": "    └─HashJoin_22",
+          "estRows": "107.51",
+          "task": "root",
+          "access object": "",
+          "operator info": "CARTESIAN inner join"
+        },
+        {
+          "id": "      ├─Point_Get_23(Build)",
+          "estRows": "1.00",
+          "task": "root",
+          "access object": "table:branches",
+          "operator info": "handle:?"
+        },
+        {
+          "id": "      └─IndexLookUp_30(Probe)",
+          "estRows": "107.51",
+          "task": "root",
+          "access object": "",
+          "operator info": ""
+        },
+        {
+          "id": "        ├─Selection_29(Build)",
+          "estRows": "107.51",
+          "task": "cop[tikv]",
+          "access object": "",
+          "operator info": "gt(citas_motos_v2.appointments.id, ?)"
+        },
+        {
+          "id": "        │ └─IndexRangeScan_27",
+          "estRows": "107.51",
+          "task": "cop[tikv]",
+          "access object": "table:a, index:idx_appointments_planner(branch_id, scheduled_date, scheduled_time, status)",
+          "operator info": "range:[? ?,? ?), keep order:false"
+        },
+        {
+          "id": "        └─TableRowIDScan_28(Probe)",
+          "estRows": "107.51",
+          "task": "cop[tikv]",
+          "access object": "table:a",
+          "operator info": "keep order:false"
+        }
+      ]
+    },
+    {
+      "branch_id": 3,
+      "plan": [
+        {
+          "id": "Projection_12",
+          "estRows": "25.00",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, citas_motos_v2.appointments.branch_id, citas_motos_v2.appointments.scheduled_date, cast(citas_motos_v2.appointments.scheduled_time, var_string(10))->Column#44, citas_motos_v2.appointments.status, citas_motos_v2.appointments.plate, citas_motos_v2.appointments.phone, citas_motos_v2.appointments.vehicle_model, citas_motos_v2.appointments.service_level_1_snapshot, citas_motos_v2.appointments.service_level_2_snapshot, citas_motos_v2.appointments.service_level_3_snapshot, citas_motos_v2.appointments.created_date, cast(citas_motos_v2.appointments.created_time, var_string(10))->Column#45, citas_motos_v2.appointments.created_by_user_id, citas_motos_v2.appointments.legacy_created_by_name, citas_motos_v2.appointments.cancelled_at, citas_motos_v2.appointments.rescheduled_from_appointment_id, citas_motos_v2.appointments.updated_at, citas_motos_v2.appointments.call_direction, citas_motos_v2.appointments.campaign_snapshot, citas_motos_v2.appointments.legacy_id_lg, citas_motos_v2.branches.code, citas_motos_v2.branches.timezone_name"
+        },
+        {
+          "id": "└─TopN_15",
+          "estRows": "25.00",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, offset:?, count:?"
+        },
+        {
+          "id": "  └─Projection_20",
+          "estRows": "110.61",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, citas_motos_v2.appointments.branch_id, citas_motos_v2.appointments.scheduled_date, citas_motos_v2.appointments.scheduled_time, citas_motos_v2.appointments.status, citas_motos_v2.appointments.plate, citas_motos_v2.appointments.phone, citas_motos_v2.appointments.vehicle_model, citas_motos_v2.appointments.service_level_1_snapshot, citas_motos_v2.appointments.service_level_2_snapshot, citas_motos_v2.appointments.service_level_3_snapshot, citas_motos_v2.appointments.created_date, citas_motos_v2.appointments.created_time, citas_motos_v2.appointments.created_by_user_id, citas_motos_v2.appointments.legacy_created_by_name, citas_motos_v2.appointments.cancelled_at, citas_motos_v2.appointments.rescheduled_from_appointment_id, citas_motos_v2.appointments.updated_at, citas_motos_v2.appointments.call_direction, citas_motos_v2.appointments.campaign_snapshot, citas_motos_v2.appointments.legacy_id_lg, citas_motos_v2.branches.code, citas_motos_v2.branches.timezone_name"
+        },
+        {
+          "id": "    └─HashJoin_22",
+          "estRows": "110.61",
+          "task": "root",
+          "access object": "",
+          "operator info": "CARTESIAN inner join"
+        },
+        {
+          "id": "      ├─Point_Get_23(Build)",
+          "estRows": "1.00",
+          "task": "root",
+          "access object": "table:branches",
+          "operator info": "handle:?"
+        },
+        {
+          "id": "      └─IndexLookUp_30(Probe)",
+          "estRows": "110.61",
+          "task": "root",
+          "access object": "",
+          "operator info": ""
+        },
+        {
+          "id": "        ├─Selection_29(Build)",
+          "estRows": "110.61",
+          "task": "cop[tikv]",
+          "access object": "",
+          "operator info": "gt(citas_motos_v2.appointments.id, ?)"
+        },
+        {
+          "id": "        │ └─IndexRangeScan_27",
+          "estRows": "110.61",
+          "task": "cop[tikv]",
+          "access object": "table:a, index:idx_appointments_planner(branch_id, scheduled_date, scheduled_time, status)",
+          "operator info": "range:[? ?,? ?), keep order:false"
+        },
+        {
+          "id": "        └─TableRowIDScan_28(Probe)",
+          "estRows": "110.61",
+          "task": "cop[tikv]",
+          "access object": "table:a",
+          "operator info": "keep order:false"
+        }
+      ]
+    },
+    {
+      "branch_id": 4,
+      "plan": [
+        {
+          "id": "Projection_12",
+          "estRows": "25.00",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, citas_motos_v2.appointments.branch_id, citas_motos_v2.appointments.scheduled_date, cast(citas_motos_v2.appointments.scheduled_time, var_string(10))->Column#44, citas_motos_v2.appointments.status, citas_motos_v2.appointments.plate, citas_motos_v2.appointments.phone, citas_motos_v2.appointments.vehicle_model, citas_motos_v2.appointments.service_level_1_snapshot, citas_motos_v2.appointments.service_level_2_snapshot, citas_motos_v2.appointments.service_level_3_snapshot, citas_motos_v2.appointments.created_date, cast(citas_motos_v2.appointments.created_time, var_string(10))->Column#45, citas_motos_v2.appointments.created_by_user_id, citas_motos_v2.appointments.legacy_created_by_name, citas_motos_v2.appointments.cancelled_at, citas_motos_v2.appointments.rescheduled_from_appointment_id, citas_motos_v2.appointments.updated_at, citas_motos_v2.appointments.call_direction, citas_motos_v2.appointments.campaign_snapshot, citas_motos_v2.appointments.legacy_id_lg, citas_motos_v2.branches.code, citas_motos_v2.branches.timezone_name"
+        },
+        {
+          "id": "└─TopN_15",
+          "estRows": "25.00",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, offset:?, count:?"
+        },
+        {
+          "id": "  └─Projection_20",
+          "estRows": "107.73",
+          "task": "root",
+          "access object": "",
+          "operator info": "citas_motos_v2.appointments.id, citas_motos_v2.appointments.branch_id, citas_motos_v2.appointments.scheduled_date, citas_motos_v2.appointments.scheduled_time, citas_motos_v2.appointments.status, citas_motos_v2.appointments.plate, citas_motos_v2.appointments.phone, citas_motos_v2.appointments.vehicle_model, citas_motos_v2.appointments.service_level_1_snapshot, citas_motos_v2.appointments.service_level_2_snapshot, citas_motos_v2.appointments.service_level_3_snapshot, citas_motos_v2.appointments.created_date, citas_motos_v2.appointments.created_time, citas_motos_v2.appointments.created_by_user_id, citas_motos_v2.appointments.legacy_created_by_name, citas_motos_v2.appointments.cancelled_at, citas_motos_v2.appointments.rescheduled_from_appointment_id, citas_motos_v2.appointments.updated_at, citas_motos_v2.appointments.call_direction, citas_motos_v2.appointments.campaign_snapshot, citas_motos_v2.appointments.legacy_id_lg, citas_motos_v2.branches.code, citas_motos_v2.branches.timezone_name"
+        },
+        {
+          "id": "    └─HashJoin_22",
+          "estRows": "107.73",
+          "task": "root",
+          "access object": "",
+          "operator info": "CARTESIAN inner join"
+        },
+        {
+          "id": "      ├─Point_Get_23(Build)",
+          "estRows": "1.00",
+          "task": "root",
+          "access object": "table:branches",
+          "operator info": "handle:?"
+        },
+        {
+          "id": "      └─IndexLookUp_30(Probe)",
+          "estRows": "107.73",
+          "task": "root",
+          "access object": "",
+          "operator info": ""
+        },
+        {
+          "id": "        ├─Selection_29(Build)",
+          "estRows": "107.73",
+          "task": "cop[tikv]",
+          "access object": "",
+          "operator info": "gt(citas_motos_v2.appointments.id, ?)"
+        },
+        {
+          "id": "        │ └─IndexRangeScan_27",
+          "estRows": "107.73",
+          "task": "cop[tikv]",
+          "access object": "table:a, index:idx_appointments_planner(branch_id, scheduled_date, scheduled_time, status)",
+          "operator info": "range:[? ?,? ?), keep order:false"
+        },
+        {
+          "id": "        └─TableRowIDScan_28(Probe)",
+          "estRows": "107.73",
+          "task": "cop[tikv]",
+          "access object": "table:a",
+          "operator info": "keep order:false"
+        }
+      ]
+    }
+  ],
+  "creator_ids": [
+    1,
+    30001
+  ],
+  "missing_branch_months": [
+    {
+      "branch_id": 1,
+      "month": "2026-04"
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-05"
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-06"
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-07"
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-08"
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-09"
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-10"
+    },
+    {
+      "branch_id": 1,
+      "month": "2026-11"
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-10"
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-11"
+    },
+    {
+      "branch_id": 3,
+      "month": "2026-12"
+    }
+  ],
+  "history_completeness": "Observed month counts do not prove completeness against an independent source",
+  "collector_compatibility": {
+    "status": "PASS — Live",
+    "branch_id": 4,
+    "date": "2026-12-01",
+    "rows": 19,
+    "temporary_cache_removed": true
+  },
+  "duration_seconds": 26.686
+}

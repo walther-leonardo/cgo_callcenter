@@ -7,6 +7,21 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D78. No main merge, push or dep
 
 ### D79 resumption checkpoint
 
+- D79 committed as 70d36da. Owner confirmed TIDB FILE READY; bounded live validation passed:
+  authentication, TLS CA/hostname/cipher, required schema, indexed EXPLAIN plans and collector
+  sample. 17,209 2026 source rows across four workshops; SM/SUR have rows in every 2026 month;
+  11 empty branch-months are PAN/SM_MML. 9 cancelled, 2 rescheduled, 2 links, zero broken links,
+  2 unknown times. Completeness against an independent source remains unverified. Sanitized
+  evidence: CGO_V2_TIDB_LIVE_VALIDATION.json. Root source was never modified.
+- D80 half-even money and D81 zero-target pending Superadmin review approved in chat and
+  recorded. M4 exact target/version/reduction/formula/closing/adjustment foundation plus scoped
+  APIs implemented; live effectiveness collectors and end-to-end commission inputs pending.
+- Full regression: 128 passed in 22.84s, PASS — Simulated. Flutter analyze clean; four simulated
+  frontend tests passed for mobile Viewer privacy, TV restriction, missing-data and safe HTTP.
+  Separate frontend now has login/forced change, responsive aggregate views, full-column tables,
+  own target/commission view, persistent theme/device credential and version-aware reads.
+  Flutter release build running at this checkpoint; not yet claimed passed.
+
 - Owner manually pushed prior checkpoint; live git ls-remote confirms feature/cgo-v2 at
   18216e7e9e5b9ada5f715e5623662a7ee5ff0947 and main at 2f6657e93732f6d9385ac61c69a660d2c64f6d21.
 - D79 is approved and supersedes earlier dedicated-account blocker statements below. Elevated

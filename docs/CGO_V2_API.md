@@ -94,3 +94,25 @@ the preceding successful operational snapshot date comparison, using latest prio
 at or before current Lima cutoff. Missing reference returns null, never zero. Aggregate
 authorized access; no customer/person fields. This implements the D17 operational-day
 comparison, explicitly differing from V1 CloudTalk's calendar-day reference.
+
+## M4 local business contracts
+
+GET `/units/{unit}/agents/{agent_id}/targets?month=YYYY-MM`: own-only Viewer or authorized
+individual access; missing configuration is explicit pending, exact fractions accompany decimal
+representations. POST same path accepts month,amount(decimal string),reason; targets permission.
+POST `/units/{unit}/reductions`: agent_id (nullable for unit closure),from_date,to_date inclusive,
+fraction(decimal string),kind,reason,supersedes_id; reductions permission. No unauthorized absences.
+POST `/units/{unit}/commission-policies`: month,expression,base_incentive,rounding,
+eligible_services,reason; Superadmin only, syntax/boundary simulation before version activation.
+POST `/units/{unit}/commission-simulation`: expression,result,target,base_incentive,rounding;
+Superadmin only, simulation does not persist analytical results or enable closing.
+GET `/units/{unit}/agents/{agent_id}/commission?month=...`: individual authorization;
+approved original/adjusted totals and provisional result, no confidential adjustment details.
+POST `/units/{unit}/agents/{agent_id}/commission/close`: month only, Superadmin; all prerequisites
+come from persisted worker results, never caller-supplied payout/reconciliation assertions.
+GET `/units/{unit}/commission-adjustments`: Superadmin register only.
+POST `/units/{unit}/commission-adjustments/{id}/decision`: approve(bool),reason; Superadmin;
+reject obsolete calculations. No HTTP route permits writing arbitrary calculated commission.
+Historical targets/policies remain unset until an authorized user configures them. Zero-target
+achievement remains pending until the open business decision is resolved. Explicit monetary
+rounding required on each simulated policy; synthetic choices do not initialize real policies.

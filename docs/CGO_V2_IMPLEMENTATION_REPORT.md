@@ -3,6 +3,39 @@
 Updated: 2026-12-13 (Lima). Status: M0 discovery complete; M1 foundation implemented;
 M2 partial and M3 collector fixture-validated; M4–M8 not started. No production cutover.
 
+## Current resumed implementation (supersedes historical status below)
+
+D79 committed 70d36da; owner supplied the ignored TiDB-only file and confirmed readiness.
+`.venv\Scripts\python.exe scripts/validate_tidb_live.py --credentials .env.tidb-readonly --out docs/CGO_V2_TIDB_LIVE_VALIDATION.json`
+initially hit sandbox connection restrictions, then passed under scoped network approval in
+26.686s. PASS — Live authentication, active encrypted transport with certificate/hostname
+verification, schema/index inspection, bounded indexed EXPLAINs, 2026 monthly coverage/status/
+lineage/creator-ID reads, and actual collector 19-row sample into a removed temporary cache.
+17,209 rows, 9 cancellations, 2 rescheduled, 2 lineage references, zero broken references,
+2 missing times. Source SM (id 2) and SUR (id 4) contain data in all 12 months; 11 empty
+workshop-months occur only in PAN/SM_MML. These are observed counts, not independently proven
+completeness. Source identifiers remain manually configurable; no agent attribution inferred.
+No source DDL/DML, migrations, permission/user changes or write tests; credentials/grants and
+appointment rows were not retained in diagnostic evidence or logs.
+
+D80 half-even monetary ties and D81 zero-target pending Superadmin review were approved by
+owner and recorded in master plan. M4 local schema 5 adds versioned exact monthly targets,
+largest-only reductions and reason/audit history, primary-unit support checks, bounded AST
+formula interpretation (no eval/exec), explicit policy boundary simulation and eligible-service
+configuration, immutable closing baseline/day-8/prerequisites, signed independent adjustments,
+rejection/idempotence/obsolete-pending handling and own-only monetary API reads. Calculated
+amount writes are worker-only, not HTTP caller assertions. Historical data/targets/policies
+are not fabricated; actual matching/Databricks reconciliation and source-to-ledger integration
+still pending. No actual policy or commission closed/activated by this work.
+
+Complete suite at this checkpoint: **128 passed in 22.84s, PASS — Simulated**. Flutter directory
+generated separately, dependencies locked, Spanish login/first-change/aggregate/table/own-result
+views implemented with responsive navigation, persistent theme/restricted TV credential,
+human token in memory, periodic version reads and last-valid preservation. `flutter analyze`
+passed after correcting initial layout syntax/lints; `flutter test` **4 passed, PASS — Simulated**
+(mobile Viewer, TV aggregate endpoints, missing != zero, header-only token/safe errors).
+Release build in progress here; full UI parity/admin forms/real device/PWA/push acceptance pending.
+
 ## Latest validated source and collector checkpoint
 
 ### D79 approved resumption

@@ -21,6 +21,9 @@ from .settings import CATALOG, StrictModel, validate_setting
 from .storage import DatabaseSet, SCHEMA_VERSION
 from .masters import MasterService, iso_date
 from .operational import AutosCache
+from .targets import TargetService
+from .commissions import CommissionService
+from .formulas import evaluate, money_cents
 
 UnitName = Literal["autos", "motos"]
 RoleName = Literal["superadmin", "admin", "supervisor", "viewer"]
@@ -87,6 +90,48 @@ class EndMapping(StrictModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
+class MonthlyTarget(StrictModel):
+    month: str
+    amount: str
+    reason: str = Field(min_length=1,max_length=500)
+
+
+class Reduction(StrictModel):
+    agent_id: int | None = Field(default=None,gt=0)
+    from_date: str
+    to_date: str
+    fraction: str
+    kind: str
+    reason: str = Field(min_length=1,max_length=500)
+    supersedes_id: int | None = Field(default=None,gt=0)
+
+
+class Policy(StrictModel):
+    month: str
+    expression: str = Field(max_length=2000)
+    base_incentive: str
+    rounding: Literal["half_even"] = "half_even"
+    eligible_services: list[str]
+    reason: str = Field(min_length=1,max_length=500)
+
+
+class Simulation(StrictModel):
+    expression: str = Field(max_length=2000)
+    result: str
+    target: str
+    base_incentive: str
+    rounding: Literal["half_even"] = "half_even"
+
+
+class MonthRequest(StrictModel):
+    month: str
+
+
+class AdjustmentDecision(StrictModel):
+    approve: bool
+    reason: str = Field(min_length=1,max_length=500)
+
+
 class SettingChange(StrictModel):
     value: dict
     reason: str = Field(min_length=1, max_length=500)
@@ -117,6 +162,8 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     app.state.identity = identity
     masters = MasterService(databases,identity.clock)
     autos = AutosCache(databases)
+    targets = TargetService(databases,identity.clock)
+    commissions = CommissionService(databases,identity.clock)
     prefix = "/api/v2"
 
     @app.middleware("http")
@@ -393,6 +440,49 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     def autos_tv_operational(request: Request):
         authorize_tv_request("autos",request)
         return operational_response(request)
+
+    @app.get(prefix + "/units/{unit}/agents/{agent_id}/targets")
+    def target_read(unit: UnitName,agent_id: int,month: str,current: Session=Depends(ready)):
+        return targets.read(current.principal,unit,agent_id,month)
+
+    @app.post(prefix + "/units/{unit}/agents/{agent_id}/targets",status_code=201)
+    def target_write(unit: UnitName,agent_id: int,data: MonthlyTarget,current: Session=Depends(ready)):
+        return {"version":targets.set_target(current.principal,unit,agent_id,**data.model_dump())}
+
+    @app.post(prefix + "/units/{unit}/reductions",status_code=201)
+    def reduction_write(unit: UnitName,data: Reduction,current: Session=Depends(ready)):
+        return {"version":targets.reduce(current.principal,unit,**data.model_dump())}
+
+    @app.post(prefix + "/units/{unit}/commission-policies",status_code=201)
+    def policy_write(unit: UnitName,data: Policy,current: Session=Depends(ready)):
+        return {"version":commissions.policy(current.principal,unit,**data.model_dump())}
+
+    @app.post(prefix + "/units/{unit}/commission-simulation")
+    def simulate(unit: UnitName,data: Simulation,current: Session=Depends(ready)):
+        from .targets import exact
+        require(current,"commission_policy",unit)
+        target = exact(data.target)
+        if target<=0:
+            raise AccessError(422,"Meta positiva requerida para simulación")
+        value = evaluate(data.expression,dict(result=data.result,target=data.target,achievement=exact(data.result)/target,base_incentive=data.base_incentive))
+        return {"amount_cents":money_cents(value,data.rounding),"simulation":True}
+
+    @app.get(prefix + "/units/{unit}/agents/{agent_id}/commission")
+    def commission_read(unit: UnitName,agent_id: int,month: str,current: Session=Depends(ready)):
+        return commissions.read(current.principal,unit,agent_id,month)
+
+    @app.post(prefix + "/units/{unit}/agents/{agent_id}/commission/close",status_code=201)
+    def commission_close(unit: UnitName,agent_id: int,data: MonthRequest,current: Session=Depends(ready)):
+        return {"id":commissions.close(current.principal,unit,agent_id,data.month)}
+
+    @app.get(prefix + "/units/{unit}/commission-adjustments")
+    def adjustment_list(unit: UnitName,current: Session=Depends(ready)):
+        return {"adjustments":commissions.adjustments(current.principal,unit)}
+
+    @app.post(prefix + "/units/{unit}/commission-adjustments/{adjustment_id}/decision",status_code=204)
+    def adjustment_decide(unit: UnitName,adjustment_id: int,data: AdjustmentDecision,current: Session=Depends(ready)):
+        commissions.decide(current.principal,unit,adjustment_id,data.approve,data.reason)
+        return Response(status_code=204)
 
     return app
 
