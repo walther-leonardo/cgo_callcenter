@@ -260,6 +260,7 @@ temp/
 # PERFILES DE NAVEGADOR
 # ============================================================
 browser_profile/
+browser_profile_cloudtalk/
 chrome_profile_cloudtalk/
 
 

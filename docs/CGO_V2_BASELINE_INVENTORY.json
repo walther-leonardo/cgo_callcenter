@@ -1,0 +1,1597 @@
+{
+  "app.py": {
+    "sha256": "ddb5fda6d8c4e2647d4dd787f60fce6870a1bb56a6101e4a48a008a1becfffb3",
+    "functions": [
+      {
+        "name": "aplicar_estilos_compactos",
+        "line": 65,
+        "signature": ""
+      },
+      {
+        "name": "mostrar_revision_manual_efectividad",
+        "line": 121,
+        "signature": ""
+      },
+      {
+        "name": "cargar_snapshots",
+        "line": 429,
+        "signature": ""
+      },
+      {
+        "name": "cargar_metricas",
+        "line": 454,
+        "signature": ""
+      },
+      {
+        "name": "cargar_citas_snapshot",
+        "line": 475,
+        "signature": "snapshot_id: int"
+      },
+      {
+        "name": "obtener_valor",
+        "line": 522,
+        "signature": "metricas: pd.DataFrame, snapshot_id: int, metrica: str, dimension: str, segmento: str"
+      },
+      {
+        "name": "mostrar_reporte_operativo",
+        "line": 547,
+        "signature": "reporte: pd.DataFrame"
+      },
+      {
+        "name": "estilo_fila",
+        "line": 572,
+        "signature": "fila: pd.Series"
+      },
+      {
+        "name": "mostrar_reporte_canal_agenda",
+        "line": 856,
+        "signature": "reporte: pd.DataFrame"
+      },
+      {
+        "name": "estilo_fila",
+        "line": 909,
+        "signature": "fila: pd.Series"
+      },
+      {
+        "name": "obtener_valor_agente_bucket",
+        "line": 1060,
+        "signature": "metricas: pd.DataFrame, snapshot_id: int, metrica: str, agente: str, bucket: str"
+      },
+      {
+        "name": "obtener_snapshots_dia",
+        "line": 1086,
+        "signature": "snapshots: pd.DataFrame, fecha_objetivo"
+      },
+      {
+        "name": "construir_comparativo_agenda",
+        "line": 1101,
+        "signature": "snapshot_inicio: int, snapshot_actual: int"
+      },
+      {
+        "name": "buscar_snapshot_referencia",
+        "line": 1173,
+        "signature": "snapshots: pd.DataFrame, fecha_objetivo, hora_objetivo"
+      },
+      {
+        "name": "construir_ritmo_intradia",
+        "line": 1218,
+        "signature": "snapshots: pd.DataFrame, metricas: pd.DataFrame, fecha_objetivo"
+      },
+      {
+        "name": "construir_ritmo_origen",
+        "line": 1297,
+        "signature": "snapshots: pd.DataFrame, metricas: pd.DataFrame, fecha_objetivo"
+      },
+      {
+        "name": "construir_grafico_agenda",
+        "line": 1369,
+        "signature": "comparativo: pd.DataFrame, fecha_dia"
+      }
+    ],
+    "ui": [
+      {
+        "line": 148,
+        "call": "st.tabs(['⚠️ Casos por revisar', '✅ Decisiones guardadas'])"
+      },
+      {
+        "line": 242,
+        "call": "st.dataframe(vista, use_container_width=True, hide_index=True)"
+      },
+      {
+        "line": 277,
+        "call": "st.selectbox('¿Qué cita debe recibir la efectividad?', options=list(opciones.keys()))"
+      },
+      {
+        "line": 416,
+        "call": "st.dataframe(vista, use_container_width=True, hide_index=True)"
+      },
+      {
+        "line": 1752,
+        "call": "a1.metric('Hoy', f'{int(agenda_hoy):,}')"
+      },
+      {
+        "line": 1757,
+        "call": "a2.metric('Mañana', f'{int(agenda_manana):,}')"
+      },
+      {
+        "line": 1762,
+        "call": "a3.metric('Pasado mañana y prox. días', f'{int(agenda_futura):,}')"
+      },
+      {
+        "line": 1781,
+        "call": "c1.metric('Hoy', f'+{int(inicio_hoy):,}')"
+      },
+      {
+        "line": 1786,
+        "call": "c2.metric('Mañana', f'+{int(inicio_manana):,}')"
+      },
+      {
+        "line": 1791,
+        "call": "c3.metric('Pasado mañana y prox. días', f'+{int(inicio_futuro):,}')"
+      },
+      {
+        "line": 1830,
+        "call": "u1.metric('Nuevas', f'+{int(ultimo_total):,}')"
+      },
+      {
+        "line": 1835,
+        "call": "u2.metric('Para hoy', f'+{int(ultimo_hoy):,}')"
+      },
+      {
+        "line": 1840,
+        "call": "u3.metric('Para mañana', f'+{int(ultimo_manana):,}')"
+      },
+      {
+        "line": 1845,
+        "call": "u4.metric('Pasado mañana y prox. días', f'+{int(ultimo_futuro):,}')"
+      },
+      {
+        "line": 1893,
+        "call": "st.plotly_chart(figura, use_container_width=True)"
+      },
+      {
+        "line": 2012,
+        "call": "st.plotly_chart(figura_origen, use_container_width=True)"
+      },
+      {
+        "line": 2103,
+        "call": "k1.metric('Entrantes atendidas', f'{fila.entrantes_hoy:,}', delta=f'{delta_entrantes:+,}')"
+      },
+      {
+        "line": 2111,
+        "call": "k2.metric('Salientes realizadas', f'{fila.salientes_hoy:,}', delta=f'{delta_salientes:+,}')"
+      },
+      {
+        "line": 2119,
+        "call": "k3.metric('Salientes conectadas', f'{fila.conectadas_hoy:,}', delta=f'{delta_conectadas:+,}')"
+      },
+      {
+        "line": 2127,
+        "call": "k4.metric('Tiempo conectado', formatear_duracion_kpi(fila.duracion_hoy), delta=formatear_delta_duracion(delta_duracion))"
+      },
+      {
+        "line": 2164,
+        "call": "st.plotly_chart(figura_cloudtalk, use_container_width=True)"
+      },
+      {
+        "line": 2299,
+        "call": "st.dataframe(tabla_agentes, use_container_width=True, hide_index=True, height=150, column_config={'Participación': st.column_config.ProgressColumn('Participación', min_value=0, max_value=100, format='%.1f%%')})"
+      },
+      {
+        "line": 2446,
+        "call": "st.plotly_chart(figura_ritmo, use_container_width=True)"
+      },
+      {
+        "line": 2521,
+        "call": "r1.metric('Hoy a esta hora', f'{int(hoy_total):,}')"
+      },
+      {
+        "line": 2526,
+        "call": "r2.metric('Ayer a esta hora', f'{int(ayer_total):,}')"
+      },
+      {
+        "line": 2531,
+        "call": "r3.metric('Brecha', f'{int(diferencia):+d}', delta=f'{variacion:+.1%}' if variacion is not None else None)"
+      },
+      {
+        "line": 2612,
+        "call": "st.tabs([f'📅 Hoy {fecha_hoy:%d/%m}', f'➡️ Mañana {fecha_manana:%d/%m}', f'⏩ Pasado mañana {fecha_pasado_manana:%d/%m}'])"
+      },
+      {
+        "line": 2776,
+        "call": "st.tabs([f'📅 Hoy {fecha_hoy:%d/%m}', f'➡️ Mañana {fecha_manana:%d/%m}', f'⏩ Pasado mañana {fecha_pasado_manana:%d/%m}'])"
+      },
+      {
+        "line": 2879,
+        "call": "st.dataframe(asesores_indeterminados, use_container_width=True, hide_index=True)"
+      },
+      {
+        "line": 2899,
+        "call": "st.dataframe(servicios_indeterminados, use_container_width=True, hide_index=True)"
+      }
+    ],
+    "column_contracts": [
+      {
+        "line": 375,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['presencia_id', 'appointment_number', 'persona_creditada', 'canal_decision', 'usuario_decision', 'fecha_actualizacion']"
+      },
+      {
+        "line": 882,
+        "names": [
+          "columna_pct"
+        ],
+        "expression": "('TOTAL', '% Total')"
+      },
+      {
+        "line": 1422,
+        "names": [
+          "columnas_numericas"
+        ],
+        "expression": "['citas_inicio', 'citas_actual', 'delta']"
+      }
+    ],
+    "metric_names": [
+      "NUEVAS_DESDE_INICIO_DIA",
+      "NUEVAS_ULTIMO_CORTE"
+    ]
+  },
+  "pages/2_Efectividad.py": {
+    "sha256": "9a7b84ae93dba6362397f8607890c2d1ff9e518bf6325f92a0a24a8a8555aaf9",
+    "functions": [
+      {
+        "name": "cargar_efectividad",
+        "line": 86,
+        "signature": "anio: int"
+      },
+      {
+        "name": "estilizar_tabla_efectividad",
+        "line": 102,
+        "signature": "tabla: pd.DataFrame"
+      },
+      {
+        "name": "color_efectividad",
+        "line": 169,
+        "signature": "valor"
+      },
+      {
+        "name": "color_cumplimiento",
+        "line": 206,
+        "signature": "valor"
+      },
+      {
+        "name": "mostrar_avance",
+        "line": 265,
+        "signature": "avance: dict"
+      },
+      {
+        "name": "mostrar_grafico_evolucion",
+        "line": 359,
+        "signature": "evolucion: pd.DataFrame"
+      },
+      {
+        "name": "mostrar_scorecard",
+        "line": 462,
+        "signature": "titulo: str, bloque: dict"
+      },
+      {
+        "name": "mostrar_scorecard_diario",
+        "line": 531,
+        "signature": "titulo: str, tabla: pd.DataFrame"
+      },
+      {
+        "name": "pintar_domingo",
+        "line": 559,
+        "signature": "columna: pd.Series"
+      },
+      {
+        "name": "mostrar_comision",
+        "line": 600,
+        "signature": "titulo: str, comision: dict"
+      },
+      {
+        "name": "obtener_indice_tramo",
+        "line": 740,
+        "signature": ""
+      },
+      {
+        "name": "resaltar_tramo",
+        "line": 767,
+        "signature": "fila: pd.Series"
+      },
+      {
+        "name": "mostrar_revision_manual",
+        "line": 894,
+        "signature": ""
+      }
+    ],
+    "ui": [
+      {
+        "line": 302,
+        "call": "st.metric('Efectivas al corte', f'{efectivas:,}')"
+      },
+      {
+        "line": 316,
+        "call": "st.metric('Meta mensual', f'{meta_mensual:,}')"
+      },
+      {
+        "line": 323,
+        "call": "st.metric('Meta al corte', f'{meta_al_dia:,}')"
+      },
+      {
+        "line": 335,
+        "call": "st.metric('Efectivas', f'{efectivas:,}', delta=f'{diferencia:+,} citas')"
+      },
+      {
+        "line": 345,
+        "call": "st.metric('Brecha', f'{diferencia_pct:+.1f}%')"
+      },
+      {
+        "line": 449,
+        "call": "st.plotly_chart(figura, use_container_width=True, config={'displayModeBar': False})"
+      },
+      {
+        "line": 500,
+        "call": "st.dataframe(estilizar_tabla_efectividad(mensual), use_container_width=True, height=305)"
+      },
+      {
+        "line": 589,
+        "call": "st.dataframe(styled, use_container_width=True, height=235)"
+      },
+      {
+        "line": 645,
+        "call": "c1.metric('Objetivo', f\"{comision['meta']:,}\")"
+      },
+      {
+        "line": 650,
+        "call": "c2.metric('Resultado', f\"{comision['resultado']:,}\")"
+      },
+      {
+        "line": 655,
+        "call": "c3.metric('Cumplimiento', f\"{comision['cumplimiento_pct']:.1f}%\")"
+      },
+      {
+        "line": 666,
+        "call": "c4.metric('Incentivo base', f\"S/ {comision['incentivo_base']:,.0f}\")"
+      },
+      {
+        "line": 674,
+        "call": "c5.metric('Factor aplicado', f\"{comision['factor_incentivo_pct']:.1f}%\")"
+      },
+      {
+        "line": 681,
+        "call": "c6.metric('Comisión proyectada', f\"S/ {comision['comision']:,.0f}\")"
+      },
+      {
+        "line": 799,
+        "call": "st.dataframe(tramos.style.apply(resaltar_tramo, axis=1), use_container_width=True, hide_index=True, height=315)"
+      },
+      {
+        "line": 896,
+        "call": "st.tabs(['⚠️ Casos por revisar', '✅ Decisiones guardadas'])"
+      },
+      {
+        "line": 977,
+        "call": "st.dataframe(vista, use_container_width=True, hide_index=True)"
+      },
+      {
+        "line": 999,
+        "call": "st.selectbox('Cita que recibe la efectividad', options=list(opciones.keys()), key='efectividad_' + presencia_id)"
+      },
+      {
+        "line": 1118,
+        "call": "st.dataframe(vista, use_container_width=True, hide_index=True)"
+      },
+      {
+        "line": 1167,
+        "call": "st.selectbox('Año', options=[2026], index=0)"
+      },
+      {
+        "line": 1316,
+        "call": "st.checkbox(etiqueta, key=clave)"
+      },
+      {
+        "line": 1383,
+        "call": "st.multiselect('Feriados del mes', options=opciones_feriados, default=[], format_func=lambda fecha: fecha.strftime('%d/%m/%Y'))"
+      },
+      {
+        "line": 1542,
+        "call": "st.tabs(['📊 Resumen', '📋 Detalle', '⚖️ Revisión manual'])"
+      },
+      {
+        "line": 1677,
+        "call": "st.dataframe(detalle_filtrado[columnas], use_container_width=True, hide_index=True)"
+      }
+    ],
+    "column_contracts": [
+      {
+        "line": 1083,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['presencia_id', 'appointment_number', 'persona_creditada', 'canal_decision', 'usuario_decision', 'fecha_actualizacion']"
+      },
+      {
+        "line": 1654,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['fecha_cita', 'hora_cita', 'appointment_number', 'placa_normalizada', 'motivos', 'grupo_servicio', 'agente', 'persona_creditada', 'resultado_efectividad', 'fecha_visita', 'confirmacion_presencia', 'numeros_cotizacion', 'numeros_orden']"
+      }
+    ],
+    "metric_names": []
+  },
+  "procesamiento.py": {
+    "sha256": "fc101762b2d86b1df893b256ed1684359803bb1a29a1f96d1c1426938c2ccbfe",
+    "functions": [
+      {
+        "name": "_convertir_fecha_excel",
+        "line": 49,
+        "signature": "serie: pd.Series"
+      },
+      {
+        "name": "_normalizar_clave_texto",
+        "line": 100,
+        "signature": "valor"
+      },
+      {
+        "name": "_normalizar_clave_placa",
+        "line": 120,
+        "signature": "valor"
+      },
+      {
+        "name": "_normalizar_clave_celular",
+        "line": 146,
+        "signature": "valor"
+      },
+      {
+        "name": "_normalizar_estatus",
+        "line": 172,
+        "signature": "valor"
+      },
+      {
+        "name": "construir_vista_operativa_citas",
+        "line": 184,
+        "signature": "df: pd.DataFrame"
+      },
+      {
+        "name": "cargar_clearmechanic",
+        "line": 476,
+        "signature": "archivo"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 13,
+        "names": [
+          "COLUMNAS_REQUERIDAS"
+        ],
+        "expression": "['# CITA POR FECHA PROGRAMADA', 'ESTATUS DE CITA', 'MOTIVO DE VISITA', 'FECHA PROGRAMADA DE LA CITA', 'HORA PROGRAMADA DE LA CITA', 'ORIGEN DE CITA', 'PERSONA QUE AGENDA', 'FECHA DE CREACIÓN DE LA CITA', 'NOMBRE', 'CELULAR', 'ASESOR DE SERVICIO', 'MODELO', 'PLACAS', 'KILOMETRAJE']"
+      },
+      {
+        "line": 31,
+        "names": [
+          "MAPEO_COLUMNAS"
+        ],
+        "expression": "{'# CITA POR FECHA PROGRAMADA': 'id_cita', 'ESTATUS DE CITA': 'estatus_cita', 'MOTIVO DE VISITA': 'motivo_visita', 'FECHA PROGRAMADA DE LA CITA': 'fecha_programada', 'HORA PROGRAMADA DE LA CITA': 'hora_programada', 'ORIGEN DE CITA': 'origen_cita', 'PERSONA QUE AGENDA': 'persona_agenda', 'FECHA DE CREACIÓN DE LA CITA': 'fecha_creacion', 'NOMBRE': 'nombre', 'CELULAR': 'celular', 'ASESOR DE SERVICIO': 'asesor_servicio', 'MODELO': 'modelo', 'PLACAS': 'placa', 'KILOMETRAJE': 'kilometraje'}"
+      },
+      {
+        "line": 220,
+        "names": [
+          "columnas_requeridas"
+        ],
+        "expression": "['id_cita', 'estatus_cita', 'motivo_visita', 'fecha_programada', 'hora_programada', 'persona_agenda', 'celular', 'placa']"
+      },
+      {
+        "line": 438,
+        "names": [
+          "columnas_control"
+        ],
+        "expression": "['_clave_placa', '_clave_celular', '_clave_motivo', '_clave_fecha', '_clave_hora', '_persona_canonica', '_canal_agenda', '_es_callcenter']"
+      },
+      {
+        "line": 591,
+        "names": [
+          "columnas_texto"
+        ],
+        "expression": "['estatus_cita', 'motivo_visita', 'origen_cita', 'persona_agenda', 'nombre', 'celular', 'asesor_servicio', 'modelo', 'placa']"
+      }
+    ],
+    "metric_names": []
+  },
+  "clasificaciones.py": {
+    "sha256": "744f1a3ed235adb6282b1fb679582120ab0562dbd6d75244fc570d3ae5cc4a9a",
+    "functions": [
+      {
+        "name": "normalizar_asesor",
+        "line": 165,
+        "signature": "asesor"
+      },
+      {
+        "name": "normalizar_persona_agenda",
+        "line": 185,
+        "signature": "persona"
+      },
+      {
+        "name": "clasificar_canal_agenda",
+        "line": 211,
+        "signature": "persona_canonica: str"
+      },
+      {
+        "name": "normalizar_texto",
+        "line": 234,
+        "signature": "valor"
+      },
+      {
+        "name": "clasificar_sentido_origen",
+        "line": 250,
+        "signature": "origen"
+      },
+      {
+        "name": "clasificar_sede",
+        "line": 271,
+        "signature": "asesor"
+      },
+      {
+        "name": "_clasificar_motivo_individual",
+        "line": 290,
+        "signature": "motivo: str"
+      },
+      {
+        "name": "clasificar_servicio",
+        "line": 338,
+        "signature": "motivo"
+      },
+      {
+        "name": "enriquecer_clasificaciones",
+        "line": 401,
+        "signature": "citas: pd.DataFrame"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [],
+    "metric_names": []
+  },
+  "metricas.py": {
+    "sha256": "ee822b2e2adef0c509e4c1ade82ced1c0e11c498e8475352b70f8fea63115c5f",
+    "functions": [
+      {
+        "name": "preparar_citas",
+        "line": 25,
+        "signature": "df: pd.DataFrame"
+      },
+      {
+        "name": "clasificar_fecha_programada",
+        "line": 55,
+        "signature": "fecha_programada, fecha_base: pd.Timestamp"
+      },
+      {
+        "name": "agregar_bucket",
+        "line": 86,
+        "signature": "df: pd.DataFrame, fecha_base: pd.Timestamp"
+      },
+      {
+        "name": "cargar_info_snapshot",
+        "line": 115,
+        "signature": "snapshot_id: int"
+      },
+      {
+        "name": "obtener_snapshot_anterior",
+        "line": 164,
+        "signature": "snapshot_id: int"
+      },
+      {
+        "name": "obtener_primer_snapshot_del_dia",
+        "line": 196,
+        "signature": "snapshot_id: int, fecha_corte: pd.Timestamp"
+      },
+      {
+        "name": "comparar_snapshots",
+        "line": 243,
+        "signature": "anterior: pd.DataFrame, actual: pd.DataFrame"
+      },
+      {
+        "name": "agregar_metrica",
+        "line": 464,
+        "signature": "metricas: list[dict], metrica: str, dimension: str, segmento: str, valor"
+      },
+      {
+        "name": "guardar_metricas_bucket",
+        "line": 496,
+        "signature": "metricas: list[dict], df: pd.DataFrame, nombre_metrica: str"
+      },
+      {
+        "name": "guardar_metricas_agente",
+        "line": 527,
+        "signature": "metricas: list[dict], df: pd.DataFrame, nombre_metrica: str"
+      },
+      {
+        "name": "guardar_metricas_agente_bucket",
+        "line": 560,
+        "signature": "metricas: list[dict], df: pd.DataFrame, nombre_metrica: str"
+      },
+      {
+        "name": "guardar_metricas_origen",
+        "line": 618,
+        "signature": "metricas: list[dict], df: pd.DataFrame, nombre_metrica: str"
+      },
+      {
+        "name": "guardar_analitica_snapshot",
+        "line": 678,
+        "signature": "snapshot_id: int"
+      },
+      {
+        "name": "mostrar_resumen_snapshot",
+        "line": 1162,
+        "signature": "snapshot_id: int"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 329,
+        "names": [
+          "columnas_comparar"
+        ],
+        "expression": "['fecha_programada', 'hora_programada', 'estatus_cita', 'persona_agenda', 'asesor_servicio', 'origen_cita']"
+      }
+    ],
+    "metric_names": [
+      "AGENDA_ACTUAL",
+      "CAMBIOS_ESTADO_ULTIMO_CORTE",
+      "DESAPARECIDAS_ULTIMO_CORTE",
+      "NUEVAS_DESDE_INICIO_DIA",
+      "NUEVAS_ULTIMO_CORTE",
+      "REPROGRAMACIONES_ULTIMO_CORTE"
+    ]
+  },
+  "reportes.py": {
+    "sha256": "f612f88a705e9d053d977fcce8c3dd67c55bc25511eec143aac7a5d0856a19b5",
+    "functions": [
+      {
+        "name": "_filtrar_fecha_programada",
+        "line": 40,
+        "signature": "citas: pd.DataFrame, fecha_objetivo"
+      },
+      {
+        "name": "_ordenar_reporte",
+        "line": 82,
+        "signature": "df: pd.DataFrame"
+      },
+      {
+        "name": "construir_reporte_servicios",
+        "line": 146,
+        "signature": "citas: pd.DataFrame, fecha_objetivo"
+      },
+      {
+        "name": "construir_control_indeterminados",
+        "line": 479,
+        "signature": "citas: pd.DataFrame, fecha_objetivo=None"
+      },
+      {
+        "name": "construir_reporte_canal_agenda",
+        "line": 578,
+        "signature": "citas: pd.DataFrame, fecha_objetivo"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 191,
+        "names": [
+          "columnas_requeridas"
+        ],
+        "expression": "['id_cita', 'sede', 'tipo_facturacion', 'tipo_servicio', 'asesor_canonico']"
+      },
+      {
+        "line": 287,
+        "names": [
+          "columnas_fijas"
+        ],
+        "expression": "['sede', 'tipo_facturacion', 'tipo_servicio']"
+      },
+      {
+        "line": 623,
+        "names": [
+          "columnas_requeridas"
+        ],
+        "expression": "['id_cita', 'sede', 'tipo_facturacion', 'tipo_servicio', 'persona_agenda_canonica', 'canal_agenda']"
+      },
+      {
+        "line": 719,
+        "names": [
+          "columna"
+        ],
+        "expression": "('CALL CENTER', persona)"
+      }
+    ],
+    "metric_names": []
+  },
+  "agenda_dia.py": {
+    "sha256": "100e64517c4f536037a2e32c6c9fdb1de76c6b4effe6579cd1db924f3ad38a33",
+    "functions": [
+      {
+        "name": "cargar_snapshots_del_dia",
+        "line": 8,
+        "signature": ""
+      },
+      {
+        "name": "preparar_fechas",
+        "line": 72,
+        "signature": "df: pd.DataFrame"
+      },
+      {
+        "name": "construir_serie_agenda",
+        "line": 88,
+        "signature": "df: pd.DataFrame"
+      },
+      {
+        "name": "comparar_inicio_vs_actual",
+        "line": 103,
+        "signature": "inicio: pd.DataFrame, actual: pd.DataFrame"
+      },
+      {
+        "name": "resumir_nuevas_por_bucket",
+        "line": 130,
+        "signature": "nuevas: pd.DataFrame, fecha_base: pd.Timestamp"
+      },
+      {
+        "name": "clasificar",
+        "line": 157,
+        "signature": "dias: float"
+      },
+      {
+        "name": "construir_lineas_inicio_vs_actual",
+        "line": 194,
+        "signature": "inicio: pd.DataFrame, actual: pd.DataFrame"
+      },
+      {
+        "name": "main",
+        "line": 232,
+        "signature": ""
+      }
+    ],
+    "ui": [],
+    "column_contracts": [],
+    "metric_names": []
+  },
+  "cloudtalk_dashboard.py": {
+    "sha256": "36f9af9c6f2a33d468d09b887fdf78cb8abd4c2c3ada1fa403f3f06946f84a6c",
+    "functions": [
+      {
+        "name": "nombre_corto_agente",
+        "line": 101,
+        "signature": "agente"
+      },
+      {
+        "name": "preparar_timeline",
+        "line": 129,
+        "signature": "timeline: pd.DataFrame"
+      },
+      {
+        "name": "construir_hover",
+        "line": 190,
+        "signature": "fila"
+      },
+      {
+        "name": "construir_hover_cita",
+        "line": 233,
+        "signature": "fila"
+      },
+      {
+        "name": "cargar_citas_agendadas_timeline",
+        "line": 293,
+        "signature": "fecha_objetivo: date"
+      },
+      {
+        "name": "formatear_duracion_kpi",
+        "line": 383,
+        "signature": "segundos: int"
+      },
+      {
+        "name": "formatear_delta_duracion",
+        "line": 423,
+        "signature": "segundos: int"
+      },
+      {
+        "name": "construir_kpis_cloudtalk",
+        "line": 451,
+        "signature": "fecha_objetivo: date, hora_corte: time"
+      },
+      {
+        "name": "construir_timeline_cloudtalk",
+        "line": 722,
+        "signature": "fecha_objetivo: date"
+      },
+      {
+        "name": "leer_argumentos",
+        "line": 1303,
+        "signature": ""
+      },
+      {
+        "name": "main",
+        "line": 1327,
+        "signature": ""
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 524,
+        "names": [
+          "columnas_salida"
+        ],
+        "expression": "['agente', 'entrantes_hoy', 'entrantes_ayer', 'salientes_hoy', 'salientes_ayer', 'conectadas_hoy', 'conectadas_ayer', 'duracion_hoy', 'duracion_ayer']"
+      }
+    ],
+    "metric_names": []
+  },
+  "metricas_cloudtalk.py": {
+    "sha256": "0a0c785f31479b0dc9914a810132170bd8ea8d45906b159ce2cec65a7b6620d4",
+    "functions": [
+      {
+        "name": "segundos_a_texto",
+        "line": 30,
+        "signature": "segundos: int | float"
+      },
+      {
+        "name": "obtener_hora_corte",
+        "line": 74,
+        "signature": "ahora: datetime | None=None"
+      },
+      {
+        "name": "cargar_llamadas",
+        "line": 112,
+        "signature": "fecha: date, hora_hasta: time | None=None"
+      },
+      {
+        "name": "construir_resumen_agentes",
+        "line": 205,
+        "signature": "llamadas: pd.DataFrame"
+      },
+      {
+        "name": "construir_comparativo_hoy_ayer",
+        "line": 382,
+        "signature": "ahora: datetime | None=None"
+      },
+      {
+        "name": "construir_timeline",
+        "line": 538,
+        "signature": "fecha: date"
+      },
+      {
+        "name": "mostrar_comparativo",
+        "line": 600,
+        "signature": "comparativo: pd.DataFrame"
+      },
+      {
+        "name": "leer_argumentos",
+        "line": 676,
+        "signature": ""
+      },
+      {
+        "name": "main",
+        "line": 710,
+        "signature": "fecha_objetivo: date | None=None"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 212,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['agente', 'entrantes_atendidas', 'salientes_realizadas', 'salientes_conectadas', 'salientes_no_conectadas', 'duracion_segundos']"
+      }
+    ],
+    "metric_names": []
+  },
+  "matching_efectividad.py": {
+    "sha256": "2b197eb11694503db61cc6d75e98a611f7dfa4b75754b7c61bafb67a3ad42685",
+    "functions": [
+      {
+        "name": "clasificar_nivel",
+        "line": 19,
+        "signature": "diferencia_dias: int"
+      },
+      {
+        "name": "es_preventivo",
+        "line": 62,
+        "signature": "valor"
+      },
+      {
+        "name": "normalizar_fecha",
+        "line": 74,
+        "signature": "valor"
+      },
+      {
+        "name": "numero_cita",
+        "line": 88,
+        "signature": "valor"
+      },
+      {
+        "name": "construir_candidatos",
+        "line": 106,
+        "signature": "citas: pd.DataFrame, presencias: pd.DataFrame"
+      },
+      {
+        "name": "costo_candidato",
+        "line": 275,
+        "signature": "nivel: int, distancia: int, prioridad_negocio: int, desempate: int"
+      },
+      {
+        "name": "sumar_costos",
+        "line": 322,
+        "signature": "a: Costo, b: Costo"
+      },
+      {
+        "name": "negar_costo",
+        "line": 333,
+        "signature": "costo: Costo"
+      },
+      {
+        "name": "agregar_arista",
+        "line": 364,
+        "signature": "grafo: list[list[Arista]], origen: int, destino: int, capacidad: int, costo: Costo, metadata: dict[str, Any] | None=None"
+      },
+      {
+        "name": "agregar_prioridades_negocio",
+        "line": 416,
+        "signature": "candidatos: pd.DataFrame"
+      },
+      {
+        "name": "resolver_placa",
+        "line": 684,
+        "signature": "candidatos_placa: pd.DataFrame"
+      },
+      {
+        "name": "marcar_revision_manual",
+        "line": 1067,
+        "signature": "matches: pd.DataFrame, candidatos: pd.DataFrame"
+      },
+      {
+        "name": "calcular_matching_efectividad",
+        "line": 1165,
+        "signature": "citas: pd.DataFrame, presencias: pd.DataFrame"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 115,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['id_cita', 'appointment_number', 'placa_normalizada', 'fecha_cita', 'fecha_hora_cita_lima', 'fecha_creacion_lima', 'agente', 'motivos', 'presencia_id', 'fecha_visita', 'fuente', 'diferencia_dias', 'distancia', 'nivel']"
+      },
+      {
+        "line": 465,
+        "names": [
+          "columnas_grupo"
+        ],
+        "expression": "['presencia_id', 'agente', 'nivel', 'distancia']"
+      },
+      {
+        "line": 1273,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['id_cita', 'appointment_number', 'placa_normalizada', 'agente_original', 'persona_creditada', 'fecha_cita', 'presencia_id', 'fecha_visita', 'diferencia_dias', 'nivel_efectividad', 'estado_efectividad', 'fuente', 'criterio_matching', 'requiere_revision_manual']"
+      }
+    ],
+    "metric_names": []
+  },
+  "efectividad_reportes.py": {
+    "sha256": "99bbb31cb772e37f0d14ed7d043b8ce96303e5d5010cbb7ded388084fcb0f218",
+    "functions": [
+      {
+        "name": "construir_detalle_efectividad",
+        "line": 62,
+        "signature": "citas: pd.DataFrame, matches: pd.DataFrame, presencias: pd.DataFrame"
+      },
+      {
+        "name": "_clasificar_grupo_servicio",
+        "line": 374,
+        "signature": "motivo"
+      },
+      {
+        "name": "_describir_confirmacion",
+        "line": 405,
+        "signature": "fila: pd.Series"
+      },
+      {
+        "name": "_describir_resultado",
+        "line": 433,
+        "signature": "fila: pd.Series"
+      },
+      {
+        "name": "_clasificar_tipo_asignacion",
+        "line": 480,
+        "signature": "criterio"
+      },
+      {
+        "name": "validar_detalle_efectividad",
+        "line": 497,
+        "signature": "detalle: pd.DataFrame, citas: pd.DataFrame, matches: pd.DataFrame"
+      },
+      {
+        "name": "imprimir_auditoria_detalle",
+        "line": 763,
+        "signature": "detalle: pd.DataFrame, resumen: dict"
+      },
+      {
+        "name": "_clasificar_grupo_servicio",
+        "line": 1131,
+        "signature": "motivo"
+      },
+      {
+        "name": "obtener_tipo_servicio",
+        "line": 1163,
+        "signature": "motivo"
+      },
+      {
+        "name": "obtener_meta_mensual",
+        "line": 1188,
+        "signature": "configuracion_metas: dict, grupo: str, filtro_servicio: str, mes: int"
+      },
+      {
+        "name": "filtrar_detalle_scorecard",
+        "line": 1267,
+        "signature": "detalle: pd.DataFrame, filtro_servicio: str='TODOS', persona: str | None=None, excluir_personas: list[str] | None=None, tipos_servicio: list[str] | set[str] | None=None"
+      },
+      {
+        "name": "calcular_indicadores_periodo",
+        "line": 1396,
+        "signature": "detalle: pd.DataFrame"
+      },
+      {
+        "name": "construir_scorecard_mensual",
+        "line": 1480,
+        "signature": "detalle: pd.DataFrame, anio: int, grupo_meta: str, configuracion_metas: dict, filtro_servicio: str='TODOS', persona: str | None=None, excluir_personas: list[str] | None=None, tipos_servicio: list[str] | set[str] | None=None"
+      },
+      {
+        "name": "construir_distribucion_meta_diaria",
+        "line": 1657,
+        "signature": "anio: int, mes: int, meta_mensual: int | float, feriados: set | list | tuple | None=None"
+      },
+      {
+        "name": "construir_scorecard_diario",
+        "line": 1904,
+        "signature": "detalle: pd.DataFrame, anio: int, mes: int, grupo_meta: str, configuracion_metas: dict, filtro_servicio: str='TODOS', persona: str | None=None, excluir_personas: list[str] | None=None, tipos_servicio: list[str] | set[str] | None=None, feriados: set | list | tuple | None=None, fecha_corte=None"
+      },
+      {
+        "name": "construir_avance_al_dia",
+        "line": 2116,
+        "signature": "detalle: pd.DataFrame, fecha_corte, grupo_meta: str, configuracion_metas: dict, filtro_servicio: str='TODOS', persona: str | None=None, excluir_personas: list[str] | None=None, tipos_servicio: list[str] | set[str] | None=None, feriados: set | list | tuple | None=None"
+      },
+      {
+        "name": "construir_evolucion_acumulada",
+        "line": 2324,
+        "signature": "detalle: pd.DataFrame, fecha_corte, grupo_meta: str, configuracion_metas: dict, filtro_servicio: str='TODOS', persona: str | None=None, excluir_personas: list[str] | None=None, tipos_servicio: list[str] | set[str] | None=None, feriados: set | list | tuple | None=None"
+      },
+      {
+        "name": "calcular_comision_agente",
+        "line": 2463,
+        "signature": "detalle: pd.DataFrame, anio: int, mes: int, agente: str, grupo_meta: str, configuracion_metas: dict, configuracion_incentivos: dict, tipos_servicio_comision: list[str] | set[str] | None=None"
+      },
+      {
+        "name": "construir_bloque_scorecard",
+        "line": 2753,
+        "signature": "detalle: pd.DataFrame, anio: int, fecha_corte, grupo_meta: str, configuracion_metas: dict, filtro_servicio: str, persona: str | None=None, excluir_personas: list[str] | None=None, tipos_servicio: list[str] | set[str] | None=None, feriados: set | list | tuple | None=None"
+      },
+      {
+        "name": "construir_scorecards_operativos",
+        "line": 2835,
+        "signature": "detalle: pd.DataFrame, anio: int, fecha_corte, agente_a: str, agente_b: str, filtro_servicio: str='TODOS', configuracion_metas: dict | None=None, tipos_servicio: list[str] | set[str] | None=None, feriados: set | list | tuple | None=None"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 96,
+        "names": [
+          "columnas_match"
+        ],
+        "expression": "['id_cita', 'presencia_id', 'fecha_visita', 'diferencia_dias', 'nivel_efectividad', 'estado_efectividad', 'fuente', 'criterio_matching', 'persona_creditada', 'requiere_revision_manual']"
+      },
+      {
+        "line": 131,
+        "names": [
+          "columnas_presencia"
+        ],
+        "expression": "['presencia_id', 'tiene_cotizacion', 'tiene_orden', 'numeros_cotizacion', 'numeros_orden']"
+      },
+      {
+        "line": 324,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['id_cita', 'appointment_number', 'fecha_cita', 'hora_cita', 'placa_normalizada', 'motivos', 'grupo_servicio', 'agente', 'persona_creditada', 'canal_agenda', 'status', 'fecha_visita', 'es_efectiva', 'nivel', 'diferencia_dias', 'resultado_efectividad', 'confirmacion_presencia', 'numeros_cotizacion', 'numeros_orden', 'tipo_asignacion', 'requiere_revision_manual', 'criterio_matching', 'presencia_id']"
+      },
+      {
+        "line": 841,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['appointment_number', 'fecha_cita', 'hora_cita', 'placa_normalizada', 'motivos', 'grupo_servicio', 'agente', 'persona_creditada', 'fecha_visita', 'nivel', 'resultado_efectividad', 'confirmacion_presencia', 'numeros_cotizacion', 'numeros_orden', 'tipo_asignacion']"
+      }
+    ],
+    "metric_names": []
+  },
+  "actualizador_cloudtalk.py": {
+    "sha256": "4a6615dfa896a7e08cf1eb34fe38f3cb5b9f2ef1d07d4e9906068c67f37d056b",
+    "functions": [
+      {
+        "name": "duracion_a_segundos",
+        "line": 40,
+        "signature": "valor"
+      },
+      {
+        "name": "convertir_fecha_cloudtalk",
+        "line": 87,
+        "signature": "fecha, hora"
+      },
+      {
+        "name": "clasificar_llamada",
+        "line": 134,
+        "signature": "tipo_llamada"
+      },
+      {
+        "name": "limpiar_agente",
+        "line": 183,
+        "signature": "valor"
+      },
+      {
+        "name": "generar_id_evento",
+        "line": 233,
+        "signature": "fecha_hora, telefono_contacto, agente, tipo_llamada"
+      },
+      {
+        "name": "normalizar_cloudtalk",
+        "line": 293,
+        "signature": "llamadas: pd.DataFrame"
+      },
+      {
+        "name": "mostrar_resumen",
+        "line": 506,
+        "signature": "llamadas: pd.DataFrame"
+      },
+      {
+        "name": "leer_argumentos",
+        "line": 553,
+        "signature": ""
+      },
+      {
+        "name": "main",
+        "line": 591,
+        "signature": "periodo: str='hoy'"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [],
+    "metric_names": []
+  },
+  "extraer_cloudtalk.py": {
+    "sha256": "56f75cc2bac3ec526c9173fb444e4e9c0f3ed17a9c5430fb6e5a1a93fe0c4fb9",
+    "functions": [
+      {
+        "name": "construir_url",
+        "line": 46,
+        "signature": "pagina: int, periodo: str='hoy'"
+      },
+      {
+        "name": "limpiar_lineas",
+        "line": 86,
+        "signature": "texto: str"
+      },
+      {
+        "name": "parsear_fila",
+        "line": 101,
+        "signature": "fila, pagina: int"
+      },
+      {
+        "name": "esperar_historial",
+        "line": 255,
+        "signature": "page, timeout_ms: int=30000"
+      },
+      {
+        "name": "conectar_pagina_cloudtalk",
+        "line": 331,
+        "signature": "playwright"
+      },
+      {
+        "name": "extraer_cloudtalk",
+        "line": 386,
+        "signature": "periodo: str='hoy'"
+      },
+      {
+        "name": "main",
+        "line": 671,
+        "signature": ""
+      }
+    ],
+    "ui": [],
+    "column_contracts": [],
+    "metric_names": []
+  },
+  "database.py": {
+    "sha256": "b27a86f16d6d1bf425a628c5a1d6b1df16f6bdc591676f865f0fe1104ffd3314",
+    "functions": [
+      {
+        "name": "get_connection",
+        "line": 10,
+        "signature": ""
+      },
+      {
+        "name": "inicializar_base",
+        "line": 25,
+        "signature": ""
+      },
+      {
+        "name": "guardar_llamadas_cloudtalk",
+        "line": 460,
+        "signature": "llamadas"
+      },
+      {
+        "name": "obtener_override_matching",
+        "line": 672,
+        "signature": "presencia_id: str"
+      },
+      {
+        "name": "guardar_override_matching",
+        "line": 718,
+        "signature": "presencia_id: str, id_cita_elegida: str, appointment_number, persona_creditada: str, canal_decision: str, usuario_decision: str, motivo: str | None=None"
+      },
+      {
+        "name": "desactivar_override_matching",
+        "line": 823,
+        "signature": "presencia_id: str"
+      },
+      {
+        "name": "listar_overrides_matching",
+        "line": 858,
+        "signature": "solo_activos: bool=True"
+      },
+      {
+        "name": "limpiar_conflictos_revision_matching",
+        "line": 913,
+        "signature": ""
+      },
+      {
+        "name": "guardar_conflicto_revision_matching",
+        "line": 938,
+        "signature": "presencia_id: str, placa: str, fecha_visita, nivel: int, candidatas: pd.DataFrame"
+      },
+      {
+        "name": "cerrar_conflicto_revision_matching",
+        "line": 1086,
+        "signature": "presencia_id: str"
+      },
+      {
+        "name": "listar_conflictos_revision_matching",
+        "line": 1120,
+        "signature": ""
+      },
+      {
+        "name": "listar_candidatas_conflicto_matching",
+        "line": 1148,
+        "signature": "presencia_id: str"
+      },
+      {
+        "name": "guardar_detalle_efectividad",
+        "line": 1184,
+        "signature": "detalle: pd.DataFrame, desde, hasta"
+      },
+      {
+        "name": "cargar_detalle_efectividad",
+        "line": 1376,
+        "signature": "anio: int | None=None"
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 475,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['id_evento', 'fecha', 'hora', 'fecha_hora', 'tipo_llamada', 'direccion', 'estado', 'duracion', 'duracion_segundos', 'contacto', 'telefono_contacto', 'agente', 'canal_agente', 'telefono_agente', 'fecha_primera_carga', 'fecha_ultima_carga']"
+      },
+      {
+        "line": 1200,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['id_cita', 'appointment_number', 'fecha_cita', 'hora_cita', 'placa_normalizada', 'motivos', 'grupo_servicio', 'agente', 'persona_creditada', 'canal_agenda', 'status', 'fecha_visita', 'es_efectiva', 'nivel', 'diferencia_dias', 'resultado_efectividad', 'confirmacion_presencia', 'numeros_cotizacion', 'numeros_orden', 'tipo_asignacion', 'requiere_revision_manual', 'criterio_matching', 'presencia_id']"
+      }
+    ],
+    "metric_names": []
+  },
+  "scripts/diagnostico_efectividad_databricks.py": {
+    "sha256": "3a3cda15701664b5bdfe128fb832fb706f681ebeafa92c9a273de17889ec8d8d",
+    "functions": [
+      {
+        "name": "leer_argumentos",
+        "line": 66,
+        "signature": ""
+      },
+      {
+        "name": "validar_fechas",
+        "line": 110,
+        "signature": "desde_texto: str, hasta_texto: str"
+      },
+      {
+        "name": "cargar_configuracion",
+        "line": 140,
+        "signature": ""
+      },
+      {
+        "name": "consultar_databricks",
+        "line": 162,
+        "signature": "consulta: str, parametros: dict"
+      },
+      {
+        "name": "limites_utc_desde_lima",
+        "line": 215,
+        "signature": "desde: date, hasta: date"
+      },
+      {
+        "name": "normalizar_placa",
+        "line": 272,
+        "signature": "valor"
+      },
+      {
+        "name": "normalizar_texto_clave",
+        "line": 289,
+        "signature": "valor"
+      },
+      {
+        "name": "normalizar_celular",
+        "line": 307,
+        "signature": "valor"
+      },
+      {
+        "name": "es_status_cancelado",
+        "line": 331,
+        "signature": "valor"
+      },
+      {
+        "name": "convertir_booleano",
+        "line": 351,
+        "signature": "valor"
+      },
+      {
+        "name": "agregar_textos_unicos",
+        "line": 376,
+        "signature": "serie: pd.Series"
+      },
+      {
+        "name": "obtener_citas",
+        "line": 397,
+        "signature": "desde: date, hasta: date"
+      },
+      {
+        "name": "consolidar_citas",
+        "line": 446,
+        "signature": "citas_raw: pd.DataFrame"
+      },
+      {
+        "name": "construir_universo_operativo_citas",
+        "line": 759,
+        "signature": "citas: pd.DataFrame"
+      },
+      {
+        "name": "obtener_cotizaciones",
+        "line": 1257,
+        "signature": "desde: date, hasta: date"
+      },
+      {
+        "name": "consolidar_cotizaciones",
+        "line": 1286,
+        "signature": "cotizaciones_raw: pd.DataFrame"
+      },
+      {
+        "name": "agregar_documentos",
+        "line": 1359,
+        "signature": "serie: pd.Series"
+      },
+      {
+        "name": "obtener_ordenes",
+        "line": 1434,
+        "signature": "desde: date, hasta: date"
+      },
+      {
+        "name": "consolidar_ordenes",
+        "line": 1472,
+        "signature": "ordenes_raw: pd.DataFrame"
+      },
+      {
+        "name": "agregar_documentos",
+        "line": 1545,
+        "signature": "serie: pd.Series"
+      },
+      {
+        "name": "construir_presencias",
+        "line": 1621,
+        "signature": "cotizaciones: pd.DataFrame, ordenes: pd.DataFrame"
+      },
+      {
+        "name": "determinar_fuente",
+        "line": 1695,
+        "signature": "fila"
+      },
+      {
+        "name": "calcular_nivel_1",
+        "line": 1737,
+        "signature": "citas: pd.DataFrame, presencias: pd.DataFrame, desde: date, hasta: date"
+      },
+      {
+        "name": "resolver_ambiguedades_terminal",
+        "line": 2044,
+        "signature": "resultado: pd.DataFrame"
+      },
+      {
+        "name": "explorar_nivel_2",
+        "line": 2343,
+        "signature": "resultado: pd.DataFrame, presencias: pd.DataFrame, dias_exploracion: int"
+      },
+      {
+        "name": "construir_resultado_efectividad",
+        "line": 2670,
+        "signature": "citas: pd.DataFrame, matches: pd.DataFrame"
+      },
+      {
+        "name": "imprimir_resultado_matching",
+        "line": 2746,
+        "signature": "resultado: pd.DataFrame"
+      },
+      {
+        "name": "auditar_nivel_1_antiguo_vs_global",
+        "line": 3008,
+        "signature": "resultado_nivel_1: pd.DataFrame, matches_globales: pd.DataFrame"
+      },
+      {
+        "name": "imprimir_detalle_revisiones_matching",
+        "line": 3222,
+        "signature": "resultado_matching: pd.DataFrame, citas: pd.DataFrame, presencias: pd.DataFrame"
+      },
+      {
+        "name": "auditar_placa_matching",
+        "line": 3397,
+        "signature": "placa: str, citas: pd.DataFrame, presencias: pd.DataFrame, matches: pd.DataFrame"
+      },
+      {
+        "name": "imprimir_exploracion_nivel_2",
+        "line": 3692,
+        "signature": "exploracion: pd.DataFrame, resultado: pd.DataFrame, dias_exploracion: int"
+      },
+      {
+        "name": "imprimir_bloque",
+        "line": 3942,
+        "signature": "titulo: str, valores: list[tuple[str, int]]"
+      },
+      {
+        "name": "imprimir_auditoria_universo",
+        "line": 3962,
+        "signature": "citas_logicas: pd.DataFrame, resumen_universo: dict, auditoria: pd.DataFrame"
+      },
+      {
+        "name": "imprimir_resultados",
+        "line": 4131,
+        "signature": "resumen_a: dict, resumen_b: dict, resumen_c: dict, presencias: pd.DataFrame, resultado: pd.DataFrame"
+      },
+      {
+        "name": "resolver_revisiones_matching_terminal",
+        "line": 4548,
+        "signature": "matches: pd.DataFrame, citas: pd.DataFrame, presencias: pd.DataFrame, usuario_decision: str='WALTHER_TERMINAL', resolver_en_terminal: bool=True"
+      },
+      {
+        "name": "aplicar_decision",
+        "line": 4604,
+        "signature": "indice_match, elegida: pd.Series, origen_decision: str"
+      },
+      {
+        "name": "auditar_unicidad_presencias",
+        "line": 5167,
+        "signature": "presencias: pd.DataFrame, matches: pd.DataFrame"
+      },
+      {
+        "name": "main",
+        "line": 5257,
+        "signature": ""
+      }
+    ],
+    "ui": [],
+    "column_contracts": [
+      {
+        "line": 1290,
+        "names": [
+          "columnas_salida"
+        ],
+        "expression": "['placa_normalizada', 'fecha_visita', 'cotizaciones', 'numeros_cotizacion', 'tiene_cotizacion']"
+      },
+      {
+        "line": 1476,
+        "names": [
+          "columnas_salida"
+        ],
+        "expression": "['placa_normalizada', 'fecha_visita', 'ordenes', 'numeros_orden', 'tiene_orden']"
+      },
+      {
+        "line": 2366,
+        "names": [
+          "columnas_salida"
+        ],
+        "expression": "['id_cita', 'appointment_number', 'placa_normalizada', 'fecha_cita', 'agente', 'es_callcenter', 'motivos', 'estado_nivel_1', 'presencia_id_candidata', 'fecha_visita_candidata', 'diferencia_dias', 'distancia_absoluta', 'fuente_candidata', 'cantidad_presencias_en_ventana', 'presencia_compartida']"
+      },
+      {
+        "line": 2684,
+        "names": [
+          "columnas_match"
+        ],
+        "expression": "['id_cita', 'presencia_id', 'fecha_visita', 'diferencia_dias', 'nivel_efectividad', 'estado_efectividad', 'fuente', 'criterio_matching', 'persona_creditada', 'requiere_revision_manual']"
+      },
+      {
+        "line": 2986,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['appointment_number', 'placa_normalizada', 'fecha_cita', 'agente', 'motivos', 'fecha_visita', 'diferencia_dias', 'nivel_efectividad', 'presencia_id']"
+      },
+      {
+        "line": 3153,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['appointment_number', 'placa_normalizada', 'fecha_cita', 'agente', 'motivos', 'fuente', 'presencia_global', 'fecha_visita_global', 'diferencia_global', 'nivel_global']"
+      },
+      {
+        "line": 3204,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['appointment_number', 'placa_normalizada', 'fecha_cita', 'agente_original', 'fecha_visita', 'presencia_id']"
+      },
+      {
+        "line": 3487,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['appointment_number', 'id_cita', 'fecha_cita', 'fecha_creacion_lima', 'agente', 'motivos']"
+      },
+      {
+        "line": 3519,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['presencia_id', 'fecha_visita', 'fuente']"
+      },
+      {
+        "line": 3669,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['appointment_number', 'agente_original', 'fecha_cita', 'presencia_id', 'fecha_visita', 'diferencia_dias', 'nivel_efectividad', 'estado_efectividad']"
+      },
+      {
+        "line": 3918,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['appointment_number', 'placa_normalizada', 'fecha_cita', 'fecha_visita_candidata', 'diferencia_dias', 'agente', 'motivos', 'presencia_id_candidata']"
+      },
+      {
+        "line": 4098,
+        "names": [
+          "columnas"
+        ],
+        "expression": "['appointment_number', 'placa', 'fecha_cita', 'agente', 'motivos', 'status', 'accion', 'criterio', 'id_cita_ganadora']"
+      }
+    ],
+    "metric_names": []
+  }
+}

@@ -1,0 +1,42 @@
+# CGO V2 implementation progress
+
+Updated: 2026-12-13 (Lima). Branch: `feature/cgo-v2`. Binding requirements: `docs/CGO_V2_MASTER_PLAN.md` D01–D78.
+
+## Current checkpoint
+
+### Codex Local verified checkpoint — 2026-12-13
+
+- M0 repository discovery completed: `CGO_V2_TECHNICAL_PLAN.md` and reproducible
+  `CGO_V2_BASELINE_INVENTORY.json` (15 V1 source files). Live contracts remain explicit gates.
+- Correct root/remote/feature branch independently verified; prior 8 tests, compileall and
+  diff check passed. Expanded baseline: `.venv\Scripts\python.exe -m pytest -q` — 38 passed,
+  PASS — Simulated. No production process or collector launched.
+- Scoped Git staging approval resolved index.lock restriction; scoped pip approval resolved
+  package access (sandbox DNS returned access denied, outside-sandbox PyPI download succeeded).
+  Installed isolated dependencies in requirements-v2.txt. Flutter CLI verified live: 3.47.0,
+  Dart 3.13.0; no longer stalled with SDK-cache permission.
+- 281 browser-profile files untracked under scoped approval; local Cookies path confirmed
+  present, tracked profile count now zero. Historical exposure remains under review; no push,
+  profile content read, profile deletion or history rewrite.
+- Motos source schema not accessible: no local checkout found, GitHub connector returned
+  404/no matches. Credentials/schema/TLS/read-only grants required before live M3 work.
+- Next: M1 authenticated API and configuration, preserving existing storage/policy foundation.
+- Earlier checkpoint below is retained as handoff history; its environment blockers are
+  superseded by the verified results above. Implementation commit recorded in Git history.
+
+- Milestone: M0 inventory; M1 isolated storage foundation started independently.
+- Completed: verified local Windows filesystem and terminal; identified project root and Git branch/remote; synchronized the attached D78 plan; inspected the Streamlit entry points, processing, matching, effectiveness, CloudTalk, database and scheduler modules; identified tracked browser profile risk. Created three isolated V2 SQLite schemas and server-side permission policy with eight passing tests.
+- In progress: exact KPI/data-contract inventory; remaining M1 authentication, API, permissions and configuration.
+- Files modified: `docs/CGO_V2_MASTER_PLAN.md`, `.gitignore`.
+- Files created: this progress file, `docs/CGO_V2_IMPLEMENTATION_REPORT.md`, `cgo_v2/__init__.py`, `cgo_v2/storage.py`, `cgo_v2/permissions.py`, `tests/test_storage.py`, `tests/test_permissions.py`. Ignored local `.venv` created.
+- Latest successful tests: `.venv\Scripts\python.exe -m unittest discover -s tests -v` — 8 passed (PASS — Simulated); `.venv\Scripts\python.exe -m compileall -q cgo_v2 tests` and `git diff --check` passed. Local access/source inspections PASS — Live.
+- Pending tests: Flutter CLI version (command stalled, cache reports 3.47.0); pytest not installed; API/integration/security/UI and legacy parity not yet tested.
+- Known errors: `git rm --cached` and `git add` both fail because Git cannot create `.git/index.lock` (permission denied), including after verbal user authorization. Pip failed resolving `pypi.org`; retries stopped. This is connectivity, not a software failure.
+- Latest validated Git commit: `fb52bba` (plan only, pre-implementation). No V2 implementation commit.
+- Uncommitted changes: plan synchronization, ignore rule, docs, V2 storage and tests. Verify with `git status --short` before resuming.
+- Blockers: sandbox grants `.git` read only despite user consent, so staging/commits cannot proceed; PyPI DNS currently unavailable. Existing tracked CloudTalk profile has 281 files; local files were neither read nor deleted. Historic commits may already contain sensitive material.
+- Next action: finish exact M0 KPI/contract inventory and M1 authentication/API after dependencies become available. After filesystem grant changes, untrack browser profile from the index without deleting local files, run validation, commit scoped work. Retry package installation only after internet restoration.
+
+## Resume procedure
+
+Read this file and the implementation report; check `git status --short --branch`, `git log -1 --oneline`, active processes and the current source files. Verify network before remote operations. Preserve all uncommitted work. Repeat only interrupted or invalidated checks. Do not run the legacy scheduler alongside V2 collectors.
