@@ -1,6 +1,6 @@
 # CGO Call Center V2 — Master Plan
 
-**Updated:** 2026-12-13 | **Status:** Business requirements approved through D81; implementation in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
+**Updated:** 2026-12-13 | **Status:** Business requirements approved through D82; implementation in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
 **Repository:** https://github.com/walther-leonardo/cgo_callcenter
 **Production:** `main` (existing Streamlit application)
 **Development branch:** `feature/cgo-v2` (created from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21`)
@@ -99,6 +99,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D79 | Explicit TiDB elevated-account exception | Supersedes D70's mandatory dedicated read-only account: owner cannot create another account and explicitly authorizes the existing root account solely to retrieve Motos appointment information. Default remains a dedicated read-only account; elevated credentials require explicit local configuration. Use only predefined parameterized SELECTs, necessary metadata inspection and consistent-read transaction control; no arbitrary SQL, source DDL/DML/migrations, user/grant changes or write probes. TLS certificate/hostname verification, bounded efficient queries/timeouts and isolated local SQLite persistence remain mandatory. Credentials stay in ignored local configuration, never Flutter/API/logs/GitHub; never load unrelated Citas Motos authentication secrets. Residual risk accepted: application-level read-only behavior does not supply database-enforced protection against source modifications. Replacing root later must require credentials/configuration only. |
 | D80 | Half-even monetary rounding | Owner resolves D44 tie rule: round commissions to two decimals using half-even; exact S/1.005 becomes S/1.00. Preserve unrounded target/achievement calculations until monetary rounding. |
 | D81 | Zero adjusted target review | When approved reductions yield a zero adjusted monthly target, achievement and commission remain pending Superadmin review; never fabricate 0% achievement or zero payout. Actual effectiveness counts remain available. |
+| D82 | Motos active appointment identity | Owner explicitly chooses each active TiDB appointments.id as a separate operational appointment, even when booking details match another ID. Exclude cancelled rows and old rescheduled rows from active counts; retain raw identities and rescheduling lineage. This adapts D15's Autos duplicate grouping for Motos only. |
 
 ### Permissions (D08, D32–D35, D50)
 
@@ -171,12 +172,12 @@ GitHub `main` inspected during conversation; exact commit and local runtime stat
 | M0 | Verify authorized local root/branch, inspect repository and source contracts, inventory legacy KPIs and tables, prepare detailed technical plan and tests | Accessible-source discovery complete; live integration validation remains gated |
 | M1 | Backend, three isolated databases, authentication, permissions, configuration and test foundation | Backend foundation implemented/tested; later business configuration and UI pending |
 | M2 | Autos operational monitoring and legacy parity | Partial: cache/API/export adapter, real supplied-export parity; complete monitoring acceptance pending |
-| M3 | Motos read-only TiDB collector and operational parity | Collector fixture-tested against inspected schema; dedicated account/live validation pending |
-| M4 | Historical effectiveness, targets and commissions | Not started |
-| M5 | Responsive Flutter UI and TV | Not started |
-| M6 | Notifications, scheduler reliability and read-only technical monitoring | Not started |
-| M7 | Integration, regression, security and performance tests; documentation | Not started |
-| M8 | Manual installation preparation and business validation; parallel operation | Not started |
+| M3 | Motos read-only TiDB collector and operational parity | Live TLS/schema/index/history reads passed under D79; D82 ID projection simulated-tested; real mapped business acceptance pending |
+| M4 | Historical effectiveness, targets and commissions | Exact target/policy/immutable ledger, matching cache, period coverage and source-to-ledger bridge tested; historical ingestion and full scorecard acceptance pending |
+| M5 | Responsive Flutter UI and TV | Core Spanish responsive views, configuration/target/reduction/commission forms, TV and browser push implemented in part; complete UI parity/device acceptance pending |
+| M6 | Notifications, scheduler reliability and read-only technical monitoring | Isolated jobs/retries/backups/retention/local reconciliation and restricted Web Push tested; remaining source jobs/live delivery pending |
+| M7 | Integration, regression, security and performance tests; documentation | Incremental regression/permission/migration/fault tests pass; full live/performance acceptance pending |
+| M8 | Manual installation preparation and business validation; parallel operation | Backend manual guide exists; independent complete installation and business validation pending |
 
 D73 authorizes autonomous technical sequencing within these milestones once launched in Work. Test and document each milestone before proceeding; preserve V1. Dependency-driven ordering may be refined without changing business scope. Mini PC deployment automation and Whaticket are future work, not M8 requirements.
 
@@ -225,9 +226,9 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 
 ## 8. Session handoff and maintenance protocol
 
-**Last confirmed decision:** D81 zero-target pending review; D80 half-even money; D79 explicit default-off TiDB elevated-account exception. Other source protections remain binding.
+**Last confirmed decision:** D82 counts each active Motos source ID separately. D81 zero-target pending review, D80 half-even money and D79 explicit default-off elevated TiDB exception remain approved.
 **Current phase:** Codex Local implementation resumed from the existing branch; backend foundation and partial Autos/Motos source work implemented. Detailed evidence and unfinished gates are in the progress/report documents.
-**Next action:** Resume from docs/CGO_V2_IMPLEMENTATION_PROGRESS.md; obtain the dedicated read-only TiDB account, complete live source/parity checks and remaining dependency-ordered milestones. No production cutover authorized.
+**Next action:** Resume the exact checkpoint and next action in docs/CGO_V2_IMPLEMENTATION_PROGRESS.md; reuse saved validated source findings, complete outstanding integrations/UI/acceptance. TiDB live reads already passed under D79. No production cutover authorized.
 
 For each future session:
 1. Read this file first; consult only relevant source files or earlier context if needed to resolve gaps. Treat it as a working record, not a substitute for current code or security checks.

@@ -7,7 +7,7 @@ import threading
 
 from .operational import AutosCache
 from .scheduling import Worker,Job,LIMA,next_due,day_slots
-from .settings import AppointmentSchedule
+from .settings import AppointmentSchedule,Retention
 from .tidb import MotosCollector,TiDBSettings,CollectorError
 
 
@@ -15,6 +15,12 @@ def source_schedule(databases,unit):
     with databases.connect("config") as connection:
         row = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name='appointment_schedule'",(unit,)).fetchone()
     return AppointmentSchedule.model_validate(json.loads(row[0])).model_dump() if row else AppointmentSchedule().model_dump()
+
+
+def operational_retention(databases,unit):
+    with databases.connect("config") as connection:
+        row = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name='retention'",(unit,)).fetchone()
+    return Retention.model_validate(json.loads(row[0]) if row else {}).operational_days
 
 
 def daily_due(now,hour=2):
@@ -55,21 +61,32 @@ def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetim
     worker.add(Job("daily_backup","autos",lambda:backup_daily(databases,clock()),daily_due(now),daily_due,retries=0))
 
     def cleanup():
-        AutosCache(databases).cleanup(clock().astimezone(LIMA).date())
+        AutosCache(databases).cleanup(clock().astimezone(LIMA).date(),operational_retention(databases,"autos"))
+        motos_days = operational_retention(databases,"motos")
         with databases.connect("motos") as connection:
             connection.execute("BEGIN IMMEDIATE")
             dates = [r[0] for r in connection.execute("SELECT DISTINCT business_date FROM operational_snapshots WHERE source='tidb' ORDER BY business_date DESC LIMIT 2")]
             if dates:
-                cutoff = (clock().astimezone(LIMA).date()-timedelta(days=6)).isoformat()
+                cutoff = (clock().astimezone(LIMA).date()-timedelta(days=motos_days-1)).isoformat()
                 placeholders = ",".join("?" for _ in dates)
                 connection.execute(f"DELETE FROM operational_snapshots WHERE source='tidb' AND business_date<? AND business_date NOT IN ({placeholders})",(cutoff,*dates))
                 connection.execute("DELETE FROM appointment_events WHERE source='tidb' AND observed_at NOT IN (SELECT observed_at FROM operational_snapshots WHERE source='tidb')")
             connection.commit()
     worker.add(Job("operational_retention","autos",cleanup,now,lambda current:current+timedelta(hours=1),retries=0))
+    for unit in ("autos","motos"):
+        def reconcile(unit=unit):
+            from .commission_reconciliation import reconcile_month
+            with databases.connect("config") as config:
+                periods = config.execute("SELECT DISTINCT agent_id,month FROM monthly_targets WHERE unit=? AND month>='2026-11' ORDER BY month,agent_id",(unit,)).fetchall()
+            for agent,month in periods:
+                reconcile_month(databases,unit,agent,month,clock=lambda:clock().timestamp())
+        worker.add(Job("commission_reconciliation_"+unit,unit,reconcile,now,lambda current:current+timedelta(minutes=1),retries=0))
     from .notifications import NotificationService
     notifications = NotificationService(databases,clock=clock)
     def summary_queue():
         notifications.queue_summary("autos",AutosCache(databases).latest()["summary"])
+        from .motos_operational import MotosCache
+        notifications.queue_summary("motos",MotosCache(databases).latest()["summary"])
         for unit in ("autos","motos"):
             with databases.connect(unit) as connection:
                 alerts = connection.execute("SELECT source,occurred_at FROM integration_alerts WHERE resolved_at IS NULL").fetchall()
@@ -94,12 +111,12 @@ def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetim
             schedule = source_schedule(databases,"motos")
             slots = day_slots(current.date(),schedule)
             if not slots or current<slots[0] or current>=datetime.combine(current.date(),day_time.fromisoformat(schedule["saturday" if current.weekday()==5 else "weekdays"]["end"]),LIMA):
-                return
+                return False
             with databases.connect("config") as connection:
                 identifiers = [r[0] for r in connection.execute("SELECT m.external_id FROM source_mappings m JOIN workshops w ON w.id=m.workshop_id WHERE m.source='tidb' AND w.unit='motos' AND w.active=1 AND m.effective_from<=? AND (m.effective_to IS NULL OR m.effective_to>?)",(current.date().isoformat(),current.date().isoformat()))]
             if not identifiers or any(not value.isdigit() for value in identifiers):
                 raise CollectorError("workshop_mapping_required")
-            MotosCollector(databases,settings).collect(sorted({int(v) for v in identifiers}),current.date()-timedelta(days=1),current.date()+timedelta(days=3),current)
+            MotosCollector(databases,settings).collect_operational(sorted({int(v) for v in identifiers}),current)
         schedule = source_schedule(databases,"motos")
         worker.add(Job("motos_appointments","motos",collect,next_due(now,schedule),lambda current:next_due(current,source_schedule(databases,"motos"),inclusive=False)))
     return worker

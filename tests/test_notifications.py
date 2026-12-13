@@ -82,3 +82,15 @@ def test_vapid_public_key_is_not_private_key_and_generation_never_overwrites(tmp
     assert len(base64.urlsafe_b64decode(public+"="*((-len(public))%4)))==65
     assert "PRIVATE" not in public
     with pytest.raises(FileExistsError): generate_key(path)
+
+def test_browser_account_switch_detaches_old_owner_and_audits_schedule_change(environment):
+    db,service,admin,viewer = fixture(environment)
+    service.configure(admin,"autos",viewer.user_id,"operational_summary",True)
+    service.queue_summary("autos",{"agenda_actual":0,"agenda_buckets":{"HOY":0,"MANANA":0,"PASADO_MANANA_O_MAS":0}})
+    service.subscribe(admin,"autos","https://fcm.googleapis.com/wp/synthetic",key(b"\x04"+b"z"*64),key(b"b"*16))
+    result = service.deliver("autos",lambda *_:pytest.fail("Old account received notification on shared browser"))
+    assert result["skipped"]==1
+    service.configure(admin,"autos",viewer.user_id,"operational_summary",False,["11:00"],["12:00"])
+    with db.connect("config") as c:
+        before,after = c.execute("SELECT before_json,after_json FROM audit_events WHERE action='notification_rule' ORDER BY id DESC LIMIT 1").fetchone()
+    assert json.loads(before)["enabled"] is True and json.loads(after)["weekday_times"]==["11:00"]

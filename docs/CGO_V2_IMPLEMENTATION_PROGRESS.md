@@ -1,7 +1,51 @@
 # CGO V2 implementation progress
 
 Updated: 2026-12-13 (America/Lima). Branch: feature/cgo-v2.
-Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D81 (D80/D81 explicitly approved in chat). No main merge, push or deployment.
+Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D82 (D80–D82 explicitly approved in chat). No main merge, push or deployment.
+
+## Subsequent implementation checkpoint — supersedes earlier status below
+
+Latest integrated validation: **165 backend tests passed in 44.39s**, one upstream warning;
+**6 Flutter widget tests passed**, including no activation/closing from policy reads/simulation;
+Flutter analyze clean; release web build **PASS (36.6s)**. Node push-worker tests **3 passed**.
+Compilation and dependency/diff checks pass. All test data is synthetic/temporary. No additional
+live integration calls in this batch. Next after commit: complete CloudTalk adapter/attribution,
+historical appointment normalization/context, remaining management/monitoring UI and M7/M8 gates.
+
+- Recovery committed **5640afd** on feature/cgo-v2. No push/main merge/deployment.
+- Owner approved **D82**: active Motos IDs count separately; no Autos booking-detail duplicate
+  merging. Cancelled and old rescheduled rows excluded, raw lineage preserved. Master plan updated.
+- M3 mapped local aggregate/version/ETag/TV projection implemented. Coverage range explicit,
+  missing mapping unavailable, verified empty zero, failed source retains valid counts, changed
+  window suppresses invalid deltas. Operational collection now uses V1's today through one
+  calendar month inclusive, <=31-day chunks in one source transaction. Collector/projection:
+  **40 passed**, PASS — Simulated. No additional live TiDB reads were needed.
+- M4 fixed unscanned-history-as-zero and stale financial closing risks. Schema **9** tracks
+  verified reconciliation intervals and calculation state/input guard; schema-8 migration backs
+  up all three files and preserves coverage/amounts. Old calculations require fresh evidence to
+  close. Zero-target pending-review status survives storage/API reads. Reduction/source/manual
+  attribution changes block stale closing/adjustment approvals. Primary-only, eligible-service
+  source-to-ledger bridge is idempotent and worker/host-only; missing coverage/assignment/config
+  remains pending. Focused bridge tests **4 passed**; schema migration tests **3 passed**.
+- Databricks attendance adapter uses category 358/359 and sector 13/14 separately, fixed bounded
+  parameterized reads, schema/date/unit/row checks and unchanged pure legacy presence consolidation.
+  **8 passed**, PASS — Simulated; full historical ingestion/live matching remains pending.
+- Browser push opt-in/disable, fixed-payload worker and logout cleanup implemented. Shared browser
+  subscriptions detach previous owner; queue delivery rechecks permission/opt-in. Backend push
+  **11 passed**; Node service-worker payload/privacy tests **3 passed**. Prior changed-frontend
+  release build passed **28.4s**. No live push/key/subscription created; target-browser testing pending.
+- New role-scoped policy/version/service catalog and reduction-history reads; Viewer peer absence
+  reasons denied. Flutter reduction and Superadmin policy/simulation/closing/adjustment forms now
+  implemented; analyze and six widget tests passed, including explicit policy activation safety.
+- Full backend regression before Motos/forms additions: **162 passed in 34.35s**, one upstream
+  Starlette/httpx warning. Later focused API/scheduler **5 passed**. Do not sum overlapping runs.
+- Remaining: CloudTalk/noninterfering browser collection; complete historical source normalization,
+  graph-complete matching context and reconciliation jobs; complete scorecard/report parity;
+  remaining user/master/capacity/notification/technical UI, configurable backup/recovery settings;
+  real mappings and historical business inputs; M7 measured/full live/device acceptance and M8
+  independent complete manual installation. Production remains unaffected.
+- Exact next action: validate new forms, run required integrated regression, update traceability,
+  commit this validated batch, then continue remaining independent source/UI work.
 
 ## Current verified checkpoint
 

@@ -6,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'settings_page.dart';
 import 'targets_page.dart';
+import 'notifications_page.dart';
+import 'commission_admin_page.dart';
+import 'push_browser.dart';
 
 void main() => runApp(const CgoApp());
 DateTime limaNow() => DateTime.now().toUtc().subtract(const Duration(hours: 5));
@@ -50,6 +53,23 @@ class _CgoAppState extends State<CgoApp> {
 
   Future<void> signOut() async {
     if (api.token != null) {
+      try {
+        final endpoint = await currentPushEndpoint();
+        if (endpoint.isNotEmpty) {
+          await api.call(
+            'DELETE',
+            'push-subscriptions',
+            data: {'endpoint': endpoint},
+          );
+        }
+        await disablePush();
+      } catch (_) {
+        /* Logout still revokes the human session if the host is offline. */
+      } finally {
+        try {
+          await disablePush();
+        } catch (_) {}
+      }
       try {
         await api.call('POST', 'auth/logout');
       } catch (_) {}
@@ -553,6 +573,8 @@ class _DashboardState extends State<Dashboard> {
       if (!tv && ['superadmin', 'admin'].contains(widget.profile['role']))
         'Configuración',
       if (!tv && widget.profile['agent_id'] != null) 'Mis resultados',
+      if (!tv) 'Notificaciones',
+      if (!tv && widget.profile['role'] == 'superadmin') 'Comisiones',
     ];
     return Scaffold(
       appBar: AppBar(
@@ -653,7 +675,15 @@ class _DashboardState extends State<Dashboard> {
                     ),
                   ),
                 Expanded(
-                  child: page == 'Mis resultados'
+                  child: page == 'Comisiones'
+                      ? CommissionAdminPage(
+                          key: ValueKey(unit),
+                          api: widget.api,
+                          unit: unit,
+                        )
+                      : page == 'Notificaciones'
+                      ? NotificationsPage(api: widget.api, unit: unit)
+                      : page == 'Mis resultados'
                       ? IndividualPage(
                           api: widget.api,
                           unit: unit,
@@ -700,6 +730,10 @@ class _DashboardState extends State<Dashboard> {
               fontWeight: FontWeight.w600,
             ),
           ),
+          if (operational?['coverage'] is Map)
+            Text(
+              'Cobertura: ${operational!['coverage']['from']} al ${operational!['coverage']['to_exclusive']} (fin exclusivo)',
+            ),
           const SizedBox(height: 8),
           Text(
             'Última actualización válida: ${operational?['observed_at'] ?? 'Sin datos'}',

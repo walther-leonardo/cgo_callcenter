@@ -1,9 +1,39 @@
 # CGO V2 implementation report
 
 Updated: 2026-12-13 (Lima). Status: M0 discovery complete; M1 foundation implemented;
-M2 partial and M3 collector fixture-validated; M4–M8 not started. No production cutover.
+M2–M6 partial with incremental validation; full M7/M8 acceptance pending. No production cutover.
 
 ## Current resumed implementation (supersedes historical status below)
+
+Latest batch integrated verification: `.venv\Scripts\python.exe -m pytest -q` **165 passed in
+44.39s**, one upstream TestClient warning, PASS — Simulated. `flutter analyze` clean;
+`flutter test` **6 passed**, including explicit policy/simulation activation safety;
+`flutter build web --release --no-web-resources-cdn` **PASS, 36.6s**. Node fixed push renderer
+**3 passed**. compileall, dependency consistency and diff checks passed. Real source reads were
+not repeated; no actual business configuration, closing, push subscription or deployment created.
+
+Recovery checkpoint committed **5640afd**. Owner then approved D82: each active TiDB appointment
+ID is separate even with identical booking details; cancelled/rescheduled history excluded from
+active metrics and retained raw. Motos local aggregate/version/TV projection and month-horizon
+collector passed **40 collector/projection tests, PASS — Simulated**; no repeated live reads.
+Explicit snapshot coverage and manual workshop mappings prevent hidden partial/global counts.
+
+Schema 9 fixes missing-period availability and stale closing risks. Verified coverage is tracked
+per period, zero-target review state is retained, source/reduction/override input signatures
+are rechecked on closing/adjustment approval. Worker-only bridge applies legacy eligible-service
+filter, scheduled-date attribution and dated primary-unit restriction; incomplete source history,
+missing assignments/targets/policies remain pending. Four bridge and three migration tests passed;
+one initial bridge fixture run exposed a missing MasterService clock argument, fixed and retested.
+Full regression before latest Motos/forms changes: **162 passed in 34.35s**; later focused
+collector/projection 40 and API/scheduler 5 passed. Exact latest integrated results follow below.
+
+Browser push uses a separate service-worker scope, explicit opt-in/disable, fixed aggregate-only
+rendering, same-origin clicks, rotated-key handling and logout cleanup. Shared-browser owner
+switching detaches prior subscriptions; schedule changes audit previous/new values. Backend
+push 11 tests and Node worker 3 tests passed; changed frontend build passed in 28.4s. Real HTTPS
+device delivery remains NOT TESTED. No actual VAPID key, endpoint subscription or push was created.
+New Flutter reduction and Superadmin commission forms and role-scoped version/history reads
+remain subject to final widget/regression checks; no real policy/closing was activated.
 
 Recovered interruption checkpoint: preserved existing edits at HEAD 56cdb49. Full schema-8
 backend regression **147 passed in 26.64s, PASS — Simulated**, one upstream TestClient warning.

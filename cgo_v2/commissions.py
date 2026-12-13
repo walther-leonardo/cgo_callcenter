@@ -2,6 +2,7 @@
 from datetime import date, datetime
 from fractions import Fraction
 import json
+import hashlib
 import time
 from zoneinfo import ZoneInfo
 
@@ -19,12 +20,33 @@ class CommissionService:
         if not allowed(actor,action,unit,subject_agent_id=agent_id):
             raise AccessError(403,"Acceso denegado")
 
+    def _input_guard(self,unit,agent_id,month):
+        """Bind a calculation to current source results and local configuration.
+
+        Changing approved reductions or attribution after reconciliation must block a
+        stale closing, even when monthly target/policy IDs themselves did not change.
+        """
+        first = month_start(month)
+        end = date(first.year+int(first.month==12),first.month%12+1,1).isoformat()
+        with self.databases.connect("config") as config:
+            inputs = [config.execute("SELECT id,amount FROM monthly_targets WHERE unit=? AND agent_id=? AND month=? ORDER BY id",(unit,agent_id,month)).fetchall(),
+                config.execute("SELECT id,expression,base_incentive,money_rounding,eligible_services_json FROM commission_policies WHERE unit=? AND month=? ORDER BY id",(unit,month)).fetchall(),
+                config.execute("SELECT id,from_date,to_date,fraction,supersedes_id FROM target_reductions WHERE unit=? AND (agent_id=? OR agent_id IS NULL) AND from_date<? AND to_date>=? ORDER BY id",(unit,agent_id,end,first.isoformat())).fetchall(),
+                config.execute("SELECT effective_from,unit FROM agent_assignments WHERE agent_id=? ORDER BY effective_from",(agent_id,)).fetchall()]
+        with self.databases.connect(unit) as connection:
+            inputs.append(connection.execute("SELECT appointment_id,row_hash FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<? ORDER BY appointment_id",(first.isoformat(),end)).fetchall())
+            inputs.append(connection.execute("SELECT presence_id,appointment_id,updated_at FROM matching_overrides ORDER BY presence_id").fetchall())
+        return hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()
+
     def policy(self,actor,unit,month,expression,base_incentive,rounding,eligible_services,reason):
         self.require(actor,"commission_policy",unit)
         if month_start(month)<date(2026,11,1) or exact(base_incentive)<0 or rounding != "half_even" or not reason.strip():
             raise AccessError(422,"Política incompleta o período inválido")
         if not isinstance(eligible_services,list) or not eligible_services or any(not isinstance(s,str) or not s.strip() for s in eligible_services):
             raise AccessError(422,"Servicios elegibles requeridos")
+        from efectividad_reportes import TODOS_TIPOS_SERVICIO
+        if len(eligible_services)>20 or not set(eligible_services)<=set(TODOS_TIPOS_SERVICIO):
+            raise AccessError(422,"Tipo de servicio no reconocido por las reglas vigentes")
         parse(expression)
         # Required syntax/simulation/boundary checks before any policy becomes active.
         for achievement in ("0","0.49","0.5","0.6","0.7","0.8","0.9","0.95","1","1.01","1.5","2"):
@@ -75,10 +97,14 @@ class CommissionService:
         amount = calculation.get("amount_cents")
         if amount is not None and (type(amount) is not int or amount<0):
             raise AccessError(422,"Importe inválido")
+        state = calculation.get("state","provisional" if amount is not None else "pending_configuration")
+        if state not in {"provisional","pending_configuration","pending_superadmin_review","pending_reconciliation","outside_primary_unit","pending_assignment"}:
+            raise AccessError(422,"Estado de cálculo inválido")
+        guard = self._input_guard(unit,agent_id,month)
         with self.databases.connect(unit) as connection:
             connection.execute("BEGIN IMMEDIATE")
-            cursor = connection.execute("INSERT INTO commission_calculations(agent_id,month,amount_cents,policy_version,target_version,reconciled_at,unresolved_conflicts,coverage_verified,input_version,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (agent_id,month,amount,calculation.get("policy_version"),target_version,reconciled_at,unresolved_conflicts,int(coverage_verified),input_version,int(self.clock())))
+            cursor = connection.execute("INSERT INTO commission_calculations(agent_id,month,amount_cents,policy_version,target_version,reconciled_at,unresolved_conflicts,coverage_verified,input_version,created_at,calculation_state,input_guard) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (agent_id,month,amount,calculation.get("policy_version"),target_version,reconciled_at,unresolved_conflicts,int(coverage_verified),input_version,int(self.clock()),state,guard))
             calculation_id = cursor.lastrowid
             closing = connection.execute("SELECT id,approved_cents FROM commission_closings WHERE agent_id=? AND month=?",(agent_id,month)).fetchone()
             if closing and amount is not None:
@@ -90,13 +116,13 @@ class CommissionService:
         self.require(actor,"individual",unit,agent_id)
         month_start(month)
         with self.databases.connect(unit) as connection:
-            calculation = connection.execute("SELECT amount_cents FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
+            calculation = connection.execute("SELECT amount_cents,calculation_state FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
             closing = connection.execute("SELECT id,approved_cents FROM commission_closings WHERE agent_id=? AND month=?",(agent_id,month)).fetchone()
             approved,pending = 0,False
             if closing:
                 approved = connection.execute("SELECT COALESCE(SUM(difference_cents),0) FROM commission_adjustments WHERE closing_id=? AND status='approved'",(closing[0],)).fetchone()[0]
                 pending = connection.execute("SELECT 1 FROM commission_adjustments WHERE closing_id=? AND status='pending'",(closing[0],)).fetchone() is not None
-        return {"state":"pending_adjustment" if pending else "closed" if closing else "provisional" if calculation and calculation[0] is not None else "pending_configuration",
+        return {"state":"pending_adjustment" if pending else "closed" if closing else calculation[1] if calculation else "pending_configuration",
             "provisional_cents":calculation[0] if calculation else None,
             "original_approved_cents":closing[1] if closing else None,
             "approved_total_cents":closing[1]+approved if closing else None}
@@ -131,9 +157,11 @@ class CommissionService:
             raise AccessError(409,"Cierre permitido desde el día 8 del mes siguiente")
         with self.databases.connect(unit) as connection:
             connection.execute("BEGIN IMMEDIATE")
-            row = connection.execute("SELECT id,amount_cents,policy_version,target_version,reconciled_at,unresolved_conflicts,coverage_verified FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
+            row = connection.execute("SELECT id,amount_cents,policy_version,target_version,reconciled_at,unresolved_conflicts,coverage_verified,input_guard FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
             if not row or row[1] is None or row[2] is None or row[3] is None or not row[4] or row[5] or not row[6]:
                 raise AccessError(409,"Falta conciliación, cobertura, resolución o configuración válida")
+            if row[7]!=self._input_guard(unit,agent_id,month):
+                raise AccessError(409,"Las fuentes o reducciones cambiaron; conciliar antes del cierre")
             with self.databases.connect("config") as config:
                 policy = config.execute("SELECT id FROM commission_policies WHERE unit=? AND month=? ORDER BY id DESC LIMIT 1",(unit,month)).fetchone()
                 target = config.execute("SELECT id FROM monthly_targets WHERE unit=? AND agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(unit,agent_id,month)).fetchone()
@@ -158,10 +186,12 @@ class CommissionService:
             if not row or row[1]!="pending":
                 raise AccessError(409,"Ajuste no vigente")
             closing = connection.execute("SELECT agent_id,month,approved_cents FROM commission_closings WHERE id=?",(row[0],)).fetchone()
-            latest = connection.execute("SELECT amount_cents FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",closing[:2]).fetchone()
+            latest = connection.execute("SELECT amount_cents,input_guard,coverage_verified,unresolved_conflicts FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",closing[:2]).fetchone()
             approved = connection.execute("SELECT COALESCE(SUM(difference_cents),0) FROM commission_adjustments WHERE closing_id=? AND status='approved'",(row[0],)).fetchone()[0]
             if not latest or latest[0]!=row[2] or closing[2]+approved!=row[3]:
                 raise AccessError(409,"Cálculo del ajuste desactualizado")
+            if approve and (not latest[2] or latest[3] or latest[1]!=self._input_guard(unit,*closing[:2])):
+                raise AccessError(409,"Conciliar fuentes y resolver conflictos antes de aprobar")
             connection.execute("UPDATE commission_adjustments SET status=?,reason=?,decision_user_id=?,decided_at=? WHERE id=?",
                 ("approved" if approve else "rejected",reason.strip(),actor.user_id,int(self.clock()),adjustment_id))
             connection.execute("INSERT INTO business_events(actor_user_id,action,subject,detail_json,occurred_at) VALUES (?,?,?,?,?)",

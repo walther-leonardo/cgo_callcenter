@@ -157,3 +157,29 @@ and recipient Superadmin. Default rules absent/disabled. No custom rule/payload/
 Predefined aggregate payloads ignore all financial/individual fields; confidential technical
 push uses fixed brief text directing the Superadmin to authenticated diagnostics. Outbox is
 deduplicated, delivery rechecks account/unit/role/opt-in, and restore revokes subscriptions.
+
+## M3 Motos operational projection (D82)
+
+Existing Motos operational/version/TV routes now project only the last complete local TiDB
+snapshot with explicitly configured source-to-Motos workshop mappings. Count each scheduled
+appointment ID once; exclude cancelled/rescheduled source rows, preserve raw lineage. No Autos
+duplicate merging. Return the same aggregate count/bucket structure plus explicit date coverage;
+partial host-import windows are labelled with their range, never represented as all-source history.
+The scheduled operational collector uses the V1 downloader horizon (today through one calendar
+month later, inclusive), read in <=31-day indexed chunks within one consistent source transaction.
+No API source queries, individual data or credentials. Missing mapping/verified snapshot remains
+unavailable; valid empty snapshot is zero. Failure retains the last successful projection.
+Delta metrics require identical source branch/date coverage; otherwise return null for comparison.
+
+## M4 management reads and local calculation safeguards
+
+GET `/units/{unit}/commission-policies?month=YYYY-MM`: Superadmin only; version history for the
+selected month, known legacy service catalog and legacy expression for explicit simulation/editing.
+No policy is activated by reading or simulating. GET `/units/{unit}/reductions?agent_id=optional`:
+management sees unit reductions/history; Viewer must be bound to own agent and receives only own
+and unit-wide reductions. No peer absence/reason leakage. Existing POST contracts write versions.
+Commission calculation state persists zero-target review. Closing/adjustment approval rechecks
+source-result/manual-override/configuration signatures; stale reductions or source changes block
+approval until host reconciliation. Cached reconciliation coverage is tracked by actual period;
+unscanned months remain unavailable. Worker reconciles locally configured months without source
+queries; host `reconcile-commissions` supports the same operation without closing/policy activation.

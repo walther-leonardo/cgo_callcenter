@@ -4,7 +4,7 @@ No dashboard queries, source writes, arbitrary SQL or authentication-profile reu
 """
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timezone, timedelta
 import hashlib
 import json
 from pathlib import Path
@@ -176,7 +176,18 @@ class MotosCollector:
 
     def collect(self, branch_ids: list[int], start: date, end: date, observed_at: datetime,
                 page_size: int = 500, max_rows: int = 100000) -> dict:
+        return self._run(branch_ids,start,end,observed_at,page_size,max_rows,max_days=31)
+
+    def collect_operational(self,branch_ids,observed_at,page_size=500,max_rows=100000):
+        from dateutil.relativedelta import relativedelta
+        start = observed_at.astimezone(ZoneInfo("America/Lima")).date()
+        end = start+relativedelta(months=1)+timedelta(days=1)
+        return self._run(branch_ids,start,end,observed_at,page_size,max_rows,max_days=32)
+
+    def _run(self,branch_ids,start,end,observed_at,page_size,max_rows,max_days):
         try:
+            if not 0<(end-start).days<=max_days:
+                raise CollectorError("invalid_query_bounds")
             return self._collect(branch_ids,start,end,observed_at,page_size,max_rows)
         except CollectorError as error:
             if observed_at.tzinfo is not None:
@@ -192,12 +203,12 @@ class MotosCollector:
 
     def _collect(self, branch_ids, start, end, observed_at, page_size, max_rows):
         self.settings.validate()
-        bounded_query(branch_ids,start,end,0,page_size)
-        if observed_at.tzinfo is None or type(max_rows) is not int or max_rows < 1:
+        first_end = min(end,start+timedelta(days=31))
+        bounded_query(branch_ids,start,first_end,0,page_size)
+        if observed_at.tzinfo is None or type(max_rows) is not int or not 1<=max_rows<=100000:
             raise CollectorError("invalid_collection_bounds")
         records = []
-        cursor_id = 0
-        permitted_query,_ = bounded_query(branch_ids,start,end,0,page_size)
+        permitted_query,_ = bounded_query(branch_ids,start,first_end,0,page_size)
         permitted = {TLS_QUERY,GRANTS_QUERY,COLUMNS_QUERY,"EXPLAIN " + permitted_query,"START TRANSACTION",permitted_query}
         with self.connection_factory(self.settings) as connection:
             with connection.cursor() as raw_cursor:
@@ -215,7 +226,7 @@ class MotosCollector:
                 required = {("appointments",name) for name in SOURCE_FIELDS} | {("branches",name) for name in ("id","code","timezone_name")}
                 if not required <= actual:
                     raise CollectorError("schema")
-                query,parameters = bounded_query(branch_ids,start,end,0,page_size)
+                query,parameters = bounded_query(branch_ids,start,first_end,0,page_size)
                 cursor.execute("EXPLAIN " + query,parameters)
                 plan = cursor.fetchall()
                 # Require a plan for host review; do not invent source indexes or latency gates.
@@ -223,25 +234,32 @@ class MotosCollector:
                     raise CollectorError("query_plan_unavailable")
                 cursor.execute("START TRANSACTION")
                 try:
-                    while True:
-                        query,parameters = bounded_query(branch_ids,start,end,cursor_id,page_size)
-                        cursor.execute(query,parameters)
-                        page = cursor.fetchall()
-                        if not page:
-                            break
-                        if len(page) > page_size:
-                            raise CollectorError("pagination_contract")
-                        for row in page:
-                            if (not set(SOURCE_FIELDS) <= row.keys() or type(row["id"]) is not int or row["id"] <= cursor_id
-                                or row["branch_id"] not in branch_ids or row["status"] not in {"scheduled","cancelled","rescheduled"}
-                                or row.get("branch_timezone") != "America/Lima" or not start <= row["scheduled_date"] < end):
-                                raise CollectorError("source_contract")
-                            cursor_id = row["id"]
-                            records.append(row)
-                            if len(records) > max_rows:
-                                raise CollectorError("row_bound_exceeded")
-                        if len(page) < page_size:
-                            break
+                    window_start = start
+                    identifiers = set()
+                    while window_start<end:
+                        window_end = min(end,window_start+timedelta(days=31))
+                        cursor_id = 0
+                        while True:
+                            query,parameters = bounded_query(branch_ids,window_start,window_end,cursor_id,page_size)
+                            cursor.execute(query,parameters)
+                            page = cursor.fetchall()
+                            if not page:
+                                break
+                            if len(page) > page_size:
+                                raise CollectorError("pagination_contract")
+                            for row in page:
+                                if (not set(SOURCE_FIELDS) <= row.keys() or type(row["id"]) is not int or row["id"] <= cursor_id
+                                    or row["id"] in identifiers or row["branch_id"] not in branch_ids or row["status"] not in {"scheduled","cancelled","rescheduled"}
+                                    or row.get("branch_timezone") != "America/Lima" or not window_start <= row["scheduled_date"] < window_end):
+                                    raise CollectorError("source_contract")
+                                cursor_id = row["id"]
+                                identifiers.add(cursor_id)
+                                records.append(row)
+                                if len(records) > max_rows:
+                                    raise CollectorError("row_bound_exceeded")
+                            if len(page) < page_size:
+                                break
+                        window_start = window_end
                 finally:
                     # TiDB START TRANSACTION gives a stable snapshot. READ ONLY syntax alone
                     # does not enforce privileges; verified dedicated SELECT grants do.
@@ -265,7 +283,7 @@ class MotosCollector:
                 raise CollectorError("out_of_order_observation")
             cursor = connection.execute(
                 "INSERT INTO operational_snapshots(source,observed_at,business_date,checksum,raw_json,summary_json) VALUES ('tidb',?,?,?,?,?)",
-                (timestamp,observed_at.astimezone(ZoneInfo('America/Lima')).date().isoformat(),checksum,payload,"null"),
+                (timestamp,observed_at.astimezone(ZoneInfo('America/Lima')).date().isoformat(),checksum,payload,json.dumps({"coverage":json.loads(checkpoint)})),
             )
             connection.executemany("INSERT INTO appointment_events(source,external_id,observed_at,payload_json) VALUES ('tidb',?,?,?)",
                 [(str(row["id"]),timestamp,json.dumps(row,default=json_value,ensure_ascii=False,sort_keys=True)) for row in records])

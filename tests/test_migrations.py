@@ -35,3 +35,22 @@ def test_incomplete_set_refused_before_mutating_existing(tmp_path):
     with pytest.raises(RuntimeError,match="Incomplete"):
         db.initialize()
     assert not db.path("autos").exists()
+
+def test_schema8_migration_retains_period_coverage_and_requires_fresh_closing_evidence(tmp_path):
+    from cgo_v2.storage import _AUTH_SCHEMA,_MASTER_SCHEMA,_OPERATIONAL_SCHEMA,_EFFECTIVENESS_SCHEMA
+    from cgo_v2 import business_schema,worker_schema,notification_schema
+    db = DatabaseSet(tmp_path / "instance"); db.root.mkdir()
+    for name in ("config","autos","motos"):
+        schema = (_CONFIG_SCHEMA+_AUTH_SCHEMA+_MASTER_SCHEMA+business_schema.CONFIG+notification_schema.CONFIG if name=="config"
+            else _UNIT_SCHEMA+_OPERATIONAL_SCHEMA+business_schema.UNIT+worker_schema.UNIT+_EFFECTIVENESS_SCHEMA+notification_schema.UNIT)
+        with closing(sqlite3.connect(db.path(name))) as c:
+            c.executescript(schema+"PRAGMA user_version=8;")
+            if name!="config":
+                c.execute("INSERT INTO effectiveness_state VALUES (1,'2026-11-01','2026-12-01','2026-12-08T12:00:00Z','fixture','[]','[]')")
+                c.execute("INSERT INTO commission_calculations(agent_id,month,amount_cents,reconciled_at,unresolved_conflicts,coverage_verified,input_version,created_at) VALUES (1,'2026-11',100,'fixture',0,1,'fixture',0)")
+                c.commit()
+    db.initialize()
+    with db.connect("autos") as c:
+        assert c.execute("SELECT report_start,report_end FROM effectiveness_reconciliations").fetchone()==("2026-11-01","2026-12-01")
+        assert c.execute("SELECT amount_cents,calculation_state,input_guard FROM commission_calculations").fetchone()==(100,"provisional",None)
+    assert len(list((tmp_path / "backups").glob("pre-migration-*")))==1

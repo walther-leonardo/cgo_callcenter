@@ -21,6 +21,7 @@ from .settings import CATALOG, StrictModel, validate_setting
 from .storage import DatabaseSet, SCHEMA_VERSION
 from .masters import MasterService, iso_date
 from .operational import AutosCache
+from .motos_operational import MotosCache
 from .targets import TargetService
 from .commissions import CommissionService
 from .formulas import evaluate, money_cents
@@ -443,8 +444,8 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             rows = connection.execute("SELECT source,last_success_at,state FROM source_status ORDER BY source").fetchall()
         return {"unit":unit,"sources":[dict(zip(("source","last_success_at","state"),row)) for row in rows]}
 
-    def operational_response(request: Request):
-        payload = autos.latest()
+    def operational_response(request: Request,unit="autos"):
+        payload = autos.latest() if unit=="autos" else MotosCache(databases).latest()
         tag = '"' + digest(json.dumps(payload,sort_keys=True)) + '"'
         if request.headers.get("if-none-match") == tag:
             return Response(status_code=304,headers={"ETag":tag})
@@ -488,9 +489,41 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     def reduction_write(unit: UnitName,data: Reduction,current: Session=Depends(ready)):
         return {"version":targets.reduce(current.principal,unit,**data.model_dump())}
 
+    @app.get(prefix + "/units/{unit}/reductions")
+    def reductions_read(unit: UnitName,agent_id: int | None=None,current: Session=Depends(ready)):
+        if current.principal.role=="viewer":
+            if agent_id is not None and agent_id!=current.principal.agent_id:
+                raise AccessError(403,"Acceso denegado")
+            agent_id = current.principal.agent_id
+        if not allowed(current.principal,"individual" if agent_id is not None else "export",unit,subject_agent_id=agent_id):
+            raise AccessError(403,"Acceso denegado")
+        with databases.connect("config") as connection:
+            query = "SELECT id,agent_id,from_date,to_date,fraction,kind,reason,actor_user_id,created_at,supersedes_id FROM target_reductions WHERE unit=?"
+            parameters = [unit]
+            if agent_id is not None:
+                query += " AND (agent_id=? OR agent_id IS NULL)";parameters.append(agent_id)
+            cursor = connection.execute(query+" ORDER BY id DESC LIMIT 1000",parameters)
+            names = [d[0] for d in cursor.description]
+            return {"reductions":[dict(zip(names,row)) for row in cursor.fetchall()]}
+
     @app.post(prefix + "/units/{unit}/commission-policies",status_code=201)
     def policy_write(unit: UnitName,data: Policy,current: Session=Depends(ready)):
         return {"version":commissions.policy(current.principal,unit,**data.model_dump())}
+
+    @app.get(prefix + "/units/{unit}/commission-policies")
+    def policy_read(unit: UnitName,month: str,current: Session=Depends(ready)):
+        from .targets import month_start
+        from .formulas import LEGACY_EXPRESSION
+        from efectividad_reportes import TODOS_TIPOS_SERVICIO
+        require(current,"commission_policy",unit)
+        month_start(month)
+        with databases.connect("config") as connection:
+            cursor = connection.execute("SELECT id,month,expression,base_incentive,money_rounding,eligible_services_json,reason,created_at FROM commission_policies WHERE unit=? AND month=? ORDER BY id DESC",(unit,month))
+            names = [d[0] for d in cursor.description]
+            versions = [dict(zip(names,row)) for row in cursor.fetchall()]
+        for version in versions:
+            version["eligible_services"] = json.loads(version.pop("eligible_services_json"))
+        return {"versions":versions,"service_catalog":list(TODOS_TIPOS_SERVICIO),"legacy_expression":LEGACY_EXPRESSION}
 
     @app.post(prefix + "/units/{unit}/commission-simulation")
     def simulate(unit: UnitName,data: Simulation,current: Session=Depends(ready)):
@@ -559,17 +592,18 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     @app.get(prefix + "/units/motos/operational/version")
     def motos_version(current: Session=Depends(ready)):
         require(current,"aggregate","motos")
-        return {"version":None,"state":"sin_datos","last_success_at":None}
+        payload = MotosCache(databases).latest()
+        return {key:payload[key] for key in ("version","state","last_success_at")}
 
     @app.get(prefix + "/units/motos/operational")
-    def motos_operational(current: Session=Depends(ready)):
+    def motos_operational(request: Request,current: Session=Depends(ready)):
         require(current,"aggregate","motos")
-        return {"available":False,"version":None,"state":"sin_datos","observed_at":None,"summary":None}
+        return operational_response(request,"motos")
 
     @app.get(prefix + "/tv/units/motos/operational")
     def motos_device_operational(request: Request):
         authorize_tv_request("motos",request)
-        return {"available":False,"version":None,"state":"sin_datos","observed_at":None,"summary":None}
+        return operational_response(request,"motos")
 
     @app.get(prefix + "/units/{unit}/effectiveness")
     def effectiveness_read(unit: UnitName,start: date,end: date,agent_id: int | None=None,current: Session=Depends(ready)):

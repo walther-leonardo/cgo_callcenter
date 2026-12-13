@@ -110,9 +110,9 @@ class Worker:
                 self._save(job,"running")
                 for attempt in range(job.retries+1):
                     try:
-                        job.callback()
+                        outcome = job.callback()
                         job.due = job.following(self.clock())
-                        self._save(job,"success",retries=attempt)
+                        self._save(job,"skipped" if outcome is False else "success",retries=attempt)
                         break
                     except Exception as error:
                         recoverable = bool(getattr(error,"recoverable",False))

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'reductions_form.dart';
 
 class TargetsPage extends StatefulWidget {
   final CgoApi api;
@@ -134,6 +135,12 @@ class _TargetsPageState extends State<TargetsPage> {
         ),
       ),
       Text(message),
+      ReductionsForm(
+        key: ValueKey(widget.unit),
+        api: widget.api,
+        unit: widget.unit,
+        agentId: agent,
+      ),
     ],
   );
 }

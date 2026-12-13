@@ -16,12 +16,18 @@ from .locking import instance_lock
 from . import business_schema
 from . import worker_schema
 from .effectiveness_schema import UNIT as _EFFECTIVENESS_SCHEMA
+from .effectiveness_schema import RECONCILIATIONS as _RECONCILIATION_SCHEMA
 from . import notification_schema
 
 Unit = Literal["autos", "motos"]
 Database = Literal["config", "autos", "motos"]
 
-SCHEMA_VERSION = _SCHEMA_VERSION = 8
+SCHEMA_VERSION = _SCHEMA_VERSION = 9
+_COMMISSION_STATE_SCHEMA = """
+ALTER TABLE commission_calculations ADD COLUMN calculation_state TEXT NOT NULL DEFAULT 'pending_configuration';
+ALTER TABLE commission_calculations ADD COLUMN input_guard TEXT;
+UPDATE commission_calculations SET calculation_state='provisional' WHERE amount_cents IS NOT NULL;
+"""
 _OPERATIONAL_SCHEMA = """
 CREATE TABLE operational_snapshots (
     id INTEGER PRIMARY KEY,
@@ -203,7 +209,7 @@ class DatabaseSet:
             if self.path(database).is_file():
                 with closing(sqlite3.connect(self.path(database))) as connection:
                     versions[database] = connection.execute("PRAGMA user_version").fetchone()[0]
-        if any(version > _SCHEMA_VERSION or version not in range(1,9) for version in versions.values()):
+        if any(version > _SCHEMA_VERSION or version not in range(1,_SCHEMA_VERSION+1) for version in versions.values()):
             raise RuntimeError("Existing database has an unknown schema")
         if versions and set(versions) != {"config", "autos", "motos"}:
             raise RuntimeError("Incomplete database set; recover the complete instance before initialization")
@@ -219,11 +225,11 @@ class DatabaseSet:
                     raise RuntimeError(f"{database}.db has a newer schema ({version})")
                 if version == _SCHEMA_VERSION:
                     continue
-                if version in range(1,8):
+                if version in range(1,_SCHEMA_VERSION):
                     if database == "config":
-                        schema = (_AUTH_SCHEMA if version == 1 else "") + (_MASTER_SCHEMA if version <= 2 else "") + (business_schema.CONFIG if version<=4 else "") + notification_schema.CONFIG
+                        schema = (_AUTH_SCHEMA if version == 1 else "") + (_MASTER_SCHEMA if version <= 2 else "") + (business_schema.CONFIG if version<=4 else "") + (notification_schema.CONFIG if version<=7 else "")
                     else:
-                        schema = (_OPERATIONAL_SCHEMA if version <= 3 else "") + (business_schema.UNIT if version<=4 else "") + (worker_schema.UNIT if version<=5 else "") + (_EFFECTIVENESS_SCHEMA if version<=6 else "") + notification_schema.UNIT
+                        schema = (_OPERATIONAL_SCHEMA if version <= 3 else "") + (business_schema.UNIT if version<=4 else "") + (worker_schema.UNIT if version<=5 else "") + (_EFFECTIVENESS_SCHEMA if version<=6 else "") + (notification_schema.UNIT if version<=7 else "") + _RECONCILIATION_SCHEMA + _COMMISSION_STATE_SCHEMA
                     connection.executescript(
                         "BEGIN IMMEDIATE;\n" + schema + f"PRAGMA user_version={_SCHEMA_VERSION};\nCOMMIT;"
                     )
@@ -234,7 +240,7 @@ class DatabaseSet:
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
                 ).fetchone()[0]:
                     raise RuntimeError(f"{database}.db contains an unknown schema")
-                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA + business_schema.CONFIG + notification_schema.CONFIG if database == "config" else _UNIT_SCHEMA + _OPERATIONAL_SCHEMA + business_schema.UNIT + worker_schema.UNIT + _EFFECTIVENESS_SCHEMA + notification_schema.UNIT
+                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA + business_schema.CONFIG + notification_schema.CONFIG if database == "config" else _UNIT_SCHEMA + _OPERATIONAL_SCHEMA + business_schema.UNIT + worker_schema.UNIT + _EFFECTIVENESS_SCHEMA + notification_schema.UNIT + _RECONCILIATION_SCHEMA + _COMMISSION_STATE_SCHEMA
                 # executescript commits before running; the explicit transaction ensures
                 # the schema and version become visible together.
                 connection.executescript(

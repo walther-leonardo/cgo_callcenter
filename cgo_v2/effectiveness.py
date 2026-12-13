@@ -1,5 +1,5 @@
 """Unit-isolated historical effectiveness using the unchanged global V1 matching engine."""
-from datetime import datetime,date,timezone
+from datetime import datetime,date,timezone,timedelta
 import hashlib
 import json
 import sqlite3
@@ -19,6 +19,19 @@ def encode(frame):
 
 def decode(value):
     return pd.DataFrame.from_records(json.loads(value))
+
+
+def coverage_state(connection,start,end):
+    """A successful refresh in another month cannot turn missing history into zero."""
+    intervals = connection.execute("SELECT report_start,report_end,observed_at FROM effectiveness_reconciliations WHERE report_start<? AND report_end>?",(end.isoformat(),start.isoformat())).fetchall()
+    successes = []
+    for offset in range((end-start).days):
+        day = (start+timedelta(days=offset)).isoformat()
+        observed = [stamp for first,last,stamp in intervals if first<=day<last]
+        if not observed:
+            return {"available":False,"observed_at":None}
+        successes.append(max(observed))
+    return {"available":bool(successes),"observed_at":min(successes) if successes else None}
 
 
 class EffectivenessService:
@@ -95,6 +108,7 @@ class EffectivenessService:
                     connection.execute("DELETE FROM effectiveness_current WHERE appointment_id=?",(identifier,))
             connection.execute("INSERT INTO effectiveness_state VALUES (1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET report_start=excluded.report_start,report_end=excluded.report_end,observed_at=excluded.observed_at,input_version=excluded.input_version,appointments_json=excluded.appointments_json,presences_json=excluded.presences_json",
                 (start.isoformat(),end.isoformat(),observed_at,input_version,encode(citas),encode(presencias)))
+            connection.execute("INSERT INTO effectiveness_reconciliations VALUES (?,?,?,?) ON CONFLICT(report_start,report_end) DO UPDATE SET observed_at=excluded.observed_at,input_version=excluded.input_version",(start.isoformat(),end.isoformat(),observed_at,input_version))
             connection.commit()
             return {"rows":len(detail),"manual_review":review_count}
 
@@ -108,8 +122,8 @@ class EffectivenessService:
             if agent_id is not None:
                 query += " AND credited_agent_id=?"; parameters.append(agent_id)
             rows = connection.execute(query+" ORDER BY scheduled_date,appointment_id",parameters).fetchall()
-            state = connection.execute("SELECT observed_at FROM effectiveness_state").fetchone()
-        return {"available":state is not None,"observed_at":state[0] if state else None,"rows":[json.loads(row[0]) for row in rows]}
+            coverage = coverage_state(connection,start,end)
+        return {**coverage,"rows":[json.loads(row[0]) for row in rows]}
 
     def summary(self,actor,unit,start,end):
         if not allowed(actor,"aggregate",unit):
@@ -117,10 +131,11 @@ class EffectivenessService:
         with self.databases.connect(unit) as connection:
             state = connection.execute("SELECT observed_at,report_start,report_end FROM effectiveness_state").fetchone()
             rows = connection.execute("SELECT payload_json FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<?",(start.isoformat(),end.isoformat())).fetchall()
-        if not state:
+            coverage = coverage_state(connection,start,end)
+        if not state or not coverage["available"]:
             return {"available":False,"summary":None,"observed_at":None}
         frame = pd.DataFrame([json.loads(r[0]) for r in rows],columns=["id_cita","es_efectiva","nivel"])
-        return {"available":True,"summary":calcular_indicadores_periodo(frame),"observed_at":state[0],
+        return {**coverage,"summary":calcular_indicadores_periodo(frame),
             "within_latest_reconciliation":state[1]<=start.isoformat() and end.isoformat()<=state[2]}
 
     def override(self,actor,unit,presence_id,appointment_id,reason):

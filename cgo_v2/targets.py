@@ -135,6 +135,10 @@ class TargetService:
 
     def read(self, actor, unit, agent_id, month):
         self._authorize(actor,unit,agent_id,"individual")
+        return self.calculate(unit,agent_id,month)
+
+    def calculate(self, unit, agent_id, month):
+        """Host business calculation; HTTP callers pass through read/authorization."""
         first = month_start(month)
         with self.databases.connect("config") as connection:
             row = connection.execute("SELECT id,amount FROM monthly_targets WHERE unit=? AND agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(unit,agent_id,month)).fetchone()

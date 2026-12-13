@@ -47,6 +47,9 @@ class NotificationService:
         if not endpoint_valid(endpoint) or not valid_key(p256dh,65) or not valid_key(auth,16):
             raise AccessError(422,"Suscripción no válida")
         with self.databases.connect("config") as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            # Browser account switching cannot retain another account's subscriptions.
+            connection.execute("DELETE FROM push_subscriptions WHERE endpoint=? AND user_id<>?",(endpoint,actor.user_id))
             connection.execute("INSERT INTO push_subscriptions(user_id,unit,endpoint,p256dh,auth) VALUES (?,?,?,?,?) ON CONFLICT(user_id,unit,endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth",
                 (actor.user_id,unit,endpoint,p256dh,auth))
             connection.commit()
@@ -68,9 +71,12 @@ class NotificationService:
             recipient = self._recipient(connection,user_id,unit)
             if not recipient or (event=="technical_alert" and (actor.role!="superadmin" or recipient.role!="superadmin")):
                 raise AccessError(403,"Destinatario no autorizado")
+            old = connection.execute("SELECT enabled,weekday_times_json,saturday_times_json FROM notification_rules WHERE user_id=? AND unit=? AND event=?",(user_id,unit,event)).fetchone()
+            before = {"enabled":bool(old[0]),"weekday_times":json.loads(old[1]),"saturday_times":json.loads(old[2])} if old else None
+            after = {"enabled":enabled,"weekday_times":sorted(set(weekday_times)),"saturday_times":sorted(set(saturday_times))}
             connection.execute("INSERT INTO notification_rules VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,unit,event) DO UPDATE SET enabled=excluded.enabled,weekday_times_json=excluded.weekday_times_json,saturday_times_json=excluded.saturday_times_json,updated_by=excluded.updated_by",
                 (user_id,unit,event,int(enabled),json.dumps(sorted(set(weekday_times))),json.dumps(sorted(set(saturday_times))),actor.user_id))
-            audit(connection,int(self.clock().timestamp()),actor.user_id,"notification_rule",f"{unit}:{user_id}:{event}",after={"enabled":enabled})
+            audit(connection,int(self.clock().timestamp()),actor.user_id,"notification_rule",f"{unit}:{user_id}:{event}",before=before,after=after)
             connection.commit()
 
     def queue_summary(self,unit,summary,now=None,holidays=frozenset()):

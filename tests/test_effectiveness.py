@@ -79,3 +79,14 @@ def test_complete_empty_result_is_distinct_from_source_failure(tmp_path):
     assert result["rows"]==0
     state = service.read(Principal(1,"superadmin",frozenset()),"autos",date(2026,1,1),date(2026,3,1))
     assert state["available"] is True and state["rows"]==[]
+
+def test_unscanned_month_is_not_zero_and_adjacent_complete_windows_combine(tmp_path):
+    db = database_set(tmp_path); service = EffectivenessService(db)
+    citas,presences = fixtures(); actor = Principal(1,"superadmin",frozenset())
+    service.refresh("autos",citas,presences,date(2026,1,1),date(2026,2,1),context_complete=True,input_version="jan")
+    assert service.summary(actor,"autos",date(2026,2,1),date(2026,3,1))["available"] is False
+    assert service.summary(actor,"autos",date(2026,2,1),date(2026,3,1))["summary"] is None
+    assert service.read(actor,"autos",date(2026,2,1),date(2026,3,1))["available"] is False
+    service.refresh("autos",citas,presences,date(2026,2,1),date(2026,3,1),context_complete=True,input_version="feb")
+    assert service.summary(actor,"autos",date(2026,1,1),date(2026,3,1))["available"] is True
+    assert service.summary(actor,"autos",date(2026,1,1),date(2026,4,1))["available"] is False

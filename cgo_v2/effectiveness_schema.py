@@ -18,3 +18,11 @@ CREATE TABLE effectiveness_changes (
     observed_at TEXT NOT NULL, UNIQUE(appointment_id,before_json,after_json,observed_at)
 );
 """
+RECONCILIATIONS = """
+CREATE TABLE effectiveness_reconciliations (
+    report_start TEXT NOT NULL, report_end TEXT NOT NULL, observed_at TEXT NOT NULL,
+    input_version TEXT NOT NULL, PRIMARY KEY(report_start,report_end)
+);
+INSERT INTO effectiveness_reconciliations
+    SELECT report_start,report_end,observed_at,input_version FROM effectiveness_state;
+"""
