@@ -46,7 +46,7 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D78. No main merge, push or dep
 - f44b2a8: authenticated API and recoverable isolated storage.
 - 541d93d: account lifecycle/effective-dated masters and HTTP check.
 - f7c7c2c: Autos cache and synthetic legacy aggregate parity.
-- Latest source/export/collector validation checkpoint: resolve the subsequent feature-branch commit in git log; implementation report records the validated commit reference after commit succeeds.
+- 88e883f: validated real-export compatibility, read-only Motos collector and 78-test checkpoint. Subsequent documentation-only checkpoint records this reference; no code changes after validation.
 
 ## Interruption recovery protocol
 

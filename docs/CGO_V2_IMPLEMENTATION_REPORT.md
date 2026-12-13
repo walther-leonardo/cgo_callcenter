@@ -17,6 +17,9 @@ Decision-by-decision status: [CGO_V2_DECISION_TRACEABILITY.md](CGO_V2_DECISION_T
 Earlier sections below are chronological evidence; later verified checkpoints supersede them.
 Validated commits before this checkpoint: f46d5ff (M0/profile untracking), f44b2a8 (auth/storage),
 541d93d (lifecycle/masters), f7c7c2c (Autos cache). No push/main merge/deployment.
+Validated source/export/collector checkpoint committed as **88e883f** on feature/cgo-v2.
+The following documentation-only commit records this reference; all 78 tests and source
+checks above apply to 88e883f. Worktree cleanliness was checked after checkpoint commits.
 
 Authorized live Excel read: `reporte_cgo_oct_nov_dic.xlsx`, SHA-256
 91ab49ab45264d9864ddd960215f8cf1620f4537c11aec1947e2bbeb839ec639.
