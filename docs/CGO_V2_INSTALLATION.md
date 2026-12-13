@@ -110,3 +110,20 @@ credentials. Environment examples for live collectors will be documented with th
 collector; no placeholder SQL, secret values or unverified live setup commands are supplied.
 Flutter installation/production build/startup, scheduler startup, push and Cloudflare
 configuration will be added as their milestones are implemented and tested.
+
+## M2 manual export adapter (no browser collector)
+
+Use a legitimate ClearMechanic `reporte CGO` Excel export with its actual observation time.
+The importer reads the file only and persists into isolated autos.db. Do not substitute a
+file modification time or current time for an unknown export observation time.
+
+```powershell
+.venv\Scripts\python.exe -m cgo_v2 import-autos --instance instances/development --file <export-path.xlsx> --observed-at <actual-ISO-timestamp-with-offset>
+```
+
+Required columns and normalized contracts are in CGO_V2_BASELINE_INVENTORY.json. Validation
+rejects duplicate appointment IDs and malformed headers before committing a new snapshot.
+Failed imports mark structured source error and retain the previous valid state. Raw cancelled
+rows remain in snapshots; active KPI counts use the unchanged legacy deduplication rules.
+Read aggregate/version/trend and authorized service/channel tables through the API contract.
+This adapter is not live browser-collection acceptance or complete M2 dashboard parity.

@@ -4,6 +4,34 @@ Updated: 2026-12-13 (Lima). Status: M0 discovery in progress; no deployment or p
 
 ## Codex Local resumption verification — 2026-12-13
 
+### M2 local Autos cache checkpoint
+
+`operational.py` reuses pure V1 normalization/deduplication/bucket/comparison/report functions,
+stores complete raw snapshots separately from operational projection in isolated autos.db,
+advances source checkpoint atomically, retains valid counts on failure, distinguishes absent
+cache from a successful zero-row import, rejects out-of-order/conflicting duplicate snapshots,
+serves version/ETag/aggregate/trend and complete service/channel column structures. Viewer/TV
+cannot read individual table endpoints. Host-only export importer reads Excel without browsers.
+Schema 4 adds snapshots to each unit DB; Motos has no speculative analytical projection yet.
+Retention preserves all samples of latest and preceding successful operational day even beyond
+default seven days, supporting recovery and same-time reference after long closures.
+
+Full suite: `.venv\Scripts\python.exe -m pytest -q` → **62 passed in 24.72s, PASS — Simulated**.
+Includes execution of V1 `guardar_analitica_snapshot` against a patched temporary fixture DB
+and parity of actual persisted aggregate counts for agenda/new/disappeared/state/rescheduled/
+new-since-start; no production path opened. Tests also cover dedup priorities, missing keys,
+cache restart/failure, unit isolation, valid zero, table serialization, ETag/privacy and
+retention. The exact legacy reschedule metric counts unique appointments, not changed fields.
+
+M2 is partial: full agent/origin dimension parity, complete dashboard presentation, manual source
+mapping application, CloudTalk, actual export/header/date parity and independent browser
+collection are still gates. No live appointment data or business acceptance claimed.
+
+Security update: live GitHub repository metadata confirms `cgo_callcenter` is public. Treat
+previously tracked authentication/session stores as potentially exposed. Owner must review
+CloudTalk session revocation/saved credentials and coordinate host reauthentication. Current
+profile tracking was removed without deleting local data; old history remains, no push/rewrite.
+
 ### Backend foundation extension after M0 commit f46d5ff
 
 Subsequent M1 extension (after f44b2a8): account lifecycle, filtered account listing,

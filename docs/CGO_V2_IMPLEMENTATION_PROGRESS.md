@@ -6,6 +6,20 @@ Updated: 2026-12-13 (Lima). Branch: `feature/cgo-v2`. Binding requirements: `doc
 
 ### Codex Local verified checkpoint — 2026-12-13
 
+- M2 Autos adapter/cache implemented and fixture-validated: atomic snapshots + success
+  checkpoints, empty-vs-missing, idempotence, cancelled/raw delta handling, legacy service/channel
+  tables, aggregate API/ETag/trend and restricted TV read. Retention protects latest and previous
+  successful operational-day samples across long closures. Manual read-only Excel import CLI.
+- Full suite: 62 passed in 24.72s, PASS — Simulated. A V1 reference DB was created only in a
+  temporary directory to run real legacy metric persistence and compare six aggregate metrics;
+  actual V1 data/paths never opened. M2 remains partial (source mappings, full UI/dimension parity,
+  CloudTalk and live export/collection checks pending); current code is not production-ready.
+- Awaiting local TiDB read-only config path/environment confirmation and current ClearMechanic
+  export path/observation time. Continue independent verified-schema M3 fixture work meanwhile.
+- GitHub metadata confirms cgo_callcenter is public. Earlier tracked profile history must be
+  treated as potentially exposed; owner session/credential review and planned reauthentication
+  required. No push or history rewrite was performed.
+
 - M1 backend foundation now includes account listing/access changes/deactivation, session
   revocation, last-Superadmin protection, immutable master IDs, dated agent primary assignments,
   authorized agent units and exact manual source mappings with nonoverlap/history/audit.

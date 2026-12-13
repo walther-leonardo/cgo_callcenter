@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 import secrets
-from datetime import datetime
+from datetime import datetime, date
 from zoneinfo import ZoneInfo
 import sqlite3
 from pathlib import Path
@@ -20,6 +20,7 @@ from .permissions import allowed
 from .settings import CATALOG, StrictModel, validate_setting
 from .storage import DatabaseSet, SCHEMA_VERSION
 from .masters import MasterService, iso_date
+from .operational import AutosCache
 
 UnitName = Literal["autos", "motos"]
 RoleName = Literal["superadmin", "admin", "supervisor", "viewer"]
@@ -115,6 +116,7 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     app = FastAPI(title="CGO V2", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.identity = identity
     masters = MasterService(databases,identity.clock)
+    autos = AutosCache(databases)
     prefix = "/api/v2"
 
     @app.middleware("http")
@@ -338,8 +340,7 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             connection.commit()
         return Response(status_code=204)
 
-    @app.get(prefix + "/tv/units/{unit}/status")
-    def tv_status(unit: UnitName, request: Request):
+    def authorize_tv_request(unit: str, request: Request):
         scheme, _, token = request.headers.get("authorization", "").partition(" ")
         if scheme.lower() != "bearer" or not token or len(token) > 256:
             raise AccessError(401, "Credencial de dispositivo requerida")
@@ -352,9 +353,46 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             raise AccessError(401, "Credencial de dispositivo inválida")
         if device[0] != unit:
             raise AccessError(403, "Acceso denegado")
+
+    @app.get(prefix + "/tv/units/{unit}/status")
+    def tv_status(unit: UnitName, request: Request):
+        authorize_tv_request(unit,request)
         with databases.connect(unit) as connection:
             rows = connection.execute("SELECT source,last_success_at,state FROM source_status ORDER BY source").fetchall()
         return {"unit":unit,"sources":[dict(zip(("source","last_success_at","state"),row)) for row in rows]}
+
+    def operational_response(request: Request):
+        payload = autos.latest()
+        tag = '"' + digest(json.dumps(payload,sort_keys=True)) + '"'
+        if request.headers.get("if-none-match") == tag:
+            return Response(status_code=304,headers={"ETag":tag})
+        return JSONResponse(payload,headers={"ETag":tag})
+
+    @app.get(prefix + "/units/autos/operational/version")
+    def autos_version(current: Session = Depends(ready)):
+        require(current,"aggregate","autos")
+        payload = autos.latest()
+        return {key:payload[key] for key in ("version","state","last_success_at")}
+
+    @app.get(prefix + "/units/autos/operational")
+    def autos_operational(request: Request, current: Session = Depends(ready)):
+        require(current,"aggregate","autos")
+        return operational_response(request)
+
+    @app.get(prefix + "/units/autos/operational/trend")
+    def autos_trend(current: Session = Depends(ready)):
+        require(current,"aggregate","autos")
+        return autos.trend()
+
+    @app.get(prefix + "/units/autos/reports/{kind}")
+    def autos_report(kind: Literal["services","channels"], date: date, current: Session = Depends(ready)):
+        require(current,"export","autos")
+        return autos.table(date,kind)
+
+    @app.get(prefix + "/tv/units/autos/operational")
+    def autos_tv_operational(request: Request):
+        authorize_tv_request("autos",request)
+        return operational_response(request)
 
     return app
 

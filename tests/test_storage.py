@@ -6,7 +6,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from cgo_v2.storage import DatabaseSet
+from cgo_v2.storage import DatabaseSet, SCHEMA_VERSION
 
 
 class DatabaseSetTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class DatabaseSetTests(unittest.TestCase):
         for name in ("config", "autos", "motos"):
             self.assertTrue(self.databases.path(name).is_file())
             with self.databases.connect(name) as connection:
-                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 3)
+                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], SCHEMA_VERSION)
 
     def test_unit_rows_and_instances_are_isolated(self):
         with self.databases.connect("autos") as connection:

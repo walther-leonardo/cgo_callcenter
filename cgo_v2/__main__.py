@@ -2,6 +2,7 @@
 import argparse
 import getpass
 import sqlite3
+from datetime import datetime
 from contextlib import closing
 from pathlib import Path
 
@@ -13,10 +14,12 @@ from .storage import DatabaseSet
 
 def main():
     parser = argparse.ArgumentParser(description="CGO V2 isolated instance administration")
-    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore"])
+    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos"])
     parser.add_argument("--instance", required=True, type=Path)
     parser.add_argument("--backup", type=Path, help="Backup destination, or verified source for restore")
     parser.add_argument("--confirm-instance", help="Required for restore: exact absolute instance path")
+    parser.add_argument("--file", type=Path, help="Read-only ClearMechanic report export")
+    parser.add_argument("--observed-at", help="Actual export observation ISO timestamp including UTC offset")
     args = parser.parse_args()
     root = args.instance.resolve()
     legacy = Path(__file__).resolve().parents[1] / "data"
@@ -33,6 +36,23 @@ def main():
             parser.error("Passwords differ")
         IdentityService(databases).bootstrap(username, password)
         print("Superadmin created; password change required at first login.")
+    elif args.command == "import-autos":
+        from .operational import AutosCache
+        if args.file is None or args.observed_at is None:
+            parser.error("--file and actual --observed-at including timezone are required")
+        try:
+            observed = datetime.fromisoformat(args.observed_at)
+            if observed.tzinfo is None:
+                raise ValueError
+        except ValueError:
+            parser.error("Observation timestamp must include timezone")
+        cache = AutosCache(databases)
+        try:
+            snapshot = cache.import_excel(args.file,observed)
+        except (ValueError,OSError):
+            cache.record_failure(observed,"invalid_export")
+            raise RuntimeError("Export rejected; prior valid cache preserved. Verify file/header/observation contract locally.") from None
+        print(f"Isolated Autos cache persisted, version {snapshot}; no browser or source writes.")
     else:
         if args.backup is None:
             parser.error("--backup is required")

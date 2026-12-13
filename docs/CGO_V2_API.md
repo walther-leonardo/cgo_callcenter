@@ -70,3 +70,27 @@ Errors: 401 invalid/missing/expired session; 403 role/unit/first-change violatio
 409 uniqueness/state conflict; 422 schema validation; 429 login throttle with Retry-After.
 Passwords never appear in errors/audit. Unexpected database/transport exceptions must remain
 server-side. Account changes audit actor/action/subject/time without password/hash/token.
+
+## M2 Autos persisted operational read contract
+
+Specify before implementation: GET `/units/autos/operational/version` returns version or null,
+last_success_at and source state; authenticated authorized aggregate access. GET
+`/units/autos/operational` returns available:false and summary:null when never collected,
+otherwise latest valid aggregate summary plus observed timestamp/version/source state. Successful
+empty data yields explicit zero counts with available:true. Failure retains last valid counts.
+Summary includes only existing AGENDA_ACTUAL/date buckets, last-cut new/disappeared/state-change/
+reschedule counts and new-since-day-start buckets. No customer or agent records in aggregate.
+ETag/If-None-Match permits 304 on unchanged representation. No source queries from API requests.
+
+GET `/units/autos/reports/services?date=YYYY-MM-DD` and `/units/autos/reports/channels?date=...`
+return legacy local-cache table contracts: full MultiIndex column tuples serialized as arrays,
+row values separately; no flattening/removal of columns. Restricted to roles permitted to
+export/see unit individual tables; Viewer denied. No caller can choose a database path/source.
+TV `/tv/units/autos/operational` uses device token validation only and the exact aggregate
+projection; no table/customer/individual/monetary fields. Motos operational endpoints await M3.
+No operational writes/job execution on HTTP; host importer only, isolated fixture/export first.
+GET `/units/autos/operational/trend` returns current persisted business-date trend points and
+the preceding successful operational snapshot date comparison, using latest prior-day sample
+at or before current Lima cutoff. Missing reference returns null, never zero. Aggregate
+authorized access; no customer/person fields. This implements the D17 operational-day
+comparison, explicitly differing from V1 CloudTalk's calendar-day reference.
