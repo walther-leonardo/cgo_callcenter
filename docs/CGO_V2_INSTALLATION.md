@@ -128,15 +128,23 @@ rows remain in snapshots; active KPI counts use the unchanged legacy deduplicati
 Read aggregate/version/trend and authorized service/channel tables through the API contract.
 This adapter is not live browser-collection acceptance or complete M2 dashboard parity.
 
-## M3 dedicated read-only TiDB collector checkpoint
+## M3 TiDB collector and D79 account exception
+
+D79 supersedes the dedicated-account requirement in the original checkpoint instructions below.
+Use [CGO_V2_TIDB_LOCAL_SETUP.md](CGO_V2_TIDB_LOCAL_SETUP.md) for exact current-laptop file path,
+required variables and TLS setup. Dedicated SELECT-only credentials remain the default; the
+explicit `CGO_V2_TIDB_ALLOW_ELEVATED_ACCOUNT=true` setting permits the owner's approved elevated
+account exception. False/absent still rejects elevated credentials. No source modification,
+arbitrary SQL, migration, grant change or write probe is permitted in either mode. Root does not
+supply database-enforced write protection; this residual risk is accepted under D79.
 
 The inspected schema is on Citas Motos `feature/v2-foundation`; see CGO_V2_MOTOS_CONTRACT.md.
-Do not use the source application's root account or JWT secret. Prepare a dedicated account
+Never use the source application's JWT secret. Prefer a dedicated account
 with SELECT-only grants for appointments/branches (and schema metadata visibility), trusted
 CA certificate and hostname verification. Copy only the non-secret field names from
 `.env.example` into an ignored `.env.tidb-readonly` file; populate it locally. Set the explicit
 source environment after verifying the intended database. CGO never creates users/grants or
-changes source indexes/schema. A root or unverifiable/write-capable account is rejected.
+changes source indexes/schema. Without the D79 flag, root or unverifiable/write-capable accounts are rejected.
 
 Collector preflight checks TLS cipher, SHOW GRANTS, required columns and an actual EXPLAIN.
 Source query-plan efficiency and complete history still need live review before enabling

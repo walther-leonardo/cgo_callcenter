@@ -1,5 +1,18 @@
 # Motos read-only source discovery
 
+## Current amendment D79
+
+The owner explicitly authorizes root solely for fixed Motos reads because a dedicated user
+cannot currently be created. `CGO_V2_TIDB_ALLOW_ELEVATED_ACCOUNT=true` is required; default mode
+retains the original grant restrictions. All extraction uses fixed parameterized SELECTs,
+necessary metadata and consistent-read transaction control. No source DDL/DML/user/grant
+operations or write probes, no JWT loading, and no credential disclosure. TLS CA/hostname
+verification and time/query bounds remain mandatory. Exact SQL execution registration adds
+an application boundary even in elevated mode. Residual risk: no database-enforced write
+protection for root. Replacing credentials and disabling the flag restores dedicated-account
+mode without architectural changes. The original discovery notes below retain their dates;
+D79 supersedes their mandatory read-only-account statements. Live checks await file readiness.
+
 2026-12-13. Source repository access confirmed through GitHub connector after branch discovery.
 The initial README 404 was a missing file on `main`, not evidence of missing repository permission.
 `main` holds planning only. Inspected implementation: `feature/v2-foundation`, commit

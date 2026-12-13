@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from io import StringIO
 from zoneinfo import ZoneInfo
 
 import pymysql
@@ -31,17 +32,32 @@ class TiDBSettings:
     ca_path: Path
     port: int = 4000
     source_environment: str = "unconfirmed"
+    allow_elevated_account: bool = False
 
     @classmethod
     def from_file(cls, path: Path):
         # No environment mutation/interpolation, and no source application's JWT secret.
         from dotenv import dotenv_values
-        values = dotenv_values(path,interpolate=False)
+        keys = {"TIDB_HOST","TIDB_DATABASE","TIDB_USER","TIDB_PASSWORD","TIDB_CA_PATH","TIDB_PORT",
+                "CGO_V2_TIDB_SOURCE_ENVIRONMENT","CGO_V2_TIDB_ALLOW_ELEVATED_ACCOUNT"}
+        # Dedicated single-line credentials file: unrelated values are never parsed or retained.
+        # Read only allowlisted assignments, without dotenv environment interpolation.
+        assignments = []
+        with path.open(encoding="utf-8-sig") as source:
+            for line in source:
+                match = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=",line)
+                if match and match[1] in keys:
+                    assignments.append(line)
+        values = dotenv_values(stream=StringIO("".join(assignments)),interpolate=False)
         try:
+            elevated = (values.get("CGO_V2_TIDB_ALLOW_ELEVATED_ACCOUNT") or "false").lower()
+            if elevated not in {"true","false"}:
+                raise ValueError
             result = cls(host=values.get("TIDB_HOST") or "",database=values.get("TIDB_DATABASE") or "",
                 user=values.get("TIDB_USER") or "",password=values.get("TIDB_PASSWORD") or "",
                 ca_path=Path(values.get("TIDB_CA_PATH") or ""),port=int(values.get("TIDB_PORT") or "4000"),
-                source_environment=values.get("CGO_V2_TIDB_SOURCE_ENVIRONMENT") or "unconfirmed")
+                source_environment=values.get("CGO_V2_TIDB_SOURCE_ENVIRONMENT") or "unconfirmed",
+                allow_elevated_account=elevated == "true")
         except (ValueError,TypeError):
             raise CollectorError("configuration") from None
         result.validate()
@@ -50,9 +66,10 @@ class TiDBSettings:
     def validate(self):
         if (not self.host or not re.fullmatch(r"[A-Za-z0-9_]{1,64}",self.database)
             or not self.user or not self.password or not self.ca_path.is_file()
-            or not 1 <= self.port <= 65535 or self.source_environment not in {"operational","development"}):
+            or not 1 <= self.port <= 65535 or self.source_environment not in {"operational","development"}
+            or type(self.allow_elevated_account) is not bool):
             raise CollectorError("configuration")
-        if self.user.lower() == "root" or self.user.lower().endswith(".root"):
+        if (self.user.lower() == "root" or self.user.lower().endswith(".root")) and not self.allow_elevated_account:
             raise CollectorError("dedicated_readonly_account_required")
 
 
@@ -78,7 +95,15 @@ def connect_source(settings: TiDBSettings):
             connection.close()
 
 
-def verify_grants(grants: list[str], database: str):
+def verify_grants(grants: list[str], database: str, *, allow_elevated_account: bool = False):
+    if type(allow_elevated_account) is not bool:
+        raise CollectorError("configuration")
+    if allow_elevated_account:
+        # D79 accepts elevated privileges only through explicit operator configuration.
+        # No privilege modification/probe: successful fixed reads establish actual access.
+        if not grants or any(not isinstance(grant,str) or not grant.upper().startswith("GRANT ") for grant in grants):
+            raise CollectorError("unverifiable_role_grants")
+        return
     has_select = False
     for grant in grants:
         if "WITH GRANT OPTION" in grant.upper():
@@ -102,6 +127,27 @@ SOURCE_FIELDS = ["id","branch_id","scheduled_date","scheduled_time","status","pl
     "service_level_1_snapshot","service_level_2_snapshot","service_level_3_snapshot","created_date","created_time",
     "created_by_user_id","legacy_created_by_name","cancelled_at","rescheduled_from_appointment_id","updated_at",
     "call_direction","campaign_snapshot","legacy_id_lg"]
+
+TLS_QUERY = "SHOW STATUS LIKE 'Ssl_cipher'"
+GRANTS_QUERY = "SHOW GRANTS FOR CURRENT_USER"
+COLUMNS_QUERY = "SELECT TABLE_NAME AS table_name,COLUMN_NAME AS column_name FROM information_schema.columns WHERE table_schema=%s AND table_name IN ('appointments','branches')"
+
+
+class ReadCursor:
+    """Private execution boundary: accept exact registered SQL, never a SELECT prefix check."""
+    def __init__(self, cursor, allowed):
+        self._cursor, self._allowed = cursor, allowed
+
+    def execute(self, query, parameters=None):
+        if query not in self._allowed:
+            raise CollectorError("sql_not_permitted")
+        return self._cursor.execute(query,parameters)
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        return self._cursor.fetchall()
 
 
 def bounded_query(branch_ids: list[int], start: date, end: date, after_id: int, limit: int):
@@ -151,15 +197,19 @@ class MotosCollector:
             raise CollectorError("invalid_collection_bounds")
         records = []
         cursor_id = 0
+        permitted_query,_ = bounded_query(branch_ids,start,end,0,page_size)
+        permitted = {TLS_QUERY,GRANTS_QUERY,COLUMNS_QUERY,"EXPLAIN " + permitted_query,"START TRANSACTION",permitted_query}
         with self.connection_factory(self.settings) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute("SHOW STATUS LIKE 'Ssl_cipher'")
+            with connection.cursor() as raw_cursor:
+                cursor = ReadCursor(raw_cursor,permitted)
+                cursor.execute(TLS_QUERY)
                 cipher = cursor.fetchone()
                 if not cipher or not cipher.get("Value"):
                     raise CollectorError("tls_required")
-                cursor.execute("SHOW GRANTS FOR CURRENT_USER")
-                verify_grants([next(iter(row.values())) for row in cursor.fetchall()],self.settings.database)
-                cursor.execute("SELECT TABLE_NAME AS table_name,COLUMN_NAME AS column_name FROM information_schema.columns WHERE table_schema=%s AND table_name IN ('appointments','branches')",
+                cursor.execute(GRANTS_QUERY)
+                verify_grants([next(iter(row.values())) for row in cursor.fetchall()],self.settings.database,
+                              allow_elevated_account=self.settings.allow_elevated_account)
+                cursor.execute(COLUMNS_QUERY,
                                (self.settings.database,))
                 actual = {(row["table_name"],row["column_name"]) for row in cursor.fetchall()}
                 required = {("appointments",name) for name in SOURCE_FIELDS} | {("branches",name) for name in ("id","code","timezone_name")}

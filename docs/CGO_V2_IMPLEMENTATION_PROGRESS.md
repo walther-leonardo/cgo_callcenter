@@ -5,6 +5,20 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D78. No main merge, push or dep
 
 ## Current verified checkpoint
 
+### D79 resumption checkpoint
+
+- Owner manually pushed prior checkpoint; live git ls-remote confirms feature/cgo-v2 at
+  18216e7e9e5b9ada5f715e5623662a7ee5ff0947 and main at 2f6657e93732f6d9385ac61c69a660d2c64f6d21.
+- D79 is approved and supersedes earlier dedicated-account blocker statements below. Elevated
+  TiDB credentials require explicit CGO_V2_TIDB_ALLOW_ELEVATED_ACCOUNT=true; default false
+  retains original restrictions. Exact registered SQL boundary, TLS verification, bounded reads,
+  no source mutations/write probes and TiDB-only secret parsing remain enforced.
+- `.venv\Scripts\python.exe -m pytest tests/test_tidb.py -q`: 37 passed; complete suite:
+  101 passed in 17.76s, PASS — Simulated, one upstream deprecation warning. Compilation/diff passed.
+- Precise file instructions: CGO_V2_TIDB_LOCAL_SETUP.md. Await owner TIDB FILE READY confirmation
+  before connecting; no root credentials read or live TiDB connection yet. Continue independent work.
+- Flutter frontend directory generated independently; M4/M5/M6 implementation starting with fixtures.
+
 | Milestone | Actual state |
 |---|---|
 | M0 | Accessible repository/UI/KPI/source inventory and detailed technical plan complete; live contracts remain acceptance gates |

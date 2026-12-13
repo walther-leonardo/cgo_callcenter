@@ -1,6 +1,6 @@
 # CGO Call Center V2 — Master Plan
 
-**Updated:** 2026-12-13 | **Status:** Business requirements approved (D78); implementation resumed in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
+**Updated:** 2026-12-13 | **Status:** Business requirements approved through D79; implementation in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
 **Repository:** https://github.com/walther-leonardo/cgo_callcenter
 **Production:** `main` (existing Streamlit application)
 **Development branch:** `feature/cgo-v2` (created from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21`)
@@ -96,6 +96,7 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D76 | Manual installation initially | Secondary laptop now; document reproducible manual setup, independent environments/folders, build, startup, tests, configuration, updates and recovery. No hardcoded absolute paths, mandatory Docker, automated deployment scripts or automatic service startup in initial release. Mini PC automation deferred. |
 | D77 | Permanent report and collaborative live validation | Maintain docs/CGO_V2_IMPLEMENTATION_REPORT.md. Work uses authorized local project root connected to repository if available; verify local filesystem/execution access before implementation. Walther assists with credentials/authentication/actions after simulated tests; request specific intervention, evidence and verification steps. Secrets remain local. |
 | D78 | Binding business scope and autonomous technical decisions | Master plan is single source of truth. Work may select libraries, implement/refactor within scope, test/debug/optimize and commit to feature/cgo-v2. Explicit approval for business rules, KPI definitions, commission formulas, permissions, major architecture, additional costs or production deployment. Document out-of-scope ideas for later; no scope creep. |
+| D79 | Explicit TiDB elevated-account exception | Supersedes D70's mandatory dedicated read-only account: owner cannot create another account and explicitly authorizes the existing root account solely to retrieve Motos appointment information. Default remains a dedicated read-only account; elevated credentials require explicit local configuration. Use only predefined parameterized SELECTs, necessary metadata inspection and consistent-read transaction control; no arbitrary SQL, source DDL/DML/migrations, user/grant changes or write probes. TLS certificate/hostname verification, bounded efficient queries/timeouts and isolated local SQLite persistence remain mandatory. Credentials stay in ignored local configuration, never Flutter/API/logs/GitHub; never load unrelated Citas Motos authentication secrets. Residual risk accepted: application-level read-only behavior does not supply database-enforced protection against source modifications. Replacing root later must require credentials/configuration only. |
 
 ### Permissions (D08, D32–D35, D50)
 
@@ -222,7 +223,7 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 
 ## 8. Session handoff and maintenance protocol
 
-**Last confirmed decision:** D78, binding business requirements and autonomous technical decisions.
+**Last confirmed decision:** D79, explicit default-off TiDB elevated-account exception; all other D70 source protections remain binding.
 **Current phase:** Codex Local implementation resumed from the existing branch; backend foundation and partial Autos/Motos source work implemented. Detailed evidence and unfinished gates are in the progress/report documents.
 **Next action:** Resume from docs/CGO_V2_IMPLEMENTATION_PROGRESS.md; obtain the dedicated read-only TiDB account, complete live source/parity checks and remaining dependency-ordered milestones. No production cutover authorized.
 
@@ -287,7 +288,7 @@ Confirmed: Flutter Web/PWA, Python API, independent scheduler, three SQLite data
 | Unit DBs | operational snapshots/events, effectiveness detail, synchronization state; commission baseline/adjustment records and historical policy references | exact table definitions, placement and references |
 | API | authenticated unit-scoped reads, authorized configuration writes, exports, read-only freshness/diagnostics and authorized business review actions (no job execution or remote process control) | routes, request/response schemas, HTTP status conventions; specify before coding |
 
-No invented endpoints or SQL columns. TiDB queries must use least privilege, bounded reads and verified source keys; no DDL/DML, write credentials, or unapproved source changes. Validate grants without attempting destructive writes. Work agent must inspect actual source contracts and produce explicit schemas and fixtures for approval where business semantics differ. Use Lima time for business dates; verify timestamp conversion against existing rules.
+No invented endpoints or SQL columns. TiDB uses least privilege by default, with D79's explicit elevated-account exception, bounded reads and verified source keys; no source DDL/DML or unapproved source changes. Validate grants without attempting destructive writes. Work agent must inspect actual source contracts and produce explicit schemas and fixtures for approval where business semantics differ. Use Lima time for business dates; verify timestamp conversion against existing rules.
 
 ### 9.5 Autonomous testing plan
 

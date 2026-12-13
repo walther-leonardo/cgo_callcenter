@@ -1,7 +1,7 @@
 # CGO V2 decision traceability — implementation checkpoint
 
 2026-12-13. Evidence reflects implemented/tested scope, not production acceptance.
-Master plan D01–D78 remains binding. Partial and pending rows must not be treated as complete.
+Master plan D01–D79 remains binding. Partial and pending rows must not be treated as complete.
 
 | Decision | Current evidence and remaining gate |
 |---|---|
@@ -83,3 +83,4 @@ Master plan D01–D78 remains binding. Partial and pending rows must not be trea
 | D76 | Manual backend install/bootstrap/start/update/backup/restore/import docs; clean independent full Flutter/scheduler installation pending |
 | D77 | Persistent progress/report, source path assistance and sanitized evidence; remaining external validation gates recorded |
 | D78 | Business decisions unchanged; technical compatibility fixes isolated to V2 and explained; no main/deployment authorization assumed |
+| D79 | Approved elevated-account exception implemented with explicit false-by-default flag, TiDB-only loading, exact registered SQL boundary and elevated-account negative tests; live validation awaits confirmed credentials file; residual risk documented |

@@ -5,6 +5,24 @@ M2 partial and M3 collector fixture-validated; M4–M8 not started. No productio
 
 ## Latest validated source and collector checkpoint
 
+### D79 approved resumption
+
+Remote branch tips independently verified: feature/cgo-v2 18216e7e9e5b9ada5f715e5623662a7ee5ff0947;
+main unchanged at 2f6657e93732f6d9385ac61c69a660d2c64f6d21. Prior changes were pushed by owner.
+D79 now permits an explicit elevated TiDB account exception; all historical dedicated-account
+blocker statements below are superseded. Default false still denies root/excessive grants.
+Implemented explicit typed boolean parsing, allowlisted TiDB-only credential parsing without
+JWT/environment interpolation, and an exact SQL registration boundary for every collector call.
+TLS CA/hostname verification, query/time/row bounds, metadata checks and rollback remain mandatory.
+No source writes/migrations/privilege changes/probes; elevated grant acceptance is not evidence
+of database-enforced protection. That residual risk is documented and accepted under D79.
+
+Relevant suite 37 passed in 0.78s; complete regression 101 passed in 17.76s, PASS — Simulated.
+Tests include true/false/malformed config, root default refusal, elevated grant collection,
+secret filtering, write/unregistered-SELECT/multistatement/locking-read rejection before execution.
+Compilation/diff passed. Live TiDB checks remain NOT TESTED pending owner confirmation of the
+local file described in CGO_V2_TIDB_LOCAL_SETUP.md. Independent M4/M5/M6 work continues meanwhile.
+
 Final checkpoint suite: **78 passed in 20.92s, PASS — Simulated**, one upstream TestClient
 deprecation warning; compilation, dependency consistency and diff checks passed. Current
 loopback rerun (temporary empty-cache instance): startup 2.221s, 20 status reads min/mean/max

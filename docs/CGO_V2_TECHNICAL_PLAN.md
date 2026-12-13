@@ -2,6 +2,13 @@
 
 Updated 2026-12-13, Lima. Binding source: CGO_V2_MASTER_PLAN.md D01–D78.
 
+Amended by approved D79: a default-off explicit TiDB elevated-account flag may permit root for
+fixed parameterized Motos reads/necessary metadata/transaction control only. No source writes,
+arbitrary SQL, migrations/grant changes/write probes. TLS/bounds/secrets protections remain.
+Root lacks database-enforced write protection; dedicated SELECT-only credentials remain the
+default and can replace root by configuration alone. Live checks await the new local file.
+M4/M5/M6 components may proceed independently with representative fixtures while that gate waits.
+
 ## M0 discovery result
 
 Discovery deliverables are complete for the accessible repository. This is source discovery,
