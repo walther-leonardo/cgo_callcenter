@@ -1,6 +1,6 @@
 # CGO Call Center V2 — Master Plan
 
-**Updated:** 2026-12-13 | **Status:** Business requirements approved (D78); ready for Work technical discovery and implementation launch; production cutover not authorized
+**Updated:** 2026-12-13 | **Status:** Business requirements approved (D78); implementation resumed in Codex Local; see progress/report for verified checkpoints; production cutover not authorized
 **Repository:** https://github.com/walther-leonardo/cgo_callcenter
 **Production:** `main` (existing Streamlit application)
 **Development branch:** `feature/cgo-v2` (created from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21`)
@@ -165,10 +165,10 @@ GitHub `main` inspected during conversation; exact commit and local runtime stat
 
 | Milestone | Deliverables | Status |
 |---|---|---|
-| M0 | Verify authorized local root/branch, inspect repository and source contracts, inventory legacy KPIs and tables, prepare detailed technical plan and tests | Business discovery complete; technical discovery pending |
-| M1 | Backend, three isolated databases, authentication, permissions, configuration and test foundation | Not started |
-| M2 | Autos operational monitoring and legacy parity | Not started |
-| M3 | Motos read-only TiDB collector and operational parity | Not started |
+| M0 | Verify authorized local root/branch, inspect repository and source contracts, inventory legacy KPIs and tables, prepare detailed technical plan and tests | Accessible-source discovery complete; live integration validation remains gated |
+| M1 | Backend, three isolated databases, authentication, permissions, configuration and test foundation | Backend foundation implemented/tested; later business configuration and UI pending |
+| M2 | Autos operational monitoring and legacy parity | Partial: cache/API/export adapter, real supplied-export parity; complete monitoring acceptance pending |
+| M3 | Motos read-only TiDB collector and operational parity | Collector fixture-tested against inspected schema; dedicated account/live validation pending |
 | M4 | Historical effectiveness, targets and commissions | Not started |
 | M5 | Responsive Flutter UI and TV | Not started |
 | M6 | Notifications, scheduler reliability and read-only technical monitoring | Not started |
@@ -223,8 +223,8 @@ Record real test commands, environment, commit, pass/fail counts and evidence he
 ## 8. Session handoff and maintenance protocol
 
 **Last confirmed decision:** D78, binding business requirements and autonomous technical decisions.
-**Current phase:** Business planning complete; Work implementation launch pending. No implementation yet.
-**Next action:** Register this document in feature/cgo-v2, verify authorized local root and execution access, reconcile branch changes and begin M0 after the user issues the implementation launch instruction in Work.
+**Current phase:** Codex Local implementation resumed from the existing branch; backend foundation and partial Autos/Motos source work implemented. Detailed evidence and unfinished gates are in the progress/report documents.
+**Next action:** Resume from docs/CGO_V2_IMPLEMENTATION_PROGRESS.md; obtain the dedicated read-only TiDB account, complete live source/parity checks and remaining dependency-ordered milestones. No production cutover authorized.
 
 For each future session:
 1. Read this file first; consult only relevant source files or earlier context if needed to resolve gaps. Treat it as a working record, not a substitute for current code or security checks.

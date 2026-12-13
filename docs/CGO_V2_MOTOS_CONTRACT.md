@@ -67,3 +67,11 @@ Dedicated read-only account, host/port/database, trusted CA, source environment 
 live grants/schema/EXPLAIN/coverage checks and manual identity/workshop configuration are not
 yet available. Static contract discovery is PASS — Live repository read; TiDB connection/data
 validation is NOT RUN/BLOCKED. D70 SQL collection remains read-only and separate from dashboards.
+
+Update after owner assistance: operational source environment confirmed; CA exists in the local
+Citas Motos checkout, whose branch/HEAD match the pinned source. A supplied root username was
+refused; no root connection/password access. Owner is preparing a dedicated SELECT-only account.
+Collector prototype and tests now exist in cgo_v2/tidb.py, with dotenv fields in .env.example.
+Live grants, actual deployed schema/index efficiency and historical coverage remain blocked.
+TiDB documentation states READ ONLY transaction syntax still permits writes; grant verification
+and fixed allowlisted reads are mandatory. Source: https://docs.pingcap.com/tidb/stable/sql-statement-start-transaction/

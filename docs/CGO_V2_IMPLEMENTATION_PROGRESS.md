@@ -1,85 +1,55 @@
 # CGO V2 implementation progress
 
-Updated: 2026-12-13 (Lima). Branch: `feature/cgo-v2`. Binding requirements: `docs/CGO_V2_MASTER_PLAN.md` D01–D78.
+Updated: 2026-12-13 (America/Lima). Branch: feature/cgo-v2.
+Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D78. No main merge, push or deployment.
 
-## Current checkpoint
+## Current verified checkpoint
 
-### Codex Local verified checkpoint — 2026-12-13
+| Milestone | Actual state |
+|---|---|
+| M0 | Accessible repository/UI/KPI/source inventory and detailed technical plan complete; live contracts remain acceptance gates |
+| M1 | Backend foundation implemented: isolated storage, authentication, API permissions, account lifecycle, masters/history/mappings, audited settings, TV credentials, manual backup/restore; full UI/business configuration still depends on later milestones |
+| M2 | Autos cache, aggregate/version/trend, service/channel tables and manual export adapter implemented; real supplied export parity passed; complete dimensions/CloudTalk/browser/live operational acceptance pending |
+| M3 | Actual source schema inspected; read-only collector implemented and fixture-tested; live TiDB account/grants/TLS/query-plan/history validation BLOCKED |
+| M4-M8 | Not started; no effectiveness/commission/Flutter/scheduler/push/full acceptance/deployment completion claim |
 
-- M2 Autos adapter/cache implemented and fixture-validated: atomic snapshots + success
-  checkpoints, empty-vs-missing, idempotence, cancelled/raw delta handling, legacy service/channel
-  tables, aggregate API/ETag/trend and restricted TV read. Retention protects latest and previous
-  successful operational-day samples across long closures. Manual read-only Excel import CLI.
-- Full suite: 62 passed in 24.72s, PASS — Simulated. A V1 reference DB was created only in a
-  temporary directory to run real legacy metric persistence and compare six aggregate metrics;
-  actual V1 data/paths never opened. M2 remains partial (source mappings, full UI/dimension parity,
-  CloudTalk and live export/collection checks pending); current code is not production-ready.
-- Awaiting local TiDB read-only config path/environment confirmation and current ClearMechanic
-  export path/observation time. Continue independent verified-schema M3 fixture work meanwhile.
-- GitHub metadata confirms cgo_callcenter is public. Earlier tracked profile history must be
-  treated as potentially exposed; owner session/credential review and planned reauthentication
-  required. No push or history rewrite was performed.
+## Validation and artifacts
 
-- M1 backend foundation now includes account listing/access changes/deactivation, session
-  revocation, last-Superadmin protection, immutable master IDs, dated agent primary assignments,
-  authorized agent units and exact manual source mappings with nonoverlap/history/audit.
-  Schema 3 supported with pre-migration backups. Master/config features for targets/policies
-  will be added with M4, scheduler/backup schedules with M6; UI still pending.
-- Latest suite: 57 passed in 25.09s (PASS — Simulated). A dropped user-ID return regression
-  was caught and fixed before this passing run. One upstream TestClient deprecation warning.
-- Loopback HTTP smoke passed on Python 3.15.2/Windows build 26300 with a temporary instance;
-  startup 2.4612s; 20 authenticated empty-source status reads mean 8.330ms (min 7.365/max 9.735).
-  Health, first-change, password change, revocation and logout checked over actual HTTP;
-  no external source or V1 runtime. Evidence `CGO_V2_BACKEND_SMOKE.json`.
-- Validated committed foundation f44b2a8; newer lifecycle/master/transport checkpoint staged
-  after verification. Next dependency: M2 isolated snapshot cache and synthetic legacy parity;
-  external source credentials/authentication remain required before live acceptance.
+- Full latest suite: `.venv\Scripts\python.exe -m pytest -q` -> 78 passed in 20.92s, PASS — Simulated. One upstream Starlette/httpx TestClient deprecation warning.
+- `.venv\Scripts\python.exe -m compileall -q cgo_v2 tests scripts`, pip check and git diff --check passed.
+- Actual loopback HTTP smoke passed with synthetic account/empty temporary source cache; current startup 2.221s, 20 authenticated status reads min/mean/max 7.070/10.044/13.543ms. CPU/memory, real workload and V1 performance comparison remain pending. Evidence: CGO_V2_BACKEND_SMOKE.json.
+- Authorized Excel read/parity PASS — Live: supplied Downloads/reporte_cgo_oct_nov_dic.xlsx, 2,881 rows; scheduled 2026-10-01 through 2026-12-30; October/November/December 1,132/1,209/540 rows. 73 cancellations excluded, 2,808 operational. No missing scheduled/creation dates after V2-only header/datetime compatibility fix. Table columns/values match V1 pure business output on populated month samples. Reference cutoff was synthetic noon, not actual export observation time. No permanent source cache populated. Evidence: CGO_V2_AUTOS_EXPORT_VALIDATION.json.
+- Detailed traceability for all 78 decisions: CGO_V2_DECISION_TRACEABILITY.md. Contracts/architecture: CGO_V2_TECHNICAL_PLAN.md, CGO_V2_API.md, CGO_V2_MOTOS_CONTRACT.md. Manual backend setup/recovery: CGO_V2_INSTALLATION.md.
 
-- Latest foundation extension: authenticated FastAPI, Argon2id, hashed opaque sessions,
-  expiry/revocation/first-change, persistent throttling, unit-scoped provisioning, validated
-  audited settings, restricted TV device credentials, cooperative cross-process DB locking,
-  checksum/integrity-verified full backups, fail-closed restore and pre-migration backup.
-  `.venv\Scripts\python.exe -m pytest -q` — 54 passed in 12.50s, PASS — Simulated; one
-  upstream Starlette httpx deprecation warning. Compileall, pip check and diff check pass.
-  Manual backend setup/maintenance documented in `CGO_V2_INSTALLATION.md`.
-- Correction to initial Motos blocker: repository access works; README 404 was absence on
-  main. Implementation schema found on feature/v2-foundation at 3e0cafb7378503e11bd02573ec78fe4471da1681.
-  See `CGO_V2_MOTOS_CONTRACT.md`; live TLS/grants/source environment/coverage still blocked.
-- M1 remains in progress: master history/mappings, broader configuration/account lifecycle,
-  backup scheduling (M6), and integration/UI acceptance are not complete. No M2–M8 completion claim.
-- Last committed checkpoint: f46d5ff (M0). Current changes validated before next scoped commit.
+## Environment and security disposition
 
-- M0 repository discovery completed: `CGO_V2_TECHNICAL_PLAN.md` and reproducible
-  `CGO_V2_BASELINE_INVENTORY.json` (15 V1 source files). Live contracts remain explicit gates.
-- Correct root/remote/feature branch independently verified; prior 8 tests, compileall and
-  diff check passed. Expanded baseline: `.venv\Scripts\python.exe -m pytest -q` — 38 passed,
-  PASS — Simulated. No production process or collector launched.
-- Scoped Git staging approval resolved index.lock restriction; scoped pip approval resolved
-  package access (sandbox DNS returned access denied, outside-sandbox PyPI download succeeded).
-  Installed isolated dependencies in requirements-v2.txt. Flutter CLI verified live: 3.47.0,
-  Dart 3.13.0; no longer stalled with SDK-cache permission.
-- 281 browser-profile files untracked under scoped approval; local Cookies path confirmed
-  present, tracked profile count now zero. Historical exposure remains under review; no push,
-  profile content read, profile deletion or history rewrite.
-- Motos source schema not accessible: no local checkout found, GitHub connector returned
-  404/no matches. Credentials/schema/TLS/read-only grants required before live M3 work.
-- Next: M1 authenticated API and configuration, preserving existing storage/policy foundation.
-- Earlier checkpoint below is retained as handoff history; its environment blockers are
-  superseded by the verified results above. Implementation commit recorded in Git history.
+- Correct Documents project root, origin walther-leonardo/cgo_callcenter and feature/cgo-v2 independently verified. Existing work resumed, not restarted.
+- Git index writes work with scoped elevated Git commands; normal sandbox still makes .git read-only. No protection disabled.
+- Scoped pip access works; earlier sandbox DNS access denial was not an actual internet outage. Dependencies isolated in existing ignored .venv and requirements-v2.txt; V1 requirements unchanged.
+- Flutter --version --machine succeeded with scoped SDK access: Flutter 3.47.0 / Dart 3.13.0. No Flutter app/build/device acceptance yet.
+- 281 pre-existing tracked CloudTalk profile paths removed from Git index; final tracked count zero and local Cookies path still exists. No profile contents read, local authentication profile deleted, history rewritten or sensitive files pushed.
+- GitHub metadata confirms cgo_callcenter is public. Historical profile commits remain potentially exposed; owner must review/revoke CloudTalk sessions and saved credentials with planned production reauthentication. Untracking is not history remediation.
+- V1 application source files checked unchanged against starting commit fb52bba. No V1 scheduler/browser collector was launched by Codex. Live export validation used explicit temporary connection wrappers and cleaned up after completion.
 
-- Milestone: M0 inventory; M1 isolated storage foundation started independently.
-- Completed: verified local Windows filesystem and terminal; identified project root and Git branch/remote; synchronized the attached D78 plan; inspected the Streamlit entry points, processing, matching, effectiveness, CloudTalk, database and scheduler modules; identified tracked browser profile risk. Created three isolated V2 SQLite schemas and server-side permission policy with eight passing tests.
-- In progress: exact KPI/data-contract inventory; remaining M1 authentication, API, permissions and configuration.
-- Files modified: `docs/CGO_V2_MASTER_PLAN.md`, `.gitignore`.
-- Files created: this progress file, `docs/CGO_V2_IMPLEMENTATION_REPORT.md`, `cgo_v2/__init__.py`, `cgo_v2/storage.py`, `cgo_v2/permissions.py`, `tests/test_storage.py`, `tests/test_permissions.py`. Ignored local `.venv` created.
-- Latest successful tests: `.venv\Scripts\python.exe -m unittest discover -s tests -v` — 8 passed (PASS — Simulated); `.venv\Scripts\python.exe -m compileall -q cgo_v2 tests` and `git diff --check` passed. Local access/source inspections PASS — Live.
-- Pending tests: Flutter CLI version (command stalled, cache reports 3.47.0); pytest not installed; API/integration/security/UI and legacy parity not yet tested.
-- Known errors: `git rm --cached` and `git add` both fail because Git cannot create `.git/index.lock` (permission denied), including after verbal user authorization. Pip failed resolving `pypi.org`; retries stopped. This is connectivity, not a software failure.
-- Latest validated Git commit: `fb52bba` (plan only, pre-implementation). No V2 implementation commit.
-- Uncommitted changes: plan synchronization, ignore rule, docs, V2 storage and tests. Verify with `git status --short` before resuming.
-- Blockers: sandbox grants `.git` read only despite user consent, so staging/commits cannot proceed; PyPI DNS currently unavailable. Existing tracked CloudTalk profile has 281 files; local files were neither read nor deleted. Historic commits may already contain sensitive material.
-- Next action: finish exact M0 KPI/contract inventory and M1 authentication/API after dependencies become available. After filesystem grant changes, untrack browser profile from the index without deleting local files, run validation, commit scoped work. Retry package installation only after internet restoration.
+## Required external input and next actions
 
-## Resume procedure
+1. Owner confirmed TiDB source is operational, and will create a dedicated SELECT-only account. Supplied root account was not used; no password/JWT secret was loaded or source connection attempted. Await local credentials file path. Use ignored .env.tidb-readonly fields from .env.example; do not send secrets in chat.
+2. Source local checkout is C:/Users/walth/Documents/FlutterProjects/citas_motos_v2, feature/v2-foundation at 3e0cafb7378503e11bd02573ec78fe4471da1681; CA exists there. No source checkout files modified. Static source contract is known, live deployed schema/coverage is not.
+3. After account path arrives, verify actual TLS cipher, least-privilege grants, schema/index/query plan and Jan-2026 historical coverage with bounded reads only. Never test writes or reuse root/write credentials. Inspect source branch IDs and manually configure source/workshop/agent mapping; do not infer source IDs or historical primary assignments.
+4. Confirm actual observation timestamp before using the historical Excel export as a permanent operational snapshot. It has been validated read-only; no timestamp fabricated.
+5. Complete remaining M2/M3 parity/CloudTalk/noninterfering browser strategy before dependent milestone acceptance; continue M4-M8 per plan and record exact live versus simulated evidence. Historical target/policy inputs, zero-target achievement, monetary tie rounding and other master-plan business ambiguities must not be invented.
 
-Read this file and the implementation report; check `git status --short --branch`, `git log -1 --oneline`, active processes and the current source files. Verify network before remote operations. Preserve all uncommitted work. Repeat only interrupted or invalidated checks. Do not run the legacy scheduler alongside V2 collectors.
+## Git checkpoints
+
+- Starting commit fb52bba: existing D78 plan; implementation uncommitted.
+- f46d5ff: M0 inventory/foundation checkpoint and profile untracking.
+- f44b2a8: authenticated API and recoverable isolated storage.
+- 541d93d: account lifecycle/effective-dated masters and HTTP check.
+- f7c7c2c: Autos cache and synthetic legacy aggregate parity.
+- Latest source/export/collector validation checkpoint: resolve the subsequent feature-branch commit in git log; implementation report records the validated commit reference after commit succeeds.
+
+## Interruption recovery protocol
+
+Read this file, master plan and implementation report completely; inspect git status --short --branch, git log -1, actual source files and relevant active processes. Preserve uncommitted work. Recheck network before remote work; repeat only interrupted/invalidated validation. Never run V1 and V2 browser collectors against a shared writable authentication profile or legacy scheduler.
+
+If internet prevents further progress, preserve this verified checkpoint and wait for `INTERNET RESTORED — RESUME CGO V2`; resume here without repeating validated work. The current live blocker is the dedicated read-only account, not a confirmed internet outage. No routine milestone permission gates. Ask only for actual external credentials/authentication/permissions/material business decisions. Production main merge/cutover/deployment still requires explicit authorization.

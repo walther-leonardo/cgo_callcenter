@@ -1,0 +1,83 @@
+{
+  "status": "PASS — Live",
+  "scope": "Authorized Excel read / isolated business-output parity",
+  "source_filename": "reporte_cgo_oct_nov_dic.xlsx",
+  "sha256": "91ab49ab45264d9864ddd960215f8cf1620f4537c11aec1947e2bbeb839ec639",
+  "raw_rows": 2881,
+  "scheduled_min": "2026-10-01 00:00:00",
+  "scheduled_max": "2026-12-30 00:00:00",
+  "created_min": "2026-05-07 14:03:24.276000",
+  "created_max": "2026-12-12 13:36:13.095000",
+  "missing_scheduled": 0,
+  "missing_created": 0,
+  "scheduled_month_counts": {
+    "2026-10": 1132,
+    "2026-11": 1209,
+    "2026-12": 540
+  },
+  "source_status_counts": {
+    "Orden creada": 2062,
+    "Cliente no llegó": 622,
+    "Sin confirmar": 124,
+    "Cancelada": 73
+  },
+  "operational_after_cancellation_dedup": 2808,
+  "aggregate_parity": true,
+  "tables": {
+    "2026-10-01": {
+      "services": {
+        "rows": 14,
+        "columns": 14,
+        "parity": true
+      },
+      "channels": {
+        "rows": 14,
+        "columns": 11,
+        "parity": true
+      }
+    },
+    "2026-11-02": {
+      "services": {
+        "rows": 12,
+        "columns": 14,
+        "parity": true
+      },
+      "channels": {
+        "rows": 12,
+        "columns": 12,
+        "parity": true
+      }
+    },
+    "2026-12-01": {
+      "services": {
+        "rows": 10,
+        "columns": 12,
+        "parity": true
+      },
+      "channels": {
+        "rows": 10,
+        "columns": 10,
+        "parity": true
+      }
+    },
+    "2026-12-13": {
+      "services": {
+        "rows": 0,
+        "columns": 0,
+        "parity": true
+      },
+      "channels": {
+        "rows": 0,
+        "columns": 0,
+        "parity": true
+      }
+    }
+  },
+  "reference_date": "2026-12-13",
+  "observation_timestamp": "Synthetic noon for comparison only; actual export observation time unknown",
+  "compatibility_fixes": [
+    "Observed alternate advisor header accepted in V2 only",
+    "Excel datetime values preserved before numeric serial conversion"
+  ],
+  "limitations": "Not source completeness or browser collection acceptance; no attendance/commission validation; no permanent source cache populated"
+}

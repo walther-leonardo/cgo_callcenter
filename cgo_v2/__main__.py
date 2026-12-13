@@ -2,7 +2,7 @@
 import argparse
 import getpass
 import sqlite3
-from datetime import datetime
+from datetime import datetime, date, timezone
 from contextlib import closing
 from pathlib import Path
 
@@ -14,12 +14,16 @@ from .storage import DatabaseSet
 
 def main():
     parser = argparse.ArgumentParser(description="CGO V2 isolated instance administration")
-    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos"])
+    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "collect-motos"])
     parser.add_argument("--instance", required=True, type=Path)
     parser.add_argument("--backup", type=Path, help="Backup destination, or verified source for restore")
     parser.add_argument("--confirm-instance", help="Required for restore: exact absolute instance path")
     parser.add_argument("--file", type=Path, help="Read-only ClearMechanic report export")
     parser.add_argument("--observed-at", help="Actual export observation ISO timestamp including UTC offset")
+    parser.add_argument("--credentials",type=Path,help="Dedicated read-only TiDB .env file, kept outside Git")
+    parser.add_argument("--branch-id",type=int,action="append",help="Explicit verified source branch ID; repeat as needed")
+    parser.add_argument("--from-date",type=date.fromisoformat)
+    parser.add_argument("--to-date",type=date.fromisoformat,help="Exclusive range end; at most 31 days per collection")
     args = parser.parse_args()
     root = args.instance.resolve()
     legacy = Path(__file__).resolve().parents[1] / "data"
@@ -53,6 +57,13 @@ def main():
             cache.record_failure(observed,"invalid_export")
             raise RuntimeError("Export rejected; prior valid cache preserved. Verify file/header/observation contract locally.") from None
         print(f"Isolated Autos cache persisted, version {snapshot}; no browser or source writes.")
+    elif args.command == "collect-motos":
+        from .tidb import TiDBSettings, MotosCollector
+        if not args.credentials or not args.branch_id or not args.from_date or not args.to_date:
+            parser.error("--credentials, --branch-id, --from-date and --to-date are required")
+        settings = TiDBSettings.from_file(args.credentials)
+        result = MotosCollector(databases,settings).collect(args.branch_id,args.from_date,args.to_date,datetime.now(timezone.utc))
+        print(f"Complete bounded Motos raw snapshot persisted locally: {result['rows']} rows; no analytical projection until mappings validated.")
     else:
         if args.backup is None:
             parser.error("--backup is required")

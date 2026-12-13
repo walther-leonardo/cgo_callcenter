@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from metricas import agregar_bucket, comparar_snapshots
-from procesamiento import MAPEO_COLUMNAS, cargar_clearmechanic, construir_vista_operativa_citas
+from procesamiento import MAPEO_COLUMNAS, _convertir_fecha_excel, construir_vista_operativa_citas
 from reportes import construir_reporte_canal_agenda, construir_reporte_servicios
 
 from .auth import AccessError
@@ -19,6 +19,52 @@ from .storage import DatabaseSet
 
 LIMA = ZoneInfo("America/Lima")
 COLUMNS = list(MAPEO_COLUMNAS.values())
+
+
+def read_autos_export(path: Path) -> pd.DataFrame:
+    """Preserve V1 normalization, accepting the independently observed advisor header.
+
+    V1 remains unchanged. Two advisor headers are ambiguous and rejected rather than guessed.
+    """
+    frame = pd.read_excel(path)
+    alternate = "CITA - ASESOR DE SERVICIO"
+    canonical = "ASESOR DE SERVICIO"
+    if alternate in frame and canonical in frame:
+        raise ValueError("Ambiguous advisor columns")
+    if alternate in frame:
+        frame = frame.rename(columns={alternate:canonical})
+    missing = set(MAPEO_COLUMNAS) - set(frame.columns)
+    if missing:
+        raise ValueError("Missing ClearMechanic headers")
+    frame = frame[list(MAPEO_COLUMNAS)].rename(columns=MAPEO_COLUMNAS).copy()
+    frame["id_cita"] = pd.to_numeric(frame.id_cita,errors="coerce")
+    frame = frame.loc[frame.id_cita.notna()].copy()
+    frame["id_cita"] = frame.id_cita.astype(int)
+    scheduled = parse_export_dates(frame.fecha_programada)
+    frame["fecha_programada"] = scheduled.dt.normalize()
+    frame["hora_programada"] = scheduled.dt.strftime("%H:%M")
+    frame["fecha_creacion"] = parse_export_dates(frame.fecha_creacion)
+    for column in ("estatus_cita","motivo_visita","origen_cita","persona_agenda","nombre","celular","asesor_servicio","modelo","placa"):
+        frame[column] = frame[column].astype("string").str.strip()
+    frame["kilometraje"] = pd.to_numeric(frame.kilometraje,errors="coerce")
+    frame = normalize(frame)
+    if not frame.empty and frame.fecha_programada.isna().all():
+        raise ValueError("Export contains no valid scheduled dates")
+    return frame.sort_values(["fecha_programada","hora_programada"]).reset_index(drop=True)
+
+
+def parse_export_dates(series: pd.Series) -> pd.Series:
+    # pd.to_numeric(datetime64) returns epoch units; those are not Excel day serials.
+    # Keep actual datetimes, and apply the legacy serial/text parser only to other values.
+    if pd.api.types.is_datetime64_any_dtype(series.dtype):
+        return pd.to_datetime(series,errors="coerce")
+    result = pd.Series(pd.NaT,index=series.index,dtype="datetime64[ns]")
+    actual = series.map(lambda value:isinstance(value,(datetime,date,pd.Timestamp)))
+    if actual.any():
+        result.loc[actual] = pd.to_datetime(series.loc[actual],errors="coerce")
+    if (~actual).any():
+        result.loc[~actual] = _convertir_fecha_excel(series.loc[~actual])
+    return result
 
 
 def normalize(raw: pd.DataFrame) -> pd.DataFrame:
@@ -70,7 +116,7 @@ class AutosCache:
         self.databases = databases
 
     def import_excel(self, path: Path, observed_at: datetime) -> int:
-        return self.persist(cargar_clearmechanic(path),observed_at)
+        return self.persist(read_autos_export(path),observed_at)
 
     def persist(self, raw: pd.DataFrame, observed_at: datetime) -> int:
         if observed_at.tzinfo is None or observed_at.utcoffset() is None:

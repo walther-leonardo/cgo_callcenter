@@ -68,7 +68,7 @@ def main():
                     assert client.get("/api/v2/units/autos/status").status_code == 401
                     assert client.post("/api/v2/auth/logout",headers=headers).status_code == 204
                     assert client.get("/api/v2/auth/me",headers=headers).status_code == 401
-                report = {"status":"PASS — Simulated data / Live loopback HTTP", "python":platform.python_version(),
+                report = {"status":"PASS — Simulated", "transport_status":"PASS — Live", "scope":"Synthetic data over real loopback HTTP", "python":platform.python_version(),
                     "os":platform.platform(),"dataset":"1 synthetic account, empty source cache, three temporary DBs",
                     "startup_seconds":round(startup,4),"authenticated_status_requests":20,
                     "status_latency_ms":{"min":round(min(durations),3),"mean":round(sum(durations)/20,3),"max":round(max(durations),3)},

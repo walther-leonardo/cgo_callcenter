@@ -127,3 +127,33 @@ Failed imports mark structured source error and retain the previous valid state.
 rows remain in snapshots; active KPI counts use the unchanged legacy deduplication rules.
 Read aggregate/version/trend and authorized service/channel tables through the API contract.
 This adapter is not live browser-collection acceptance or complete M2 dashboard parity.
+
+## M3 dedicated read-only TiDB collector checkpoint
+
+The inspected schema is on Citas Motos `feature/v2-foundation`; see CGO_V2_MOTOS_CONTRACT.md.
+Do not use the source application's root account or JWT secret. Prepare a dedicated account
+with SELECT-only grants for appointments/branches (and schema metadata visibility), trusted
+CA certificate and hostname verification. Copy only the non-secret field names from
+`.env.example` into an ignored `.env.tidb-readonly` file; populate it locally. Set the explicit
+source environment after verifying the intended database. CGO never creates users/grants or
+changes source indexes/schema. A root or unverifiable/write-capable account is rejected.
+
+Collector preflight checks TLS cipher, SHOW GRANTS, required columns and an actual EXPLAIN.
+Source query-plan efficiency and complete history still need live review before enabling
+periodic collection. TiDB READ ONLY transaction syntax does not itself prohibit writes;
+dedicated verified privileges and fixed allowlisted reads are the safeguards. Source pages
+share a transaction snapshot and roll back on exit; local checkpoint advances after complete
+atomic persistence only. No source transaction writes are issued.
+
+Manual command, after credentials/schema/branch identifiers and query plan are validated:
+
+```powershell
+.venv\Scripts\python.exe -m cgo_v2 collect-motos --instance instances/development --credentials .env.tidb-readonly --branch-id <verified-ID> --from-date <YYYY-MM-DD> --to-date <exclusive-YYYY-MM-DD>
+```
+
+Repeat --branch-id for explicitly mapped branches; do not infer IDs from seed order. Maximum
+window is 31 days; use month-by-month historical reads. Page/row bounds prevent unbounded
+collection; interrupted pages preserve previous cache/checkpoint. Raw cancellations,
+rescheduling lineage and missing historical times remain unchanged. No Motos analytical
+results are shown until manual master/service mappings and effectiveness semantics are
+validated. Existing other source databases continue independently.

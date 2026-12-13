@@ -1,5 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
+from contextlib import closing, contextmanager
 import json
+import sqlite3
 from unittest.mock import patch
 
 import pandas as pd
@@ -9,7 +11,7 @@ import database
 import metricas
 from procesamiento import MAPEO_COLUMNAS
 
-from cgo_v2.operational import AutosCache, normalize
+from cgo_v2.operational import AutosCache, normalize, read_autos_export, parse_export_dates
 from cgo_v2.storage import DatabaseSet
 from test_api import BASE, environment, ready, login, create_user, TEMP_PASSWORD, NEW_PASSWORD
 
@@ -20,6 +22,29 @@ def appointment(identifier, **changes):
         persona_agenda="Synthetic unknown",fecha_creacion="2026-12-01",nombre="Fixture",
         celular=f"999000{identifier:03d}",asesor_servicio="Synthetic advisor",modelo="Fixture",placa=f"FIX{identifier:03d}",kilometraje=100)
     return {**row,**changes}
+
+
+def test_excel_datetime_and_serial_headers_preserve_actual_values(tmp_path):
+    expected = pd.Timestamp("2026-12-13 14:30:00")
+    serial = (expected-pd.Timestamp("1899-12-30"))/pd.Timedelta(days=1)
+    for values in ([expected],[serial],[expected,serial]):
+        result = parse_export_dates(pd.Series(values))
+        assert result.notna().all()
+        assert all(abs((value-expected).total_seconds()) < .001 for value in result)
+    assert abs((parse_export_dates(pd.Series([serial])).iloc[0]-expected).total_seconds()) < .001
+    assert parse_export_dates(pd.Series([expected])).iloc[0] == expected
+    raw = appointment(1,fecha_programada=expected,fecha_creacion=pd.Timestamp("2026-12-01 12:15:00"))
+    frame = pd.DataFrame([raw]).rename(columns={v:k for k,v in MAPEO_COLUMNAS.items()})
+    alternate = tmp_path / "alternate.xlsx"
+    frame.rename(columns={"ASESOR DE SERVICIO":"CITA - ASESOR DE SERVICIO"}).to_excel(alternate,index=False)
+    normalized = read_autos_export(alternate)
+    assert normalized.fecha_programada.iloc[0] == expected.normalize()
+    assert normalized.hora_programada.iloc[0] == "14:30"
+    assert normalized.fecha_creacion.iloc[0] == pd.Timestamp("2026-12-01 12:15:00")
+    ambiguous = frame.assign(**{"CITA - ASESOR DE SERVICIO":"Fixture"})
+    ambiguous.to_excel(tmp_path / "ambiguous.xlsx",index=False)
+    with pytest.raises(ValueError,match="Ambiguous"):
+        read_autos_export(tmp_path / "ambiguous.xlsx")
 
 
 def test_snapshot_atomicity_idempotence_failure_restart_and_unit_isolation(tmp_path):
@@ -58,8 +83,14 @@ def test_full_legacy_metric_persistence_parity_on_isolated_fixture(tmp_path):
     inputs = [pd.DataFrame([appointment(1),appointment(2)]),
         pd.DataFrame([appointment(1,fecha_programada="2026-12-15",hora_programada="10:00"),
                       appointment(2,estatus_cita="CANCELADA"),appointment(3)])]
-    # This patch redirects every legacy get_connection to a new synthetic DB, never V1 data.
-    with patch.object(database,"DATABASE_PATH",tmp_path / "v1-reference" / "fixture.db"):
+    @contextmanager
+    def reference_connection():
+        with closing(sqlite3.connect(tmp_path / "v1-reference.db")) as connection:
+            with connection:
+                yield connection
+
+    # Patch both imported references and close every temporary connection on Windows.
+    with patch.object(database,"get_connection",reference_connection), patch.object(metricas,"get_connection",reference_connection):
         database.inicializar_base()
         for index, raw in enumerate(inputs):
             observed = datetime(2026,12,13,8,index*5,tzinfo=timezone(timedelta(hours=-5)))
@@ -113,6 +144,20 @@ def test_retention_protects_previous_successful_day_after_long_closure(tmp_path)
     assert cache.cleanup(date(2027,1,20),7) == 2
     with db.connect("autos") as connection:
         assert [r[0] for r in connection.execute("SELECT business_date FROM operational_snapshots ORDER BY business_date")] == ["2026-12-03","2026-12-20"]
+
+
+def test_previous_day_trend_uses_prior_cutoff_without_lookahead(tmp_path):
+    db = DatabaseSet(tmp_path / "instance")
+    db.initialize()
+    cache = AutosCache(db)
+    tz = timezone(timedelta(hours=-5))
+    cache.persist(pd.DataFrame([appointment(1)]),datetime(2026,12,10,8,tzinfo=tz))
+    cache.persist(pd.DataFrame([appointment(1),appointment(2)]),datetime(2026,12,10,9,tzinfo=tz))
+    cache.persist(pd.DataFrame([appointment(1)]),datetime(2026,12,13,8,30,tzinfo=tz))
+    trend = cache.trend()
+    assert trend["previous_day"] == "2026-12-10"
+    assert trend["comparison"]["previous"] == 0
+    assert trend["comparison"]["reference_observed_at"].endswith("13:00:00+00:00")
 
 
 def test_operational_api_etag_viewer_table_denial_tv_and_failure_state(environment):

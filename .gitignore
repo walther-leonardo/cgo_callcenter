@@ -292,3 +292,7 @@ Thumbs.db
 RESTORE_INCOMPLETE
 instances/
 backups/
+.env.*
+!.env.example
+*.local.json
+*.secrets.json

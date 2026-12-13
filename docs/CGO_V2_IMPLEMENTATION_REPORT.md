@@ -1,6 +1,67 @@
 # CGO V2 implementation report
 
-Updated: 2026-12-13 (Lima). Status: M0 discovery in progress; no deployment or production cutover.
+Updated: 2026-12-13 (Lima). Status: M0 discovery complete; M1 foundation implemented;
+M2 partial and M3 collector fixture-validated; M4–M8 not started. No production cutover.
+
+## Latest validated source and collector checkpoint
+
+Final checkpoint suite: **78 passed in 20.92s, PASS — Simulated**, one upstream TestClient
+deprecation warning; compilation, dependency consistency and diff checks passed. Current
+loopback rerun (temporary empty-cache instance): startup 2.221s, 20 status reads min/mean/max
+7.070/10.044/13.543ms. Latest sanitized JSON artifacts carry these results. Earlier counts and
+measurements below are historical runs, not additional tests or claims of broader acceptance.
+Final V1 source diff against fb52bba is empty; tracked CloudTalk profile count zero and local
+Cookies path still exists. No main merge, push, source writes or production deployment.
+
+Decision-by-decision status: [CGO_V2_DECISION_TRACEABILITY.md](CGO_V2_DECISION_TRACEABILITY.md).
+Earlier sections below are chronological evidence; later verified checkpoints supersede them.
+Validated commits before this checkpoint: f46d5ff (M0/profile untracking), f44b2a8 (auth/storage),
+541d93d (lifecycle/masters), f7c7c2c (Autos cache). No push/main merge/deployment.
+
+Authorized live Excel read: `reporte_cgo_oct_nov_dic.xlsx`, SHA-256
+91ab49ab45264d9864ddd960215f8cf1620f4537c11aec1947e2bbeb839ec639.
+2,881 rows; scheduled 2026-10-01 through 2026-12-30; creation 2026-05-07 through 2026-12-12.
+October/November/December scheduled counts 1,132/1,209/540. 73 Cancelada rows excluded,
+2,808 remain under operational deduplication. No missing scheduled/creation dates after
+the V2 compatibility fix. These observed rows do not prove complete monthly source coverage.
+
+Live file exposed alternate advisor header `CITA - ASESOR DE SERVICIO` and a legacy parser
+defect: pandas datetime64 values become epoch numbers under to_numeric, then overflow when
+misread as Excel day serials. V2 accepts the observed unambiguous header and preserves actual
+datetimes before applying legacy numeric/text conversion. Business date values are retained;
+V1 is unchanged. Tests cover numeric/datetime/mixed dates and ambiguous headers. The initial
+all-NaT diagnostic failed and was corrected; it is not reported as success.
+
+`.venv\Scripts\python.exe scripts/validate_autos_export.py --file <authorized-export> --reference-date 2026-12-13 --out docs/CGO_V2_AUTOS_EXPORT_VALIDATION.json`
+passed aggregate parity against actual V1 metric persistence and complete service/channel
+table column/value parity for populated October/November/December samples plus an empty-date
+sample. All reference/cache DBs were temporary; the actual export was read only; persisted
+evidence contains aggregates/hash only. Noon on the reference date was a synthetic comparison
+cutoff, not a claimed export observation time. The first diagnostic cleanup failed because
+V1 connection contexts do not close connections; the harness now explicitly closes both
+imported connection references and the rerun completed. No permanent source cache was populated.
+
+M3 `tidb.py` is implemented against the inspected actual schema: dedicated account guard,
+TLS CA/identity verification, no LOCAL INFILE, read/connect timeouts, fail-closed grant checks,
+metadata contract, EXPLAIN preflight, bounded branch/date/keyset queries, consistent transaction
+snapshot, cancellation/rescheduling/missing-time preservation, atomic local Motos cache and
+failure/checkpoint isolation. The collector issues fixed reads/metadata/transaction control,
+no source DDL/DML. TiDB READ ONLY syntax is explicitly not relied upon for write protection.
+PyMySQL 1.2.4 and python-dotenv 1.2.4 are isolated V2 dependencies; JWT secret is not loaded.
+13 initial collector tests passed; full suite at that stage: 76 passed in 23.71s, PASS — Simulated.
+An additional local credential parser test was added afterward; final total is recorded in
+the progress checkpoint. Actual TiDB TLS/grants/schema/query plan/coverage remain NOT RUN.
+
+Owner confirmed the specified database is operational. Supplied username was a root account;
+CGO did not load its password, connect with it, attempt source writes or create source users.
+Owner will create a dedicated SELECT-only account and provide a local file path. Source CA and
+local Citas Motos checkout were verified present; checkout branch/commit matches inspected
+feature/v2-foundation at 3e0cafb. No files in that application were modified.
+
+Remaining gates: dedicated account/live source verification; manual agent/workshop/service
+mapping; independent browser strategy, CloudTalk/Databricks authentication; full M2/M3 parity;
+M4 targets/history/commission workflows and unresolved business inputs; Flutter, notifications,
+scheduler, full performance/security/device tests and installation/business acceptance.
 
 ## Codex Local resumption verification — 2026-12-13
 
