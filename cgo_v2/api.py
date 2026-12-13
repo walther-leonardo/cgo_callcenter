@@ -1,0 +1,274 @@
+"""CGO V2 API factory; never launches collectors or opens V1 databases."""
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import sqlite3
+from pathlib import Path
+from typing import Literal
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
+from pydantic import Field
+
+from .auth import AccessError, IdentityService, Session, audit, digest
+from .permissions import allowed
+from .settings import CATALOG, StrictModel, validate_setting
+from .storage import DatabaseSet
+
+UnitName = Literal["autos", "motos"]
+RoleName = Literal["superadmin", "admin", "supervisor", "viewer"]
+
+
+class Login(StrictModel):
+    username: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.-]+$")
+    password: str = Field(min_length=1, max_length=256, repr=False)
+
+
+class ChangePassword(StrictModel):
+    current_password: str = Field(min_length=1, max_length=256, repr=False)
+    new_password: str = Field(min_length=12, max_length=256, repr=False)
+
+
+class ResetPassword(StrictModel):
+    password: str = Field(min_length=12, max_length=256, repr=False)
+
+
+class NewUser(Login):
+    role: RoleName
+    units: list[UnitName] = Field(max_length=2)
+    agent_id: int | None = Field(default=None, gt=0)
+
+
+class NewAgent(StrictModel):
+    display_name: str = Field(min_length=1, max_length=120)
+    primary_unit: UnitName
+
+
+class SettingChange(StrictModel):
+    value: dict
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class NewDevice(StrictModel):
+    label: str = Field(min_length=1, max_length=120)
+    unit: UnitName
+    lifetime_days: int = Field(default=90, ge=1, le=365)
+
+
+def create_app(instance_root: Path, *, identity: IdentityService | None = None) -> FastAPI:
+    """Explicit isolated instance; initialization/migration is a separate host command."""
+    databases = DatabaseSet(Path(instance_root).resolve())
+    legacy_data = Path(__file__).resolve().parents[1] / "data"
+    if databases.root == legacy_data or databases.root.is_relative_to(legacy_data):
+        raise ValueError("V2 instance must be separate from legacy data")
+    for name in ("config", "autos", "motos"):
+        if not databases.path(name).is_file():
+            raise RuntimeError("Initialize the isolated V2 instance before serving")
+        with databases.connect(name) as connection:
+            if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
+                raise RuntimeError("Run host-only schema migration before serving")
+    identity = identity or IdentityService(databases)
+    if identity.databases.root.resolve() != databases.root:
+        raise ValueError("Identity service must use the same isolated instance")
+    app = FastAPI(title="CGO V2", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.identity = identity
+    prefix = "/api/v2"
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        if request.headers.get("content-length", "0").isdigit() and int(request.headers.get("content-length", "0")) > 16384:
+            return JSONResponse({"detail": "Solicitud demasiado grande"}, status_code=413)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    @app.exception_handler(AccessError)
+    async def access_error(request: Request, error: AccessError):
+        headers = {"Retry-After": str(error.retry_after)} if error.retry_after else {}
+        if error.status == 401:
+            headers["WWW-Authenticate"] = "Bearer"
+        return JSONResponse({"detail": error.message}, status_code=error.status, headers=headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, error: RequestValidationError):
+        # Default validation includes input values, potentially passwords. Strip them.
+        return JSONResponse({"detail": [{"loc": list(e["loc"]), "type": e["type"]}
+                                        for e in error.errors()]}, status_code=422)
+
+    @app.exception_handler(sqlite3.Error)
+    async def database_error(request: Request, error: sqlite3.Error):
+        return JSONResponse({"detail": "Servicio temporalmente no disponible"}, status_code=503)
+
+    def session(request: Request) -> Session:
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer":
+            raise AccessError(401, "Sesión requerida")
+        return identity.authenticate(token)
+
+    def ready(current: Session = Depends(session)) -> Session:
+        if current.must_change_password:
+            raise AccessError(403, "Debe cambiar su contraseña")
+        return current
+
+    def require(current: Session, action: str, unit: str):
+        if not allowed(current.principal, action, unit):
+            raise AccessError(403, "Acceso denegado")
+
+    @app.get(prefix + "/health")
+    def health():
+        return {"service": "cgo-v2", "status": "ok"}
+
+    @app.post(prefix + "/auth/login")
+    def login(data: Login, request: Request):
+        return identity.login(data.username, data.password, request.client.host if request.client else "unknown")
+
+    @app.get(prefix + "/auth/me")
+    def me(current: Session = Depends(session)):
+        return dict(user_id=current.principal.user_id, role=current.principal.role,
+                    units=sorted(current.principal.units), agent_id=current.principal.agent_id,
+                    must_change_password=current.must_change_password)
+
+    @app.post(prefix + "/auth/password", status_code=204)
+    def password(data: ChangePassword, current: Session = Depends(session)):
+        identity.change_password(current, data.current_password, data.new_password)
+        return Response(status_code=204)
+
+    @app.post(prefix + "/auth/logout", status_code=204)
+    def logout(current: Session = Depends(session)):
+        identity.logout(current)
+        return Response(status_code=204)
+
+    @app.post(prefix + "/users", status_code=201)
+    def users(data: NewUser, current: Session = Depends(ready)):
+        return {"id": identity.create_user(current.principal, data.username, data.password, data.role,
+                                           set(data.units), data.agent_id)}
+
+    @app.post(prefix + "/users/{user_id}/reset-password", status_code=204)
+    def reset(user_id: int, data: ResetPassword, current: Session = Depends(ready)):
+        identity.reset_password(current.principal, user_id, data.password)
+        return Response(status_code=204)
+
+    @app.post(prefix + "/agents", status_code=201)
+    def agents(data: NewAgent, current: Session = Depends(ready)):
+        require(current, "business_rules", data.primary_unit)
+        if not data.display_name.strip():
+            raise AccessError(422, "Nombre requerido")
+        with databases.connect("config") as connection:
+            cursor = connection.execute("INSERT INTO agents(display_name,primary_unit) VALUES (?,?)",
+                                        (data.display_name.strip(), data.primary_unit))
+            agent_id = cursor.lastrowid
+            audit(connection, int(identity.clock()), current.principal.user_id, "agent_created", f"agent:{agent_id}",
+                  after=data.model_dump())
+            connection.commit()
+        return {"id": agent_id}
+
+    @app.get(prefix + "/units/{unit}/settings")
+    def settings(unit: UnitName, current: Session = Depends(ready)):
+        require(current, "business_rules", unit)
+        result = {name: {"value": model().model_dump(), "configured": False} for name, model in CATALOG.items()}
+        with databases.connect("config") as connection:
+            for name, value, updated_at, updated_by in connection.execute(
+                "SELECT name,value_json,updated_at,updated_by FROM settings WHERE unit=?", (unit,),
+            ):
+                if name in CATALOG:
+                    result[name] = dict(value=json.loads(value), configured=True, updated_at=updated_at, updated_by=updated_by)
+        return result
+
+    @app.put(prefix + "/units/{unit}/settings/{name}")
+    def update_setting(unit: UnitName, name: str, data: SettingChange, current: Session = Depends(ready)):
+        require(current, "schedules" if name == "appointment_schedule" else "business_rules", unit)
+        if not data.reason.strip():
+            raise AccessError(422, "Motivo requerido")
+        value = validate_setting(name, data.value)
+        now = int(identity.clock())
+        with databases.connect("config") as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            before = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name=?", (unit,name)).fetchone()
+            connection.execute(
+                "INSERT INTO settings VALUES (?,?,?,?,?) ON CONFLICT(unit,name) DO UPDATE SET "
+                "value_json=excluded.value_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by",
+                (unit,name,json.dumps(value),str(now),current.principal.user_id),
+            )
+            audit(connection, now, current.principal.user_id, "setting_changed", f"{unit}:{name}",
+                  before=json.loads(before[0]) if before else None, after={"value":value,"reason":data.reason.strip()})
+            connection.commit()
+        return {"value":value,"updated_at":str(now)}
+
+    @app.get(prefix + "/units/{unit}/status")
+    def status(unit: UnitName, current: Session = Depends(ready)):
+        require(current, "aggregate", unit)
+        with databases.connect(unit) as connection:
+            rows = connection.execute("SELECT source,last_success_at,last_attempt_at,state FROM source_status ORDER BY source").fetchall()
+        return {"sources": [dict(zip(("source","last_success_at","last_attempt_at","state"),row)) for row in rows]}
+
+    @app.get(prefix + "/units/{unit}/integrations")
+    def integrations(unit: UnitName, current: Session = Depends(ready)):
+        require(current, "integration_status", unit)
+        with databases.connect(unit) as connection:
+            rows = connection.execute("SELECT source,last_success_at,last_attempt_at,state,error_code,checkpoint FROM source_status ORDER BY source").fetchall()
+        return {"sources": [dict(zip(("source","last_success_at","last_attempt_at","state","error_code","checkpoint"),row)) for row in rows]}
+
+    @app.post(prefix + "/tv/devices", status_code=201)
+    def authorize_device(data: NewDevice, current: Session = Depends(ready)):
+        if current.principal.role != "superadmin":
+            raise AccessError(403, "Acceso denegado")
+        if not data.label.strip():
+            raise AccessError(422, "Nombre requerido")
+        token = secrets.token_urlsafe(32)
+        now = int(identity.clock())
+        expires = now + data.lifetime_days * 86400
+        with databases.connect("config") as connection:
+            cursor = connection.execute(
+                "INSERT INTO tv_devices(label,unit,token_hash,created_at,expires_at,authorized_by) VALUES (?,?,?,?,?,?)",
+                (data.label.strip(), data.unit, digest(token), now, expires, current.principal.user_id),
+            )
+            device_id = cursor.lastrowid
+            audit(connection, now, current.principal.user_id, "tv_authorized", f"tv:{device_id}",
+                  after={"unit":data.unit,"expires_at":expires})
+            connection.commit()
+        return {"id":device_id,"device_token":token,"expires_at":expires,"unit":data.unit}
+
+    @app.delete(prefix + "/tv/devices/{device_id}", status_code=204)
+    def revoke_device(device_id: int, current: Session = Depends(ready)):
+        if current.principal.role != "superadmin":
+            raise AccessError(403, "Acceso denegado")
+        with databases.connect("config") as connection:
+            cursor = connection.execute("UPDATE tv_devices SET revoked_at=? WHERE id=?",
+                                        (int(identity.clock()),device_id))
+            if not cursor.rowcount:
+                raise AccessError(404, "Dispositivo no encontrado")
+            audit(connection, int(identity.clock()), current.principal.user_id, "tv_revoked", f"tv:{device_id}")
+            connection.commit()
+        return Response(status_code=204)
+
+    @app.get(prefix + "/tv/units/{unit}/status")
+    def tv_status(unit: UnitName, request: Request):
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not token or len(token) > 256:
+            raise AccessError(401, "Credencial de dispositivo requerida")
+        with databases.connect("config") as connection:
+            device = connection.execute(
+                "SELECT unit FROM tv_devices WHERE token_hash=? AND revoked_at IS NULL AND expires_at>?",
+                (digest(token),int(identity.clock())),
+            ).fetchone()
+        if not device:
+            raise AccessError(401, "Credencial de dispositivo inválida")
+        if device[0] != unit:
+            raise AccessError(403, "Acceso denegado")
+        with databases.connect(unit) as connection:
+            rows = connection.execute("SELECT source,last_success_at,state FROM source_status ORDER BY source").fetchall()
+        return {"unit":unit,"sources":[dict(zip(("source","last_success_at","state"),row)) for row in rows]}
+
+    return app
+
+
+def from_environment() -> FastAPI:
+    root = os.environ.get("CGO_V2_INSTANCE_ROOT")
+    if not root:
+        raise RuntimeError("CGO_V2_INSTANCE_ROOT is required and must identify an isolated V2 instance")
+    return create_app(Path(root))

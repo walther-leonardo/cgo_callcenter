@@ -1,0 +1,58 @@
+# CGO V2 internal API contract
+
+M1 contract specified 2026-12-13 before route implementation. These are local application
+interfaces, not assumed external source endpoints. Base `/api/v2`. JSON requests reject
+extra fields. Identity, role, unit access and own-agent binding come only from persisted
+server-side accounts. All authenticated responses use Cache-Control: no-store.
+
+Authentication uses a random opaque bearer token, returned only on successful login and
+stored as SHA-256 server-side. No authentication cookie, URL token or client-provided role.
+HTTPS is required outside loopback; no permissive CORS. Human sessions expire after eight
+hours, revoked on password change/reset/deactivation. First login permits only me/password/
+logout until password changed. Configurable technical defaults can be revisited without
+altering business permissions. Login throttling persists per normalized username and socket
+address (ignore forwarded address unless a future trusted proxy implementation validates it).
+
+| Method/path | Request / result | Authorization |
+|---|---|---|
+| GET /health | service availability only, no paths/diagnostics | public |
+| POST /auth/login | username,password → access_token,token_type,expires_at,must_change_password | throttled; generic 401 failure |
+| GET /auth/me | user_id,role,units,agent_id,must_change_password | active human session |
+| POST /auth/password | current_password,new_password; revokes all sessions | active human session, including first change |
+| POST /auth/logout | revoke current token, 204 | human session |
+| POST /users | username,password,role,units,agent_id → id | Superadmin; Admin may create Supervisor/Viewer only in own units; Viewer requires valid agent |
+| POST /users/{id}/reset-password | password; force first change, revoke sessions | same provisioning boundary, Admin cannot reset privileged or broader-unit accounts |
+| POST /agents | display_name,primary_unit → immutable id | Superadmin/Admin within unit |
+| GET /units/{unit}/settings | configured values and update metadata | Superadmin/Admin authorized unit |
+| PUT /units/{unit}/settings/{name} | value,reason → saved setting | validated catalog, Superadmin/Admin per type; audited old/new |
+| GET /units/{unit}/status | source freshness timestamps/state; no errors/checkpoints | any authorized human, Viewer requires agent binding |
+| GET /units/{unit}/integrations | technical source state,error code,checkpoint | Superadmin only |
+
+Settings initial catalog: `polling` (operational/cloudtalk/tv 60 sec, effectiveness 300 sec),
+`retention` (operational seven days), and `appointment_schedule` (D71 normal/intensive weekday
+and Saturday windows, Sunday off, Lima). Initial values are technical defaults, not historical
+target/policy inputs. Only Superadmin may change appointment schedules; Admin may change
+authorized unit polling/retention. Unknown names, malformed payloads and out-of-range values
+are rejected. No secrets can be saved in the setting catalog. Later configuration domains
+require explicit schema additions and tests before routes are added.
+
+No operational KPI or individual-results endpoint until cached M2 contracts are implemented;
+do not return fabricated zero data. No run/restart/pause/resume endpoints.
+
+TV provisioning and its aggregate-only freshness contract are implemented together:
+
+| Method/path | Contract | Authorization |
+|---|---|---|
+| POST /tv/devices | label,unit,lifetime_days (default 90, 1–365) → id,device_token,expires_at,unit; token returned once | Superadmin |
+| DELETE /tv/devices/{id} | revoke credential, 204 | Superadmin |
+| GET /tv/units/{unit}/status | unit and source/last_success_at/state only | valid non-revoked device credential for that exact unit |
+
+Device tokens persist server-side as hashes, survive API/browser restart and expire/revoke.
+They cannot authenticate as humans or access configuration, individual/monetary data, exports
+or diagnostics. Human tokens cannot authenticate at TV endpoints. Aggregate KPI routes follow
+with M2 cache contracts. Device provisioning must occur over HTTPS and never through URLs.
+
+Errors: 401 invalid/missing/expired session; 403 role/unit/first-change violation; 404 missing;
+409 uniqueness/state conflict; 422 schema validation; 429 login throttle with Retry-After.
+Passwords never appear in errors/audit. Unexpected database/transport exceptions must remain
+server-side. Account changes audit actor/action/subject/time without password/hash/token.

@@ -4,6 +4,41 @@ Updated: 2026-12-13 (Lima). Status: M0 discovery in progress; no deployment or p
 
 ## Codex Local resumption verification — 2026-12-13
 
+### Backend foundation extension after M0 commit f46d5ff
+
+Added `auth.py`, `api.py`, `settings.py`, `locking.py`, host CLI, API/install contracts and
+schema-2 migration. Reuses original storage/policy package. Implemented authentication and
+forced password change, generic failures, hashed expiring/revocable human/device tokens,
+persistent throttling, scoped user provisioning/reset, agent creation, allowlisted non-secret
+settings with audit, restricted source status/diagnostics and unit-specific TV status.
+There are no process-control or external collection HTTP endpoints.
+
+Backup now serializes all cooperating V2 access across files/processes. A complete manifest
+is written only after three integrity/foreign-key-checked SQLite snapshots. Restore verifies
+hash/schema/integrity before replacement, creates a pre-restore backup, fails closed with
+a recovery marker on interruption and revokes restored human/device tokens. Manual host CLI
+requires a current Superadmin password; restore additionally requires exact instance path.
+Schema-1 migration preserves agent records and backs up first. Daily scheduling/retention
+and alerts remain M6 work. The lock deliberately serializes short DB operations; workload
+performance and noncooperating external-writer behavior remain separate validation gates.
+
+Executed: `.venv\Scripts\python.exe -m pytest -q` → **54 passed in 12.50s, PASS — Simulated**;
+one upstream Starlette warning about future httpx2 TestClient migration. Includes real ASGI
+requests with temporary synthetic DBs, persistent throttle/restart, expired/revoked sessions,
+first-change restrictions, Admin escalation denial, Viewer agent binding/unit isolation,
+secret-free errors/audit, validated setting isolation/audit, TV expiry/revocation/restart and
+human-token separation, migration backup, corruption rejection, concurrent backup locking and
+interrupted-restore recovery. compileall, pip check, git diff --check passed. No claim of
+live external data, device/browser behavior, production deployment or full security acceptance.
+
+Motos discovery correction: repository access confirmed; `main` has planning only and no README.
+Schema/implementation found on `feature/v2-foundation` at 3e0cafb7378503e11bd02573ec78fe4471da1681.
+Contract/lineage/index/history caveats in `CGO_V2_MOTOS_CONTRACT.md`. Static discovery does not
+prove deployed schema, read-only grants or source history. Those live checks remain blocked.
+
+M1 is still in progress; account lifecycle/master mapping/history and later milestone features
+remain unfinished. Installation guide deliberately covers only runnable implemented backend.
+
 This section supersedes prior environment-blocker statements below. M0 discovery deliverables
 are complete for accessible sources; see `CGO_V2_TECHNICAL_PLAN.md` for precise contracts,
 source gates, detailed sequencing and security disposition. The static inventory captures

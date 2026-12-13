@@ -6,6 +6,20 @@ Updated: 2026-12-13 (Lima). Branch: `feature/cgo-v2`. Binding requirements: `doc
 
 ### Codex Local verified checkpoint — 2026-12-13
 
+- Latest foundation extension: authenticated FastAPI, Argon2id, hashed opaque sessions,
+  expiry/revocation/first-change, persistent throttling, unit-scoped provisioning, validated
+  audited settings, restricted TV device credentials, cooperative cross-process DB locking,
+  checksum/integrity-verified full backups, fail-closed restore and pre-migration backup.
+  `.venv\Scripts\python.exe -m pytest -q` — 54 passed in 12.50s, PASS — Simulated; one
+  upstream Starlette httpx deprecation warning. Compileall, pip check and diff check pass.
+  Manual backend setup/maintenance documented in `CGO_V2_INSTALLATION.md`.
+- Correction to initial Motos blocker: repository access works; README 404 was absence on
+  main. Implementation schema found on feature/v2-foundation at 3e0cafb7378503e11bd02573ec78fe4471da1681.
+  See `CGO_V2_MOTOS_CONTRACT.md`; live TLS/grants/source environment/coverage still blocked.
+- M1 remains in progress: master history/mappings, broader configuration/account lifecycle,
+  backup scheduling (M6), and integration/UI acceptance are not complete. No M2–M8 completion claim.
+- Last committed checkpoint: f46d5ff (M0). Current changes validated before next scoped commit.
+
 - M0 repository discovery completed: `CGO_V2_TECHNICAL_PLAN.md` and reproducible
   `CGO_V2_BASELINE_INVENTORY.json` (15 V1 source files). Live contracts remain explicit gates.
 - Correct root/remote/feature branch independently verified; prior 8 tests, compileall and

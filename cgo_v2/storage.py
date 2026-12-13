@@ -12,10 +12,37 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, Literal
 
+from .locking import instance_lock
+
 Unit = Literal["autos", "motos"]
 Database = Literal["config", "autos", "motos"]
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
+_AUTH_SCHEMA = """
+CREATE TABLE sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+);
+CREATE INDEX sessions_user_id ON sessions(user_id);
+CREATE TABLE login_limits (
+    key TEXT PRIMARY KEY,
+    window_start INTEGER NOT NULL,
+    failures INTEGER NOT NULL DEFAULT 0,
+    blocked_until INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE tv_devices (
+    id INTEGER PRIMARY KEY,
+    label TEXT NOT NULL,
+    unit TEXT NOT NULL CHECK (unit IN ('autos','motos')),
+    token_hash TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    revoked_at INTEGER,
+    authorized_by INTEGER NOT NULL REFERENCES users(id)
+);
+"""
 _CONFIG_SCHEMA = """
 CREATE TABLE users (
     id INTEGER PRIMARY KEY,
@@ -91,6 +118,14 @@ class DatabaseSet:
 
     @contextmanager
     def connect(self, database: Database) -> Iterator[sqlite3.Connection]:
+        with instance_lock(self.root):
+            if (self.root / "RESTORE_INCOMPLETE").exists():
+                raise RuntimeError("Restore interrupted; host recovery required before database access")
+            with self._connect(database) as connection:
+                yield connection
+
+    @contextmanager
+    def _connect(self, database: Database) -> Iterator[sqlite3.Connection]:
         path = self.path(database)
         path.parent.mkdir(parents=True, exist_ok=True)
         connection = sqlite3.connect(path, timeout=10)
@@ -104,6 +139,26 @@ class DatabaseSet:
 
     def initialize(self) -> None:
         """Create each database separately; never modify an existing unknown schema."""
+        with instance_lock(self.root):
+            self._initialize()
+
+    def _initialize(self) -> None:
+        # An existing supported set is backed up before the first schema mutation.
+        # Installation/migrations are host-only while API/scheduler are stopped.
+        versions = {}
+        for database in ("config", "autos", "motos"):
+            if self.path(database).is_file():
+                with closing(sqlite3.connect(self.path(database))) as connection:
+                    versions[database] = connection.execute("PRAGMA user_version").fetchone()[0]
+        if any(version > _SCHEMA_VERSION or version not in (1, 2) for version in versions.values()):
+            raise RuntimeError("Existing database has an unknown schema")
+        if versions and set(versions) != {"config", "autos", "motos"}:
+            raise RuntimeError("Incomplete database set; recover the complete instance before initialization")
+        if any(version < _SCHEMA_VERSION for version in versions.values()):
+            from datetime import datetime, timezone
+            from uuid import uuid4
+            label = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            self.backup(self.root.parent / "backups" / f"pre-migration-{label}-{uuid4().hex[:8]}")
         for database in ("config", "autos", "motos"):
             with self.connect(database) as connection:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -111,13 +166,19 @@ class DatabaseSet:
                     raise RuntimeError(f"{database}.db has a newer schema ({version})")
                 if version == _SCHEMA_VERSION:
                     continue
+                if version == 1:
+                    schema = _AUTH_SCHEMA if database == "config" else ""
+                    connection.executescript(
+                        "BEGIN IMMEDIATE;\n" + schema + f"PRAGMA user_version={_SCHEMA_VERSION};\nCOMMIT;"
+                    )
+                    continue
                 if version != 0:
                     raise RuntimeError(f"Unsupported {database}.db schema ({version})")
                 if connection.execute(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
                 ).fetchone()[0]:
                     raise RuntimeError(f"{database}.db contains an unknown schema")
-                schema = _CONFIG_SCHEMA if database == "config" else _UNIT_SCHEMA
+                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA if database == "config" else _UNIT_SCHEMA
                 # executescript commits before running; the explicit transaction ensures
                 # the schema and version become visible together.
                 connection.executescript(
@@ -126,12 +187,21 @@ class DatabaseSet:
 
     def backup(self, destination: Path) -> None:
         """Create consistent local snapshots; refuse to replace an existing backup set."""
+        with instance_lock(self.root):
+            self._backup(destination)
+
+    def _backup(self, destination: Path) -> None:
+        import hashlib
+        import json
         destination = destination.resolve()
         if destination == self.root.resolve():
             raise ValueError("Backup destination must differ from the data directory")
         destination.mkdir(parents=True, exist_ok=True)
         if any((destination / f"{name}.db").exists() for name in ("config", "autos", "motos")):
             raise FileExistsError("Backup set already exists")
+        if (destination / "manifest.json").exists():
+            raise FileExistsError("Backup manifest already exists")
+        manifest = {"format":1,"databases":{}}
         for name in ("config", "autos", "motos"):
             if not self.path(name).is_file():
                 raise FileNotFoundError(self.path(name))
@@ -139,3 +209,74 @@ class DatabaseSet:
                 source.backup(target)
                 if target.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                     raise RuntimeError(f"Backup integrity check failed: {name}")
+                if target.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                    raise RuntimeError(f"Backup foreign key check failed: {name}")
+            manifest["databases"][name] = hashlib.sha256((destination / f"{name}.db").read_bytes()).hexdigest()
+        # A partial backup has no manifest and cannot be restored or counted as successful.
+        (destination / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+    def restore(self, source: Path) -> None:
+        """Host-only complete-set restore; authorize Superadmin before calling.
+
+        All V2 processes must be stopped for manual restore. Cooperative locking is an
+        additional guard. An interrupted swap blocks every subsequent V2 connection.
+        Recovery uses the automatically created pre-restore complete backup; no history
+        or business database outside this explicit instance is modified.
+        """
+        import hashlib
+        import json
+        import os
+        import shutil
+        from uuid import uuid4
+
+        source = source.resolve()
+        if source == self.root.resolve():
+            raise ValueError("Restore source must differ from instance")
+        manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
+        if manifest.get("format") != 1 or set(manifest.get("databases", {})) != {"config","autos","motos"}:
+            raise ValueError("Invalid backup manifest")
+        for name in ("config","autos","motos"):
+            path = source / f"{name}.db"
+            if hashlib.sha256(path.read_bytes()).hexdigest() != manifest["databases"][name]:
+                raise ValueError("Backup checksum mismatch")
+            with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as connection:
+                if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                    raise ValueError("Backup integrity check failed")
+                if connection.execute("PRAGMA user_version").fetchone()[0] != _SCHEMA_VERSION:
+                    raise ValueError("Backup schema must match current instance version")
+                if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                    raise ValueError("Backup foreign key check failed")
+        with instance_lock(self.root):
+            marker = self.root / "RESTORE_INCOMPLETE"
+            if marker.exists():
+                checkpoint = Path(marker.read_text(encoding="utf-8")).resolve()
+                if source != checkpoint:
+                    raise RuntimeError("Interrupted restore must first recover its recorded pre-restore backup")
+            else:
+                checkpoint = self.root.parent / "backups" / f"pre-restore-{uuid4().hex}"
+                self._backup(checkpoint)
+            staged = {}
+            for name in ("config","autos","motos"):
+                target = self.root / f"{name}.{uuid4().hex}.restore"
+                shutil.copy2(source / f"{name}.db", target)
+                if hashlib.sha256(target.read_bytes()).hexdigest() != manifest["databases"][name]:
+                    raise ValueError("Backup changed while staging restore")
+                staged[name] = target
+            marker.write_text(str(checkpoint), encoding="utf-8")
+            try:
+                for name in ("config","autos","motos"):
+                    # Closed connections checkpoint WAL; explicitly truncate before replacement.
+                    with closing(sqlite3.connect(self.path(name))) as connection:
+                        busy, _, _ = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                        if busy:
+                            raise RuntimeError("Database still in use; stop V2 processes before restore")
+                    os.replace(staged[name], self.path(name))
+                with closing(sqlite3.connect(self.path("config"))) as connection:
+                    connection.execute("DELETE FROM sessions")
+                    connection.execute("UPDATE tv_devices SET revoked_at=0 WHERE revoked_at IS NULL")
+                    connection.commit()
+                marker.unlink()
+            except Exception:
+                # Never serve an unverified mixed set after a partial replacement.
+                # Keep marker and complete pre-restore backup for explicit host recovery.
+                raise RuntimeError(f"Restore incomplete; recover from local backup {checkpoint.name}") from None

@@ -22,7 +22,7 @@ class DatabaseSetTests(unittest.TestCase):
         for name in ("config", "autos", "motos"):
             self.assertTrue(self.databases.path(name).is_file())
             with self.databases.connect(name) as connection:
-                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 1)
+                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
 
     def test_unit_rows_and_instances_are_isolated(self):
         with self.databases.connect("autos") as connection:
