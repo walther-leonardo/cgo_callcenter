@@ -1,6 +1,6 @@
 # CGO Call Center V2 — Master Plan
 
-**Updated:** 2026-12-11 | **Status:** Requirements discovery; design not yet approved
+**Updated:** 2026-12-13 | **Status:** Business requirements approved (D78); ready for Work technical discovery and implementation launch; production cutover not authorized
 **Repository:** https://github.com/walther-leonardo/cgo_callcenter
 **Production:** `main` (existing Streamlit application)
 **Development branch:** `feature/cgo-v2` (created from `main` at `2f6657e93732f6d9385ac61c69a660d2c64f6d21`)
@@ -14,13 +14,13 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 
 | ID | Decision | Requirements / implications |
 |---|---|---|
-| D01 | Independent applications | Citas Motos V2 handles appointments; CGO consumes its API and handles analytics. No direct dependency on its production database. |
+| D01 | Independent applications | Citas Motos V2 handles appointments; CGO handles analytics independently; D70 supersedes API-only access with dedicated read-only TiDB SQL access. No transactional writes. |
 | D02 | Separate business units | Autos and Motos have distinct views and business configurations; share processing logic wherever reliable. No consolidated business dashboard required. Physical separation confirmed in D23. |
 | D03 | Flutter Web + Python API | Gradual replacement of Streamlit presentation, preserving applicable Python logic. |
 | D04 | Separate V2 development branch | Keep `main` available for production fixes; develop backend/frontend in `feature/cgo-v2`; review production fixes for propagation. No cutover before validation and approval. |
 | D05 | Automated testing | Assistant/agent runs API tests when execution access exists; pytest and GitHub Actions proposed. User primarily validates business behavior. Cover permissions, calculations, data isolation, invalid requests, failures and regression. |
 | D06 | Isolated development database | Never connect development writes to production. Use isolated copies or fixtures for testing; D16 supersedes any assumption that full legacy history must be migrated. |
-| D07 | Self-hosted infrastructure | Dedicated mini PC, Cloudflare Tunnel, web/API available 24/7 when server and internet are available; configurable collection hours. No Firebase Hosting required. Windows temporarily, Linux intended for permanent server. |
+| D07 | Self-hosted infrastructure | Secondary Windows laptop initially with manual startup (D76); dedicated mini PC and automated startup later. Cloudflare Tunnel; web/API available when host and internet are available. No Firebase Hosting required; Linux intended for permanent server. |
 | D08 | Roles and unit permissions | Superadmin, Admin, Supervisor, Viewer. Viewer cannot export. Enforce role and unit access in API; see updated matrix and D32–D35. |
 | D09 | Local authentication | Username/password, administrator-created accounts, password change at first login, admin reset, secure hashing, rate limiting, session expiry and activity logs. No mandatory 2FA for now. |
 | D10 | Centralized configuration | Manage routine rules, agents, sites, goals, schedules, frequencies and notifications via web UI; validate and audit changes; apply without restart where practical. Secrets stay protected server-side. |
@@ -86,6 +86,17 @@ Build a maintainable, low-cost management platform for PanaAutos Call Center in 
 | D67 | CloudTalk attribution | Calls and duration attributed to primary business unit effective on call date, even during temporary support; preserve historical permanent assignment changes. Appointments/effectiveness attributed to actual unit; commission primary unit only. |
 | D68 | Manual external identifier mapping | Central agent and workshop masters with immutable internal IDs, manually configured source identifiers, prefer stable IDs, validate ambiguity/duplicates and preserve mapping history. Flag unknown identifiers for review; continue valid records without misattribution. No automated matching engine. |
 
+| D69 | Historical Motos appointments | User confirms Citas Motos V2 contains historical appointments; validate coverage and completeness from January 2026, including relevant cancellations/rescheduling and matching window. No separate legacy recovery planned. |
+| D70 | Read-only TiDB integration | Supersedes D01 API-only access. Dedicated least-privilege read-only TiDB account, encrypted connection, secrets outside Git, isolated Python collector, efficient incremental SQL where reliable, local motos.db persistence; no transactional writes or live dashboard queries. |
+| D71 | Independent appointment collection schedules | Autos and Motos independently configurable by Superadmin; identical defaults: weekdays 08:00–17:00 every 5 min, 17:00–19:00 every 3 min; Saturday 08:00–12:00 every 5 min, 12:00–13:00 every 3 min; outside hours disabled. America/Lima. Independent failure isolation. |
+| D72 | Parallel operation and controlled migration | Preserve V1 production during V2 development/testing/business validation; avoid duplicate browser collectors and resource contention. Explicit user approval before cutover; V1 available as fallback. |
+| D73 | Autonomous incremental implementation | Work implements ordered milestones M0–M8, tests, corrects failures, documents and commits validated changes to feature/cgo-v2; no routine milestone approvals. Escalate material blockers, business ambiguity, credentials, major architecture changes or production approval. |
+| D74 | Hybrid testing | Use isolated simulated fixtures first; live tests when access available; distinguish PASS — Live, PASS — Simulated, FAIL and BLOCKED; required live validations before production approval. Continue independent tasks when blocked. |
+| D75 | Measured performance | Measure startup, API/dashboard/filter/report latency and host resource usage when accessible; compare equivalent legacy workload where possible, investigate significant regressions, report conditions and actual results. No arbitrary latency thresholds. |
+| D76 | Manual installation initially | Secondary laptop now; document reproducible manual setup, independent environments/folders, build, startup, tests, configuration, updates and recovery. No hardcoded absolute paths, mandatory Docker, automated deployment scripts or automatic service startup in initial release. Mini PC automation deferred. |
+| D77 | Permanent report and collaborative live validation | Maintain docs/CGO_V2_IMPLEMENTATION_REPORT.md. Work uses authorized local project root connected to repository if available; verify local filesystem/execution access before implementation. Walther assists with credentials/authentication/actions after simulated tests; request specific intervention, evidence and verification steps. Secrets remain local. |
+| D78 | Binding business scope and autonomous technical decisions | Master plan is single source of truth. Work may select libraries, implement/refactor within scope, test/debug/optimize and commit to feature/cgo-v2. Explicit approval for business rules, KPI definitions, commission formulas, permissions, major architecture, additional costs or production deployment. Document out-of-scope ideas for later; no scope creep. |
+
 ### Permissions (D08, D32–D35, D50)
 
 | Permission | Superadmin | Admin | Supervisor | Viewer |
@@ -113,14 +124,14 @@ Superadmin authorizes/revokes restricted TV device credentials; technical job ex
 ## 3. Architecture and data handling
 
 - **Confirmed:** Flutter Web/PWA, Python backend, self-hosted local server, Cloudflare Tunnel, independent worker/scheduler, local authentication, independent development data, Autos/Motos separation.
-- **Proposed technical defaults (not final approvals):** FastAPI, SQLite, APScheduler (already used in V1), Playwright, Caddy, pytest, GitHub Actions, Argon2id, WinSW on Windows and systemd on Linux. Validate browser automation compatibility with background services; do not assume interactive sessions work under service accounts.
+- **Proposed technical defaults (not final approvals):** FastAPI, SQLite, APScheduler (already used in V1), Playwright, Caddy, pytest, GitHub Actions, Argon2id, WinSW on Windows and systemd on Linux (future mini PC migration only; D76 defers service automation). Validate browser automation compatibility with background services; do not assume interactive sessions work under service accounts.
 - One origin for frontend/API preferred. HTTPS, restricted access, protected credentials, backup and recovery required before management rollout. Never put customer data, browser profiles, tokens or credentials in Git.
 - Temporary Windows laptop/PC may be powered off or disconnected. Startup must serve last committed valid data immediately, identify stale sources, resume collection independently, calculate deltas on refresh, and never replace valid data with zeros after a failed job.
-- Operational sources: ClearMechanic (Autos); Citas Motos V2 API (Motos); CloudTalk. Each has independent timestamps, checkpoints, error status and schedules. Default 5-minute normal / 3-minute intensive intervals are proposals based on current scheduling; verify source capacity and limits. Existing weekday hours 08:00–19:00, intensive from 17:00; Saturday 08:00–13:00, intensive from 12:00; Sunday off, all configurable.
+- Operational sources: ClearMechanic (Autos); read-only TiDB SQL collector for Citas Motos V2 (Motos); CloudTalk. Each has independent timestamps, checkpoints, error status and schedules. D71 confirms independent appointment collector schedules with identical 5-minute normal / 3-minute intensive defaults; verify source capacity and limits. Existing weekday hours 08:00–19:00, intensive from 17:00; Saturday 08:00–13:00, intensive from 12:00; Sunday off, all configurable.
 - Effectiveness: Databricks historical initialization, current-period updates at least twice daily, previous-month daily reconciliation and on-demand historical recalculation. Historical corrections may occur; do not assume immutable source rows. Preserve V2 manual overrides, configurations and target history that cannot be reconstructed externally. D25 confirms no legacy migration.
 - Keep compact operational snapshots/events sufficient for today's trend, last successful snapshot, deltas and previous operating-day same-time comparison. No long-term operational reporting. Cleanup must not remove recovery-critical data.
 - Future release only (D38), not initial scope: Whaticket KPI candidates: incoming/outgoing volume, conversations, open/pending/resolved states, first/average response time, agent productivity, backlog, hourly patterns, appointment linkage only if reliably attributable. Separate bot/system events from human activity where available. No claim of inactivity merely from missing events.
-- Push: operational summaries/alerts and technical alerts with configurable recipients, schedules, deduplication and restricted content; predefined catalog and schedules per D55–D57; exact event activation defaults and non-operational push interpretation pending. PWA service worker and target browser compatibility need tests, especially iOS and office TVs.
+- Push: operational summaries/alerts and technical alerts with configurable recipients, schedules, deduplication and restricted content; predefined catalog and schedules per D55–D57; push contains aggregated operational results only; brief Superadmin technical failure alerts retained per D57/D64; other sensitive detail in authenticated web app; event activation defaults to be configured. PWA service worker and target browser compatibility need tests, especially iOS and office TVs.
 
 - Frontend: D60–D63 single responsive Spanish Flutter app, persistent light/dark preference, version-aware periodic polling and schedule-aware per-source freshness. D64–D65 limited retries and read-only technical monitoring; host-only manual intervention. D66–D68 preserve browser CloudTalk collection, historical primary-unit attribution and centralized manual identity mapping.
 
@@ -150,19 +161,21 @@ GitHub `main` inspected during conversation; exact commit and local runtime stat
 - Previous ClearMechanic column header compatibility issue was discussed; resolution not verified here.
 - V2 branch and document verified through GitHub; no V2 implementation, API tests, migration or deployment verified. Existing effectiveness module was never deployed to production, per user.
 
-## 5. Proposed roadmap — not yet approved implementation plan
+## 5. Approved milestone sequence — detailed technical plan to be produced by Work
 
-| Phase | Deliverables | Status |
+| Milestone | Deliverables | Status |
 |---|---|---|
-| 0. Requirements and discovery | Decision register, inspect source contracts and existing rules, resolve open questions, compare architecture approaches, approve design | In progress |
-| 1. Foundation | Create/verify V2 branch, isolated environment and DB, API skeleton, Flutter skeleton, authentication/RBAC, test harness/CI, configuration foundation | Branch and document completed; software not started |
-| 2. Operational monitoring | Normalize sources, Autos parity, Motos API adapter, rolling snapshots, deltas, startup cache, independent scheduler and freshness | Not started |
-| 3. Performance | Databricks effectiveness, preserve attribution, scorecards, target distribution, capacity adjustments, agent master, manual review | Not started |
-| 4. Communication analytics | CloudTalk parity and existing activity indicators only; Whaticket deferred to future release | Not started |
-| 5. Management experience | Desktop/mobile/TV layouts, PWA installability, Web Push, restricted access, export rules | Not started |
-| 6. Operational readiness | Security review, backup/restore, Windows process supervision, Linux migration plan, end-to-end validation and approved cutover | Not started |
+| M0 | Verify authorized local root/branch, inspect repository and source contracts, inventory legacy KPIs and tables, prepare detailed technical plan and tests | Business discovery complete; technical discovery pending |
+| M1 | Backend, three isolated databases, authentication, permissions, configuration and test foundation | Not started |
+| M2 | Autos operational monitoring and legacy parity | Not started |
+| M3 | Motos read-only TiDB collector and operational parity | Not started |
+| M4 | Historical effectiveness, targets and commissions | Not started |
+| M5 | Responsive Flutter UI and TV | Not started |
+| M6 | Notifications, scheduler reliability and read-only technical monitoring | Not started |
+| M7 | Integration, regression, security and performance tests; documentation | Not started |
+| M8 | Manual installation preparation and business validation; parallel operation | Not started |
 
-Sequence is provisional; finalize after design approval. Existing production remains operational and independently maintainable throughout.
+D73 authorizes autonomous technical sequencing within these milestones once launched in Work. Test and document each milestone before proceeding; preserve V1. Dependency-driven ordering may be refined without changing business scope. Mini PC deployment automation and Whaticket are future work, not M8 requirements.
 
 ### Progress register
 | Date | Completed | Evidence / remaining |
@@ -174,6 +187,7 @@ Sequence is provisional; finalize after design approval. Existing production rem
 | 2026-12-10 | D39–D48 confirmed and incorporated in `feature/cgo-v2` | Baseline commit `92a697fa3bd5b4ccd781cf4cc98c80685ab3bc55` and document blob `dfb0c27f6646e250b93c2d60deb1ff837d9fb55b` verified before update. No software implementation or tests run. |
 | 2026-12-11 | D49–D58 confirmed and incorporated in `feature/cgo-v2` | Baseline commit `eaa1d63207923344e6bb184a220776c245d9d532` and document blob `5d45233d2c82479fe1c1ab2d89e97338a8b1bfb3` verified before update. No software implementation or tests run. |
 | 2026-12-11 | D59–D68 confirmed and incorporated in `feature/cgo-v2` | Baseline commit `9352d7f41d3ab240a173c882684e290d14d4f4e5` and document blob `0c05f1e4d9c1327302cc6639a2f05338cb66db25` verified before update. No software implementation or tests run. |
+| 2026-12-13 | D69–D78 confirmed; final planning handoff incorporated in `feature/cgo-v2` | Baseline commit `9ae9dd14424aef9e7faeed52b3596806eb387064` and document blob `e824751bf657a646ee0ad949405fd7bcd517437a` verified before update. Implementation launch awaits separate user instruction. |
 
 ## 6. Validation register
 
@@ -181,7 +195,7 @@ Sequence is provisional; finalize after design approval. Existing production rem
 |---|---|---|
 | V01 | Production repository listing and selected source excerpts | Completed, read-only inspection; not a full audit |
 | V02 | Actual legacy runtime and KPI baseline | Not run |
-| V03 | Citas Motos V2 API contract, including changes/cancellations | Not verified |
+| V03 | TiDB read-only SQL contract, including changes/cancellations | Not verified |
 | V04 | Databricks schemas and effectiveness rules for both units | Not verified in full |
 | V05 | CloudTalk capabilities/rate limits (Whaticket deferred) | Not verified in full |
 | V06 | Automated API and permissions tests | Not implemented or run |
@@ -192,23 +206,23 @@ Sequence is provisional; finalize after design approval. Existing production rem
 
 Record real test commands, environment, commit, pass/fail counts and evidence here once available. Never describe unexecuted tests as passing.
 
-## 7. Open questions / dependencies
+## 7. Implementation verification dependencies (not authorization to invent business rules)
 
 - D22 confirms Motos source; verify actual sector filters, matching fields, historical appointment coverage and exact V1 month attribution.
-- Verify Motos API filtering, update timestamps, cancellation and rescheduling behavior; inspect actual CloudTalk contracts (Whaticket deferred).
+- Verify TiDB tables/columns, read-only grants, encrypted connectivity, indexed queries, update timestamps, cancellation and rescheduling behavior; inspect actual CloudTalk contracts (Whaticket deferred).
 - D23 confirms physical segmentation; finalize schemas, cross-database references and recovery consistency.
 - D39–D48 resolve target allocation, day weights, precision, approved reductions, support and retroactivity. D49–D50 resolve overlap and authority. Remaining: zero-target achievement behavior and exact historical target inputs (especially November).
 - D25 confirms clean start; no legacy records migrated. Verify historical source coverage and commission configuration availability.
 - Closing authority/date, adjustment workflow and visibility confirmed D29–D35; specify formula variable/function allowlist, activation/versioning, rounding, historical policy inputs, historical input availability, pending adjustment supersession/concurrency details, alert detection of older source changes and handling of aggregate privacy in small teams.
-- D55–D58 define notification configuration, operational summary schedules, push privacy and TV content. Finalize event activation defaults, whether non-operational events are in-app only (D57 limits push content), TV credential expiry duration, secure provisioning/revocation details and device compatibility (D59 confirms restricted extended sessions).
-- Verify secure process startup on Windows and Linux, backups, restore and browser session renewal.
-- Finalize design alternatives, approved architecture and detailed implementation/testing plan. No production changes before approval.
+- D55–D58 define notification configuration, operational summary schedules, push privacy and TV content. Finalize event activation defaults within D57/D64 privacy limits, TV credential expiry duration, secure provisioning/revocation details and device compatibility (D59 confirms restricted extended sessions).
+- Verify manual startup on Windows, backups, restore and browser session renewal. Automated service startup/Linux migration are deferred.
+- Work must verify local execution access and source contracts, finalize detailed technical design/test plan, and escalate material business ambiguities. No production changes before approval.
 
 ## 8. Session handoff and maintenance protocol
 
-**Last confirmed decision:** D68, centralized manual external identifier mapping.
-**Current phase:** Requirements discovery / Grill Me; branch and plan setup complete. One material question at a time. No implementation yet.
-**Next recommended action:** Resolve appointment history availability and integration contract requirements (Grill Me Q61), then deployment and technical acceptance requirements; approve design before implementation.
+**Last confirmed decision:** D78, binding business requirements and autonomous technical decisions.
+**Current phase:** Business planning complete; Work implementation launch pending. No implementation yet.
+**Next action:** Register this document in feature/cgo-v2, verify authorized local root and execution access, reconcile branch changes and begin M0 after the user issues the implementation launch instruction in Work.
 
 For each future session:
 1. Read this file first; consult only relevant source files or earlier context if needed to resolve gaps. Treat it as a working record, not a substitute for current code or security checks.
@@ -217,12 +231,12 @@ For each future session:
 4. Keep the document concise and avoid sensitive information. Link detailed design/test evidence when it becomes necessary.
 5. Once the V2 branch exists, maintain this record at `docs/CGO_V2_MASTER_PLAN.md` in that branch. Do not commit it to production `main` without explicit agreement.
 
-**Document delivery status:** D23–D68 recorded in `feature/cgo-v2` at `docs/CGO_V2_MASTER_PLAN.md`. Design approval remains pending.
+**Document delivery status:** Final business plan D01–D78 recorded in `feature/cgo-v2` at `docs/CGO_V2_MASTER_PLAN.md`. Implementation launch awaits separate user instruction; production cutover requires separate approval.
 
 
-## 9. Implementation handoff specification (draft; NOT authorization to implement)
+## 9. Implementation handoff specification (approved business scope; execution starts in Work)
 
-The following six sections consolidate the execution requirements. Unresolved business choices must be settled through Grill Me before the final design is approved. The Work agent may inspect sources and update documentation, but must not infer missing business rules or begin product implementation before approval. Routine reversible technical choices may be delegated after approval.
+The following six sections consolidate approved execution requirements. D78 governs scope; Work may resolve routine reversible technical details autonomously after launch. Escalate material business ambiguities rather than inventing rules. Production cutover requires separate explicit approval.
 
 ### 9.1 Context and objective
 
@@ -230,7 +244,7 @@ Current production: Streamlit operational Autos monitoring, Python collection an
 
 ### 9.2 Architecture and affected files
 
-Confirmed: Flutter Web/PWA, Python API, independent scheduler, three SQLite databases per isolated environment, self-hosted Windows initially then Linux, Cloudflare Tunnel. Proposed paths: `backend/` (API, services, integrations, persistence, tests), `frontend/` (Flutter lib, assets, tests), `docs/`, `.github/workflows/`. Inspect current imports and preserve existing modules wherever practical: `matching_efectividad.py`, `efectividad_reportes.py`, `actualizador_efectividad.py`, `database.py`, `collector.py`, `procesamiento.py`, `metricas.py`, `scheduler.py`, `controlador.py`, `actualizador.py`, `actualizador_cloudtalk.py`, `cloudtalk_dashboard.py`, `app.py`, Databricks diagnostic scripts and dependencies. Proposed dependencies remain those listed in section 3; verify versions and browser compatibility. Environment-variable names are not approved contracts; inventory existing settings first and document actual names for environment selection, database paths, source URLs/tokens, session secret, Databricks access and Web Push keys in a secrets-free example file. Never commit real credentials or profiles. Keep unit identity explicit in API and cross-database references; SQLite cannot enforce ordinary cross-file foreign keys, so validate references in application services and test restore consistency.
+Confirmed: Flutter Web/PWA, Python API, independent scheduler, three SQLite databases per isolated environment, self-hosted secondary Windows laptop with manual setup/startup initially, Cloudflare Tunnel; mini PC automation and eventual Linux migration deferred. Proposed paths: `backend/` (API, services, integrations, persistence, tests), `frontend/` (Flutter lib, assets, tests), `docs/`, `.github/workflows/`. Inspect current imports and preserve existing modules wherever practical: `matching_efectividad.py`, `efectividad_reportes.py`, `actualizador_efectividad.py`, `database.py`, `collector.py`, `procesamiento.py`, `metricas.py`, `scheduler.py`, `controlador.py`, `actualizador.py`, `actualizador_cloudtalk.py`, `cloudtalk_dashboard.py`, `app.py`, Databricks diagnostic scripts and dependencies. Proposed dependencies remain those listed in section 3; verify versions and browser compatibility. Environment-variable names are not approved contracts; inventory existing settings first and document actual names for environment selection, database paths, source URLs/tokens, TiDB read-only host/port/database/user/password and TLS settings, session secret, Databricks access and Web Push keys in a secrets-free example file. Never commit real credentials or profiles. Keep unit identity explicit in API and cross-database references; SQLite cannot enforce ordinary cross-file foreign keys, so validate references in application services and test restore consistency.
 
 ### 9.3 Functional requirements and business rules
 
@@ -255,19 +269,23 @@ Confirmed: Flutter Web/PWA, Python API, independent scheduler, three SQLite data
 - D67: Calls and duration attributed to primary business unit effective on call date, even during temporary support; preserve historical permanent assignment changes. Appointments/effectiveness attributed to actual unit; commission primary unit only.
 - D68: Central agent and workshop masters with immutable internal IDs, manually configured source identifiers, prefer stable IDs, validate ambiguity/duplicates and preserve mapping history. Flag unknown identifiers for review; continue valid records without misattribution. No automated matching engine.
 
+- D69–D71: user confirms historical Motos appointments exist; verify actual coverage, completeness and boundary inputs. Dedicated read-only TLS TiDB collector supersedes Motos API access; use incremental extraction only when reliable, reconcile deletions/cancellations/rescheduling, never query TiDB from dashboard requests. Separate local cache and source health. Identical default appointment schedules per D71, independently configurable.
+- D72: parallel V1/V2 validation with no unnecessary duplicate authenticated browser collections; avoid impacting production or sharing writable databases. Use read-only exports/fixtures or a validated non-interfering collection strategy. V1 remains fallback; no cutover without approval.
+- D76: manual installation/startup/update/recovery on secondary laptop; any directory with isolated DB paths and virtual environment. Automated deployment/service startup deferred to mini PC. No mandatory Docker.
+
 ### 9.4 Data/API/schema contracts (conceptual, not final)
 
 | Contract | Confirmed / proposed behavior | Pending verification |
 |---|---|---|
 | Databricks | shared SAP tables, sector 13 Autos / 14 Motos; parameterized sector and period | exact tables, fields, query predicates, timestamps, source coverage and matching identifiers |
-| Appointments | ClearMechanic Autos; Citas Motos V2 API Motos; read-only | actual API schema, history, cancellation/update semantics, pagination and authentication |
+| Appointments | ClearMechanic Autos; dedicated read-only TiDB SQL Motos; local persistence only | actual SQL schema, history, cancellation/update semantics, stable keys/checkpoints, TLS, read-only grants, indexed bounded queries and connection limits |
 | Matching inputs | normalized plate, appointment ID/number, scheduled date/time, creation time, agent, motives; presence ID, visit date, source | exact types, nulls, time zones, identifiers, source mappings |
 | Matching output | appointment/presence association, level, delta days, agent, conflict/manual status | exact legacy columns, scorecard and commission schema |
 | Shared config DB | users, roles/unit access, restricted TV device credentials, agent/workshop masters and versioned source mappings, targets, schedules, capacity, notifications, versioned commission policies, audit | exact tables, constraints, versioning |
 | Unit DBs | operational snapshots/events, effectiveness detail, synchronization state; commission baseline/adjustment records and historical policy references | exact table definitions, placement and references |
 | API | authenticated unit-scoped reads, authorized configuration writes, exports, read-only freshness/diagnostics and authorized business review actions (no job execution or remote process control) | routes, request/response schemas, HTTP status conventions; specify before coding |
 
-No invented endpoints or SQL columns. Work agent must inspect actual source contracts and produce explicit schemas and fixtures for approval where business semantics differ. Use Lima time for business dates; verify timestamp conversion against existing rules.
+No invented endpoints or SQL columns. TiDB queries must use least privilege, bounded reads and verified source keys; no DDL/DML, write credentials, or unapproved source changes. Validate grants without attempting destructive writes. Work agent must inspect actual source contracts and produce explicit schemas and fixtures for approval where business semantics differ. Use Lima time for business dates; verify timestamp conversion against existing rules.
 
 ### 9.5 Autonomous testing plan
 
@@ -287,11 +305,15 @@ Proposed pytest, Flutter tests and GitHub Actions; actual commands must be docum
 
 Record command, environment, commit, pass/fail/skip totals and actual evidence; do not claim unrun live/device tests passed. No critical regression, security failure or unresolved business-rule discrepancy before acceptance. User reviews business behavior and final rollout.
 
+Additional acceptance gates (D72–D75): preserve all existing indicators/tables/filters/calculations except approved changes; verify historical coverage and commission policy initialization; test TiDB collector using fixtures and authorized live read-only checks, including TLS, grants, cancellation/update reconciliation, missing history, retry/checkpoint and isolation. Measure startup, dashboard/API/filter, monthly effectiveness and historical commission report latency, plus CPU/memory on accessible host; record workload, dataset, environment, actual measurements and equivalent V1 comparison where available. Investigate significant regressions; no invented thresholds. Validate manual installation in a clean independent directory and parallel operation without disrupting V1. Required live checks must pass before production approval. Record each test as PASS — Live, PASS — Simulated, FAIL or BLOCKED (and explicitly note not-run checks); simulated success is not live validation.
+
 ### 9.6 Work protocol and final delivery
 
-1. Read latest master plan and inspect branch status, existing source contracts and baseline. Do not overwrite unrelated commits. Identify discrepancies and resolve business decisions in planning before implementation; use safe technical defaults only for delegated reversible details.
-2. After explicit design approval, write a detailed implementation plan with exact paths, schema migrations, dependencies, contracts, test commands and phase acceptance gates. Work only on feature branch and isolated databases. Implement test-first where practical; run unit, integration and regression tests, investigate failures, record outcomes.
-3. For external credentials or inaccessible runtime, continue independent work with fixtures; report blocked live tests, needed access and precise reproduction steps. Do not bypass permissions or fabricate success. Stop for destructive operations, production deployment, costs, security or unapproved business rule changes. Preserve main.
-4. Report final: branch and commit links, files changed and why, completed requirements/acceptance mapping, exact executed test commands and counts, failed/skipped/blocked tests and reasons, limitations and risks, environment/dependency setup, quick user review steps with expected results, and rollback/recovery instructions. Update progress/validation records. No cutover until user approves.
+1. Verify access to the authorized local project root on Walther's secondary laptop, Git branch/remote, worktree status, and actual local execution capability. GitHub connector access is not proof of local access. Reconcile latest repository plan and preserve unrelated changes. If local access is unavailable, explicitly report the blocker and request the minimum action needed; do not claim local execution. No production writes.
+2. Execute M0–M8 autonomously once launched by the user in Work. Inspect existing code, inventory legacy UI/KPIs, specify real contracts, schemas, exact paths, dependencies, environment variables and test commands. Use safe reversible technical defaults; implement/test/debug/retest per milestone, document evidence and commit validated changes to feature/cgo-v2. No routine approval gates between milestones. Do not silently alter business semantics.
+3. Use isolated fixtures first, then authorized live tests. If credentials/authentication/connectivity are missing, state integration, successful simulated checks, exact required user action, and verification procedure. Walther is available to assist. Keep secrets in local secure configuration, never Git or unnecessary chat. Continue unrelated work when blocked. Escalate material business ambiguity, security/permission changes, major architecture, costs, destructive operations and production deployment; no bypassing permissions or fabricating success.
+4. Provide manual Windows installation documentation for arbitrary independent folders: clone/branch, Python venv/dependencies, Flutter dependencies/build, environment configuration and credentials, three SQLite database initialization, backend/frontend/scheduler startup, external integrations, tests, safe update/backup/restore and troubleshooting. No hardcoded absolute paths or mandatory deployment scripts/Docker. Document Cloudflare Tunnel configuration as applicable; automatic startup and mini PC automation are future work.
+5. Maintain `docs/CGO_V2_IMPLEMENTATION_REPORT.md` with executive summary, decision-by-decision traceability, final architecture and data flows, file changes, exact executed test commands/environments/counts/evidence, live vs simulated vs failed/blocked results, actual performance measurements, security validation, known limitations/technical debt, installation guide references, required user actions, quick independent review steps with expected outcomes, branch and validated commit references, rollback/recovery guidance. Provide executive summary in Work chat. Never equate completed code with validated production readiness.
+6. Preserve V1 throughout development and parallel validation. Only Walther can approve production cutover after mandatory live checks and business review. Record future improvements outside this release without implementing them. Master plan is binding for business rules; D78 grants technical autonomy only within scope.
 
-Planning chat accumulates 5–10 confirmed decisions and delivers updated Markdown to user; Work chat records it in GitHub. Do not commit individual planning decisions from planning chat. This batch contains ten decisions D59–D68, following prior batch D49–D58. Final scope is NOT yet closed.
+Planning completed through D78 on 2026-12-13. This document is the final planning handoff, committed to the feature branch, not evidence of completed implementation. Wait for the user's implementation launch instruction before starting M0. Any subsequent business changes require explicit approval and a new recorded decision. Whaticket, automated deployment and remote recovery controls remain deferred.
