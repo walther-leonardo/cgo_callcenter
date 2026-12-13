@@ -6,6 +6,21 @@ Updated: 2026-12-13 (Lima). Branch: `feature/cgo-v2`. Binding requirements: `doc
 
 ### Codex Local verified checkpoint — 2026-12-13
 
+- M1 backend foundation now includes account listing/access changes/deactivation, session
+  revocation, last-Superadmin protection, immutable master IDs, dated agent primary assignments,
+  authorized agent units and exact manual source mappings with nonoverlap/history/audit.
+  Schema 3 supported with pre-migration backups. Master/config features for targets/policies
+  will be added with M4, scheduler/backup schedules with M6; UI still pending.
+- Latest suite: 57 passed in 25.09s (PASS — Simulated). A dropped user-ID return regression
+  was caught and fixed before this passing run. One upstream TestClient deprecation warning.
+- Loopback HTTP smoke passed on Python 3.15.2/Windows build 26300 with a temporary instance;
+  startup 2.4612s; 20 authenticated empty-source status reads mean 8.330ms (min 7.365/max 9.735).
+  Health, first-change, password change, revocation and logout checked over actual HTTP;
+  no external source or V1 runtime. Evidence `CGO_V2_BACKEND_SMOKE.json`.
+- Validated committed foundation f44b2a8; newer lifecycle/master/transport checkpoint staged
+  after verification. Next dependency: M2 isolated snapshot cache and synthetic legacy parity;
+  external source credentials/authentication remain required before live acceptance.
+
 - Latest foundation extension: authenticated FastAPI, Argon2id, hashed opaque sessions,
   expiry/revocation/first-change, persistent throttling, unit-scoped provisioning, validated
   audited settings, restricted TV device credentials, cooperative cross-process DB locking,

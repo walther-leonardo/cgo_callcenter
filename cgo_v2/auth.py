@@ -6,6 +6,7 @@ import json
 import secrets
 import sqlite3
 import time
+import re
 from dataclasses import dataclass
 from typing import Callable
 
@@ -58,7 +59,7 @@ class IdentityService:
     def bootstrap(self, username: str, password: str) -> int:
         """Host-only, first installation. There is deliberately no bootstrap HTTP route."""
         validate_password(password)
-        if not username.strip() or len(username) > 80:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}",username):
             raise AccessError(422, "Usuario inválido")
         password_hash = self.hasher.hash(password)
         with self.databases.connect("config") as connection:
@@ -176,7 +177,7 @@ class IdentityService:
             raise AccessError(422, "Se requiere una unidad")
         if role == "viewer" and agent_id is None:
             raise AccessError(422, "Viewer requiere agente")
-        if not username.strip() or len(username) > 80:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}",username):
             raise AccessError(422, "Usuario inválido")
         validate_password(password)
         with self.databases.connect("config") as connection:
@@ -198,6 +199,34 @@ class IdentityService:
                   after={"role": role, "units": sorted(units), "agent_id": agent_id})
             connection.commit()
             return user_id
+
+    def update_access(self, actor: Principal, user_id: int, role: str, units: set[str],
+                      agent_id: int | None, active: bool, reason: str):
+        if role not in {"superadmin","admin","supervisor","viewer"} or not units <= {"autos","motos"}:
+            raise AccessError(422,"Rol o unidades inválidos")
+        if not reason.strip() or (role != "superadmin" and not units) or (role == "viewer" and agent_id is None):
+            raise AccessError(422,"Acceso inválido o motivo requerido")
+        with self.databases.connect("config") as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute("SELECT role,agent_id,active FROM users WHERE id=?",(user_id,)).fetchone()
+            existing_units = {r[0] for r in connection.execute("SELECT unit FROM user_units WHERE user_id=?",(user_id,))}
+            if not row or not self.can_manage(actor,row[0],existing_units) or not self.can_manage(actor,role,units):
+                raise AccessError(403,"Acceso denegado")
+            if row[0] == "superadmin" and row[2] and (role != "superadmin" or not active):
+                if connection.execute("SELECT count(*) FROM users WHERE role='superadmin' AND active=1 AND id<>?",(user_id,)).fetchone()[0] == 0:
+                    raise AccessError(409,"Debe conservar un Superadmin activo")
+            if agent_id is not None:
+                agent = connection.execute("SELECT primary_unit,active FROM agents WHERE id=?",(agent_id,)).fetchone()
+                if not agent or not agent[1] or agent[0] not in units:
+                    raise AccessError(422,"Agente no disponible en las unidades solicitadas")
+            connection.execute("UPDATE users SET role=?,agent_id=?,active=? WHERE id=?",(role,agent_id,int(active),user_id))
+            connection.execute("DELETE FROM user_units WHERE user_id=?",(user_id,))
+            connection.executemany("INSERT INTO user_units VALUES (?,?)",[(user_id,unit) for unit in sorted(units)])
+            connection.execute("DELETE FROM sessions WHERE user_id=?",(user_id,))
+            audit(connection,int(self.clock()),actor.user_id,"user_access_changed",f"user:{user_id}",
+                  before={"role":row[0],"agent_id":row[1],"active":bool(row[2]),"units":sorted(existing_units)},
+                  after={"role":role,"agent_id":agent_id,"active":active,"units":sorted(units),"reason":reason.strip()})
+            connection.commit()
 
     def reset_password(self, actor: Principal, user_id: int, password: str):
         validate_password(password)

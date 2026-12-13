@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 import secrets
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import sqlite3
 from pathlib import Path
 from typing import Literal
@@ -16,7 +18,8 @@ from pydantic import Field
 from .auth import AccessError, IdentityService, Session, audit, digest
 from .permissions import allowed
 from .settings import CATALOG, StrictModel, validate_setting
-from .storage import DatabaseSet
+from .storage import DatabaseSet, SCHEMA_VERSION
+from .masters import MasterService, iso_date
 
 UnitName = Literal["autos", "motos"]
 RoleName = Literal["superadmin", "admin", "supervisor", "viewer"]
@@ -45,6 +48,42 @@ class NewUser(Login):
 class NewAgent(StrictModel):
     display_name: str = Field(min_length=1, max_length=120)
     primary_unit: UnitName
+    authorized_units: list[UnitName] = Field(default_factory=list, max_length=2)
+    effective_from: str | None = None
+
+
+class AccessChange(StrictModel):
+    role: RoleName
+    units: list[UnitName] = Field(max_length=2)
+    agent_id: int | None = Field(default=None, gt=0)
+    active: bool
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class Assignment(StrictModel):
+    unit: UnitName
+    effective_from: str
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class NewWorkshop(StrictModel):
+    unit: UnitName
+    display_name: str = Field(min_length=1, max_length=120)
+
+
+class NewMapping(StrictModel):
+    source: Literal["clearmechanic","cloudtalk","databricks","tidb"]
+    external_id: str = Field(min_length=1, max_length=200)
+    agent_id: int | None = Field(default=None, gt=0)
+    workshop_id: int | None = Field(default=None, gt=0)
+    effective_from: str
+    effective_to: str | None = None
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class EndMapping(StrictModel):
+    effective_to: str
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class SettingChange(StrictModel):
@@ -68,13 +107,14 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         if not databases.path(name).is_file():
             raise RuntimeError("Initialize the isolated V2 instance before serving")
         with databases.connect(name) as connection:
-            if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
+            if connection.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
                 raise RuntimeError("Run host-only schema migration before serving")
     identity = identity or IdentityService(databases)
     if identity.databases.root.resolve() != databases.root:
         raise ValueError("Identity service must use the same isolated instance")
     app = FastAPI(title="CGO V2", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.identity = identity
+    masters = MasterService(databases,identity.clock)
     prefix = "/api/v2"
 
     @app.middleware("http")
@@ -153,19 +193,71 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         identity.reset_password(current.principal, user_id, data.password)
         return Response(status_code=204)
 
+    @app.put(prefix + "/users/{user_id}/access", status_code=204)
+    def update_access(user_id: int, data: AccessChange, current: Session = Depends(ready)):
+        identity.update_access(current.principal,user_id,data.role,set(data.units),data.agent_id,data.active,data.reason)
+        return Response(status_code=204)
+
+    @app.get(prefix + "/users")
+    def list_users(current: Session = Depends(ready)):
+        if current.principal.role not in {"superadmin","admin"}:
+            raise AccessError(403,"Acceso denegado")
+        result = []
+        with databases.connect("config") as connection:
+            for user_id, username, role, agent_id, active in connection.execute("SELECT id,username,role,agent_id,active FROM users ORDER BY id"):
+                units = {r[0] for r in connection.execute("SELECT unit FROM user_units WHERE user_id=?",(user_id,))}
+                if identity.can_manage(current.principal,role,units):
+                    result.append(dict(id=user_id,username=username,role=role,agent_id=agent_id,active=bool(active),units=sorted(units)))
+        return {"users":result}
+
     @app.post(prefix + "/agents", status_code=201)
     def agents(data: NewAgent, current: Session = Depends(ready)):
         require(current, "business_rules", data.primary_unit)
+        units = set(data.authorized_units) | {data.primary_unit}
+        masters.require(current.principal,units)
+        effective_from = iso_date(data.effective_from) if data.effective_from else datetime.fromtimestamp(identity.clock(),ZoneInfo("America/Lima")).date().isoformat()
         if not data.display_name.strip():
             raise AccessError(422, "Nombre requerido")
         with databases.connect("config") as connection:
             cursor = connection.execute("INSERT INTO agents(display_name,primary_unit) VALUES (?,?)",
                                         (data.display_name.strip(), data.primary_unit))
             agent_id = cursor.lastrowid
+            connection.executemany("INSERT INTO agent_authorized_units VALUES (?,?)",[(agent_id,unit) for unit in sorted(units)])
+            connection.execute("INSERT INTO agent_assignments VALUES (?,?,?,?,?)",
+                               (agent_id,effective_from,data.primary_unit,current.principal.user_id,"Asignación inicial registrada"))
             audit(connection, int(identity.clock()), current.principal.user_id, "agent_created", f"agent:{agent_id}",
                   after=data.model_dump())
             connection.commit()
         return {"id": agent_id}
+
+    @app.post(prefix + "/agents/{agent_id}/assignments", status_code=201)
+    def assignment(agent_id: int, data: Assignment, current: Session = Depends(ready)):
+        masters.assign(current.principal,agent_id,data.unit,data.effective_from,data.reason)
+        return {"effective_from":data.effective_from,"unit":data.unit}
+
+    @app.post(prefix + "/workshops", status_code=201)
+    def workshop(data: NewWorkshop, current: Session = Depends(ready)):
+        require(current,"business_rules",data.unit)
+        if not data.display_name.strip():
+            raise AccessError(422,"Nombre requerido")
+        with databases.connect("config") as connection:
+            try:
+                cursor = connection.execute("INSERT INTO workshops(unit,display_name) VALUES (?,?)",(data.unit,data.display_name.strip()))
+            except sqlite3.IntegrityError:
+                raise AccessError(409,"Taller ya registrado") from None
+            workshop_id = cursor.lastrowid
+            audit(connection,int(identity.clock()),current.principal.user_id,"workshop_created",f"workshop:{workshop_id}",after=data.model_dump())
+            connection.commit()
+        return {"id":workshop_id}
+
+    @app.post(prefix + "/mappings", status_code=201)
+    def mapping(data: NewMapping, current: Session = Depends(ready)):
+        return {"id":masters.map_identifier(current.principal,**data.model_dump())}
+
+    @app.put(prefix + "/mappings/{mapping_id}/end", status_code=204)
+    def end_mapping(mapping_id: int, data: EndMapping, current: Session = Depends(ready)):
+        masters.end_mapping(current.principal,mapping_id,data.effective_to,data.reason)
+        return Response(status_code=204)
 
     @app.get(prefix + "/units/{unit}/settings")
     def settings(unit: UnitName, current: Session = Depends(ready)):

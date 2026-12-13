@@ -23,6 +23,12 @@ address (ignore forwarded address unless a future trusted proxy implementation v
 | POST /users | username,password,role,units,agent_id → id | Superadmin; Admin may create Supervisor/Viewer only in own units; Viewer requires valid agent |
 | POST /users/{id}/reset-password | password; force first change, revoke sessions | same provisioning boundary, Admin cannot reset privileged or broader-unit accounts |
 | POST /agents | display_name,primary_unit → immutable id | Superadmin/Admin within unit |
+| GET /users | manageable accounts only, no hashes/tokens | Superadmin, Admin restricted to Supervisor/Viewer entirely within own units |
+| PUT /users/{id}/access | role,units,agent_id,active,reason; revoke sessions | same before/after management boundary; preserve one active Superadmin |
+| POST /agents/{id}/assignments | unit,effective_from,reason; append effective-date history | Superadmin/Admin authorized for every affected agent unit |
+| POST /workshops | unit,display_name → immutable id | Superadmin/Admin authorized unit |
+| POST /mappings | source,external_id,agent_id or workshop_id,effective_from,effective_to,reason | Superadmin/Admin authorized for affected master |
+| PUT /mappings/{id}/end | effective_to,reason; shorten/close validity with audit | same master scope; original mapping remains stored |
 | GET /units/{unit}/settings | configured values and update metadata | Superadmin/Admin authorized unit |
 | PUT /units/{unit}/settings/{name} | value,reason → saved setting | validated catalog, Superadmin/Admin per type; audited old/new |
 | GET /units/{unit}/status | source freshness timestamps/state; no errors/checkpoints | any authorized human, Viewer requires agent binding |
@@ -51,6 +57,14 @@ Device tokens persist server-side as hashes, survive API/browser restart and exp
 They cannot authenticate as humans or access configuration, individual/monetary data, exports
 or diagnostics. Human tokens cannot authenticate at TV endpoints. Aggregate KPI routes follow
 with M2 cache contracts. Device provisioning must occur over HTTPS and never through URLs.
+
+Agent creation also accepts `authorized_units` (primary is always included) and optional
+`effective_from` ISO date. If omitted, initial assignment begins on current Lima date; it
+does not backfill historical assignments. Source attribution resolves latest assignment at
+the actual source date. Unknown earlier assignment remains unavailable. Mapping intervals
+are [effective_from,effective_to), external IDs are exact strings, agents/workshops have
+separate namespaces, overlapping ambiguous mappings are rejected. No automatic name matching.
+Initial mapping/master configuration is empty, not inferred from source identities or V1 names.
 
 Errors: 401 invalid/missing/expired session; 403 role/unit/first-change violation; 404 missing;
 409 uniqueness/state conflict; 422 schema validation; 429 login throttle with Retry-After.

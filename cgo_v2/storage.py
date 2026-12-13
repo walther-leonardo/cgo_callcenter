@@ -17,7 +17,43 @@ from .locking import instance_lock
 Unit = Literal["autos", "motos"]
 Database = Literal["config", "autos", "motos"]
 
-_SCHEMA_VERSION = 2
+SCHEMA_VERSION = _SCHEMA_VERSION = 3
+_MASTER_SCHEMA = """
+CREATE TABLE agent_authorized_units (
+    agent_id INTEGER NOT NULL REFERENCES agents(id),
+    unit TEXT NOT NULL CHECK (unit IN ('autos','motos')),
+    PRIMARY KEY(agent_id,unit)
+);
+CREATE TABLE agent_assignments (
+    agent_id INTEGER NOT NULL REFERENCES agents(id),
+    effective_from TEXT NOT NULL,
+    unit TEXT NOT NULL CHECK (unit IN ('autos','motos')),
+    actor_user_id INTEGER NOT NULL REFERENCES users(id),
+    reason TEXT NOT NULL,
+    PRIMARY KEY(agent_id,effective_from)
+);
+CREATE TABLE workshops (
+    id INTEGER PRIMARY KEY,
+    unit TEXT NOT NULL CHECK (unit IN ('autos','motos')),
+    display_name TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+    UNIQUE(unit,display_name)
+);
+CREATE TABLE source_mappings (
+    id INTEGER PRIMARY KEY,
+    source TEXT NOT NULL CHECK(source IN ('clearmechanic','cloudtalk','databricks','tidb')),
+    external_id TEXT NOT NULL,
+    agent_id INTEGER REFERENCES agents(id),
+    workshop_id INTEGER REFERENCES workshops(id),
+    effective_from TEXT NOT NULL,
+    effective_to TEXT,
+    actor_user_id INTEGER NOT NULL REFERENCES users(id),
+    reason TEXT NOT NULL,
+    CHECK((agent_id IS NULL) <> (workshop_id IS NULL)),
+    CHECK(effective_to IS NULL OR effective_to > effective_from)
+);
+CREATE INDEX source_mappings_lookup ON source_mappings(source,external_id,effective_from,effective_to);
+"""
 _AUTH_SCHEMA = """
 CREATE TABLE sessions (
     token_hash TEXT PRIMARY KEY,
@@ -150,7 +186,7 @@ class DatabaseSet:
             if self.path(database).is_file():
                 with closing(sqlite3.connect(self.path(database))) as connection:
                     versions[database] = connection.execute("PRAGMA user_version").fetchone()[0]
-        if any(version > _SCHEMA_VERSION or version not in (1, 2) for version in versions.values()):
+        if any(version > _SCHEMA_VERSION or version not in (1, 2, 3) for version in versions.values()):
             raise RuntimeError("Existing database has an unknown schema")
         if versions and set(versions) != {"config", "autos", "motos"}:
             raise RuntimeError("Incomplete database set; recover the complete instance before initialization")
@@ -166,8 +202,8 @@ class DatabaseSet:
                     raise RuntimeError(f"{database}.db has a newer schema ({version})")
                 if version == _SCHEMA_VERSION:
                     continue
-                if version == 1:
-                    schema = _AUTH_SCHEMA if database == "config" else ""
+                if version in (1,2):
+                    schema = ((_AUTH_SCHEMA if version == 1 else "") + _MASTER_SCHEMA) if database == "config" else ""
                     connection.executescript(
                         "BEGIN IMMEDIATE;\n" + schema + f"PRAGMA user_version={_SCHEMA_VERSION};\nCOMMIT;"
                     )
@@ -178,7 +214,7 @@ class DatabaseSet:
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
                 ).fetchone()[0]:
                     raise RuntimeError(f"{database}.db contains an unknown schema")
-                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA if database == "config" else _UNIT_SCHEMA
+                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA if database == "config" else _UNIT_SCHEMA
                 # executescript commits before running; the explicit transaction ensures
                 # the schema and version become visible together.
                 connection.executescript(

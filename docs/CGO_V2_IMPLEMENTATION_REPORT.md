@@ -6,6 +6,25 @@ Updated: 2026-12-13 (Lima). Status: M0 discovery in progress; no deployment or p
 
 ### Backend foundation extension after M0 commit f46d5ff
 
+Subsequent M1 extension (after f44b2a8): account lifecycle, filtered account listing,
+deactivation/role/unit changes with immediate session revocation, last-active-Superadmin guard;
+manual workshop/agent identities, authorized units, dated primary assignments, nonoverlapping
+effective-dated source mappings and audited mapping closure. Schema 3; no existing agent
+history is fabricated. Account-creation return regression was caught by tests, corrected,
+and full suite rerun: **57 passed in 25.09s, PASS — Simulated** (one upstream warning).
+
+`.venv\Scripts\python.exe scripts/smoke_v2_backend.py` passed real loopback HTTP using only
+one synthetic account/empty source cache in a temporary independent instance. Windows build
+26300/Python 3.15.2: startup 2.4612s, 20 authenticated status reads min/mean/max
+7.365/8.330/9.735ms. Checked health/login/forced change/password reset boundary/logout/revocation.
+Server stopped and temporary files removed by the script. Raw measured artifact:
+`CGO_V2_BACKEND_SMOKE.json`. CPU/memory, populated dashboards/reports, V1 comparison,
+mobile/TV browsers and external integration performance remain unmeasured (M7 gates).
+
+M1 foundation validation permits dependent local M2 work; it is not full milestone acceptance
+of later business configuration, live identity workflows or UI. Masters are configured empty,
+and missing historical assignments/mappings return unavailable instead of inferred values.
+
 Added `auth.py`, `api.py`, `settings.py`, `locking.py`, host CLI, API/install contracts and
 schema-2 migration. Reuses original storage/policy package. Implemented authentication and
 forced password change, generic failures, hashed expiring/revocable human/device tokens,
