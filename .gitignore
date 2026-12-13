@@ -296,3 +296,5 @@ backups/
 !.env.example
 *.local.json
 *.secrets.json
+!frontend/lib/
+!frontend/lib/**

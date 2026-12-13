@@ -24,6 +24,9 @@ from .operational import AutosCache
 from .targets import TargetService
 from .commissions import CommissionService
 from .formulas import evaluate, money_cents
+from .scheduling import freshness
+from .effectiveness import EffectivenessService
+from .notifications import NotificationService
 
 UnitName = Literal["autos", "motos"]
 RoleName = Literal["superadmin", "admin", "supervisor", "viewer"]
@@ -132,6 +135,30 @@ class AdjustmentDecision(StrictModel):
     reason: str = Field(min_length=1,max_length=500)
 
 
+class MatchingCorrection(StrictModel):
+    presence_id: str = Field(min_length=1,max_length=200)
+    appointment_id: str = Field(min_length=1,max_length=200)
+    reason: str = Field(min_length=1,max_length=500)
+
+
+class Subscription(StrictModel):
+    endpoint: str = Field(max_length=4096)
+    p256dh: str = Field(max_length=200,repr=False)
+    auth: str = Field(max_length=200,repr=False)
+
+
+class SubscriptionRemoval(StrictModel):
+    endpoint: str = Field(max_length=4096)
+
+
+class NotificationRule(StrictModel):
+    user_id: int = Field(gt=0)
+    event: Literal["operational_summary","technical_alert"]
+    enabled: bool
+    weekday_times: list[str] | None = None
+    saturday_times: list[str] | None = None
+
+
 class SettingChange(StrictModel):
     value: dict
     reason: str = Field(min_length=1, max_length=500)
@@ -164,6 +191,8 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     autos = AutosCache(databases)
     targets = TargetService(databases,identity.clock)
     commissions = CommissionService(databases,identity.clock)
+    effectiveness = EffectivenessService(databases)
+    notifications = NotificationService(databases,clock=lambda:datetime.fromtimestamp(identity.clock(),ZoneInfo("America/Lima")))
     prefix = "/api/v2"
 
     @app.middleware("http")
@@ -345,7 +374,13 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         require(current, "aggregate", unit)
         with databases.connect(unit) as connection:
             rows = connection.execute("SELECT source,last_success_at,last_attempt_at,state FROM source_status ORDER BY source").fetchall()
-        return {"sources": [dict(zip(("source","last_success_at","last_attempt_at","state"),row)) for row in rows]}
+        result = [dict(zip(("source","last_success_at","last_attempt_at","state"),row)) for row in rows]
+        from .worker import source_schedule
+        schedule = source_schedule(databases,unit)
+        for source in result:
+            if source["source"] in {"clearmechanic","tidb"}:
+                source["state"] = freshness(datetime.fromtimestamp(identity.clock(),ZoneInfo("America/Lima")),source["last_success_at"],schedule)
+        return {"sources":result}
 
     @app.get(prefix + "/units/{unit}/integrations")
     def integrations(unit: UnitName, current: Session = Depends(ready)):
@@ -484,6 +519,100 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         commissions.decide(current.principal,unit,adjustment_id,data.approve,data.reason)
         return Response(status_code=204)
 
+    @app.get(prefix + "/units/{unit}/jobs")
+    def job_list(unit: UnitName,current: Session=Depends(ready)):
+        require(current,"integration_status",unit)
+        with databases.connect(unit) as connection:
+            cursor = connection.execute("SELECT source,state,last_attempt_at,last_success_at,next_scheduled_at,error_code,retries FROM job_status ORDER BY source")
+            names = [d[0] for d in cursor.description]
+            return {"jobs":[dict(zip(names,row)) for row in cursor.fetchall()]}
+
+    @app.get(prefix + "/units/{unit}/integration-alerts")
+    def integration_alerts(unit: UnitName,current: Session=Depends(ready)):
+        require(current,"integration_status",unit)
+        with databases.connect(unit) as connection:
+            rows = connection.execute("SELECT source,error_code,occurred_at,resolved_at FROM integration_alerts ORDER BY occurred_at DESC").fetchall()
+        return {"alerts":[dict(zip(("source","error_code","occurred_at","resolved_at"),row)) for row in rows]}
+
+    def public_preferences(unit):
+        with databases.connect("config") as connection:
+            row = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name='polling'",(unit,)).fetchone()
+        return {"polling":validate_setting("polling",json.loads(row[0]) if row else {})}
+
+    @app.get(prefix + "/units/{unit}/preferences")
+    def preferences(unit: UnitName,current: Session=Depends(ready)):
+        require(current,"aggregate",unit)
+        return public_preferences(unit)
+
+    @app.get(prefix + "/tv/units/{unit}/preferences")
+    def device_preferences(unit: UnitName,request: Request):
+        authorize_tv_request(unit,request)
+        return public_preferences(unit)
+
+    @app.get(prefix + "/units/{unit}/agents")
+    def unit_agents(unit: UnitName,current: Session=Depends(ready)):
+        require(current,"export",unit)
+        with databases.connect("config") as connection:
+            rows = connection.execute("SELECT a.id,a.display_name FROM agents a JOIN agent_authorized_units u ON u.agent_id=a.id WHERE u.unit=? AND a.active=1 ORDER BY a.display_name",(unit,)).fetchall()
+        return {"agents":[{"id":row[0],"display_name":row[1]} for row in rows]}
+
+    @app.get(prefix + "/units/motos/operational/version")
+    def motos_version(current: Session=Depends(ready)):
+        require(current,"aggregate","motos")
+        return {"version":None,"state":"sin_datos","last_success_at":None}
+
+    @app.get(prefix + "/units/motos/operational")
+    def motos_operational(current: Session=Depends(ready)):
+        require(current,"aggregate","motos")
+        return {"available":False,"version":None,"state":"sin_datos","observed_at":None,"summary":None}
+
+    @app.get(prefix + "/tv/units/motos/operational")
+    def motos_device_operational(request: Request):
+        authorize_tv_request("motos",request)
+        return {"available":False,"version":None,"state":"sin_datos","observed_at":None,"summary":None}
+
+    @app.get(prefix + "/units/{unit}/effectiveness")
+    def effectiveness_read(unit: UnitName,start: date,end: date,agent_id: int | None=None,current: Session=Depends(ready)):
+        if not date(2026,1,1)<=start<end or (end-start).days>366:
+            raise AccessError(422,"Período inválido")
+        if current.principal.role=="viewer":
+            if agent_id is not None and agent_id!=current.principal.agent_id:
+                raise AccessError(403,"Acceso denegado")
+            agent_id = current.principal.agent_id
+        return effectiveness.read(current.principal,unit,start,end,agent_id)
+
+    @app.get(prefix + "/units/{unit}/effectiveness/summary")
+    def effectiveness_summary(unit: UnitName,start: date,end: date,current: Session=Depends(ready)):
+        if not date(2026,1,1)<=start<end or (end-start).days>366:
+            raise AccessError(422,"Período inválido")
+        return effectiveness.summary(current.principal,unit,start,end)
+
+    @app.post(prefix + "/units/{unit}/matching-overrides")
+    def matching_override(unit: UnitName,data: MatchingCorrection,current: Session=Depends(ready)):
+        return effectiveness.override(current.principal,unit,data.presence_id,data.appointment_id,data.reason)
+
+    @app.get(prefix + "/push/public-key")
+    def push_public_key(current: Session=Depends(ready)):
+        path = os.environ.get("CGO_V2_PUSH_CONFIG")
+        if not path: return {"available":False,"public_key":None}
+        from .push_delivery import PushSettings
+        return {"available":True,"public_key":PushSettings.from_file(path).public_key()}
+
+    @app.post(prefix + "/units/{unit}/push-subscriptions",status_code=204)
+    def push_subscription(unit: UnitName,data: Subscription,current: Session=Depends(ready)):
+        notifications.subscribe(current.principal,unit,data.endpoint,data.p256dh,data.auth)
+        return Response(status_code=204)
+
+    @app.delete(prefix + "/push-subscriptions",status_code=204)
+    def remove_subscription(data: SubscriptionRemoval,current: Session=Depends(ready)):
+        notifications.unsubscribe(current.principal,data.endpoint)
+        return Response(status_code=204)
+
+    @app.put(prefix + "/units/{unit}/notification-rules",status_code=204)
+    def notification_rule(unit: UnitName,data: NotificationRule,current: Session=Depends(ready)):
+        notifications.configure(current.principal,unit,**data.model_dump())
+        return Response(status_code=204)
+
     return app
 
 
@@ -491,4 +620,9 @@ def from_environment() -> FastAPI:
     root = os.environ.get("CGO_V2_INSTANCE_ROOT")
     if not root:
         raise RuntimeError("CGO_V2_INSTANCE_ROOT is required and must identify an isolated V2 instance")
-    return create_app(Path(root))
+    app = create_app(Path(root))
+    frontend = os.environ.get("CGO_V2_FRONTEND_BUILD")
+    if frontend:
+        from .web import mount_frontend
+        mount_frontend(app,frontend)
+    return app

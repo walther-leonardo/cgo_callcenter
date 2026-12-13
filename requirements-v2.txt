@@ -9,3 +9,5 @@ openpyxl==3.1.5
 tzdata==2026.6
 PyMySQL==1.2.4
 python-dotenv==1.2.4
+databricks-sql-connector==4.8.0
+pywebpush==2.5.0

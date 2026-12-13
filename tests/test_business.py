@@ -131,4 +131,3 @@ def test_immutable_close_day8_adjustments_dedup_and_rejection(environment):
     with db.connect("autos") as c:
         assert c.execute("SELECT difference_cents FROM commission_adjustments WHERE status='pending'").fetchone()[0]==-1000
         assert c.execute("SELECT approved_cents FROM commission_closings").fetchone()[0]==10000
-

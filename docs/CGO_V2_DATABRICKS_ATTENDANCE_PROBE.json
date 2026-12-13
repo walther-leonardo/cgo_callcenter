@@ -1,0 +1,58 @@
+{
+  "status": "PASS — Live",
+  "observed_at": "2026-12-13T21:06:07.112167+00:00",
+  "tables": {},
+  "attendance_counts": {
+    "quotations": [
+      {
+        "IdSector": 69,
+        "category": 359,
+        "category_description": "Honda Motos",
+        "row_count": 3712
+      },
+      {
+        "IdSector": 68,
+        "category": 358,
+        "category_description": "Honda Autos",
+        "row_count": 2696
+      },
+      {
+        "IdSector": 66,
+        "category": 358,
+        "category_description": "Honda Autos",
+        "row_count": 866
+      },
+      {
+        "IdSector": 68,
+        "category": null,
+        "category_description": null,
+        "row_count": 116
+      },
+      {
+        "IdSector": 67,
+        "category": 359,
+        "category_description": "Honda Motos",
+        "row_count": 14
+      },
+      {
+        "IdSector": 66,
+        "category": 359,
+        "category_description": "Honda Motos",
+        "row_count": 3
+      }
+    ],
+    "orders": [
+      {
+        "SECTOR": "13",
+        "ORG_VENTAS": "PA22",
+        "row_count": 29983
+      },
+      {
+        "SECTOR": "14",
+        "ORG_VENTAS": "PA22",
+        "row_count": 56910
+      }
+    ]
+  },
+  "duration_seconds": 21.701
+}

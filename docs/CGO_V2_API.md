@@ -116,3 +116,44 @@ reject obsolete calculations. No HTTP route permits writing arbitrary calculated
 Historical targets/policies remain unset until an authorized user configures them. Zero-target
 achievement remains pending until the open business decision is resolved. Explicit monetary
 rounding required on each simulated policy; synthetic choices do not initialize real policies.
+
+D80/D81 resolve those decisions: actual policies/simulation accept half_even only; zero target
+means pending Superadmin review, never fabricated 0% or zero commission.
+
+## M6 technical monitoring contract
+
+GET `/units/{unit}/jobs` returns source,state,last attempt/success,next scheduled timestamp,
+structured error code and retry count. GET `/units/{unit}/integration-alerts` returns deduplicated
+technical alert state. Both Superadmin only. No write/process-control route. Source freshness
+is derived from persisted timestamps and configured Lima appointment schedules; source writes
+remain host worker operations only. Backup and cleanup jobs are host-only and local to CGO.
+
+GET `/units/{unit}/preferences` returns public validated polling intervals only (authorized
+aggregate access); TV `/tv/units/{unit}/preferences` requires unit-restricted device auth.
+GET `/units/{unit}/agents` returns authorized unit agent IDs/display names for management;
+Viewer denied. No authentication material or cross-unit results are included. Motos operational/
+version/TV reads return explicit unavailable until a mapped projection is validated; no source SQL.
+
+## M4 historical effectiveness cache contract
+
+GET `/units/{unit}/effectiveness?start=YYYY-MM-DD&end=exclusive-date&agent_id=optional` reads
+cached detail only; Viewer is bound to own server-side agent ID and cannot select peers.
+GET `/units/{unit}/effectiveness/summary` returns existing unit aggregate period KPIs with
+explicit available:false before verified cache exists. POST `/units/{unit}/matching-overrides`
+accepts presence_id,appointment_id,reason; manual-correction permission, candidate eligibility
+and one-to-one constraints. Recalculation uses local canonical input cache, not source requests
+or scheduler/process controls. Manual overrides persist; incompatible updated source context
+blocks replacement of the previous valid result. Unknown agent identities require review.
+
+## M6 Web Push opt-in contracts
+
+GET `/push/public-key`: authenticated human; returns public VAPID key/available only, never
+private key/path/contact or database credentials. POST `/units/{unit}/push-subscriptions`:
+endpoint,p256dh,auth; authorized human aggregate access, restricted HTTPS provider URLs and
+key shapes. DELETE `/push-subscriptions`: endpoint, authenticated owner only. PUT
+`/units/{unit}/notification-rules`: user_id,event,enabled,weekday_times,saturday_times;
+notification permission with active authorized recipient; technical_alert requires both actor
+and recipient Superadmin. Default rules absent/disabled. No custom rule/payload/body endpoint.
+Predefined aggregate payloads ignore all financial/individual fields; confidential technical
+push uses fixed brief text directing the Superadmin to authenticated diagnostics. Outbox is
+deduplicated, delivery rechecks account/unit/role/opt-in, and restore revokes subscriptions.

@@ -5,6 +5,27 @@ M2 partial and M3 collector fixture-validated; M4–M8 not started. No productio
 
 ## Current resumed implementation (supersedes historical status below)
 
+Recovered interruption checkpoint: preserved existing edits at HEAD 56cdb49. Full schema-8
+backend regression **147 passed in 26.64s, PASS — Simulated**, one upstream TestClient warning.
+New tested modules cover canonical effectiveness matching/cache/manual overrides, independent
+scheduling/retries/alerts, local daily backup/retention, opt-in aggregate notification queue,
+provider-restricted delivery and same-origin compiled Flutter serving. Browser push opt-in and
+real-device validation are not yet complete. Prior frontend verification: analyze clean,
+five widget tests passed; release build passed in 33.4s. No build was published.
+
+Databricks saved bounded aggregate check **PASS — Live**, 21.701s, window
+[2026-11-01,2026-12-14). Quotations use category 358/Honda Autos (IdSector 66,68) and
+359/Honda Motos (IdSector 66,67,69); IdSector is not a unique business-unit discriminator.
+116 category-null rows remain unclassified. SAP orders contain sectors 13/14, PA22.
+Saved schema and aggregate artifacts contain no customer rows/authentication data. The query
+completed before interruption and was not repeated during recovery. This is schema/value
+evidence, not historical matching, independent completeness or commission acceptance.
+
+M0 discovery is complete; M1 foundation tested; M2/M3 operational parity remains partial;
+M4/M5/M6 are implemented in part and tested as specified; M7/M8 acceptance remains pending.
+The progress document contains exact remaining tasks and continuation action. Historical
+sections below that say these milestones were not started retain earlier context only.
+
 D79 committed 70d36da; owner supplied the ignored TiDB-only file and confirmed readiness.
 `.venv\Scripts\python.exe scripts/validate_tidb_live.py --credentials .env.tidb-readonly --out docs/CGO_V2_TIDB_LIVE_VALIDATION.json`
 initially hit sandbox connection restrictions, then passed under scoped network approval in

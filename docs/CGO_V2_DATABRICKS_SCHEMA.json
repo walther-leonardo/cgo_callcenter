@@ -1,0 +1,1049 @@
+{
+  "status": "PASS — Live",
+  "observed_at": "2026-12-13T21:02:34.606719+00:00",
+  "tables": {
+    "db_silver.ro_pa_cmos_citas": [
+      {
+        "column": "Empresa",
+        "type": "string"
+      },
+      {
+        "column": "Key_merge",
+        "type": "string"
+      },
+      {
+        "column": "appointmentNumber",
+        "type": "string"
+      },
+      {
+        "column": "appointmentOrigin",
+        "type": "string"
+      },
+      {
+        "column": "withValetService",
+        "type": "boolean"
+      },
+      {
+        "column": "status",
+        "type": "string"
+      },
+      {
+        "column": "customerId",
+        "type": "string"
+      },
+      {
+        "column": "firstName",
+        "type": "string"
+      },
+      {
+        "column": "lastName",
+        "type": "string"
+      },
+      {
+        "column": "email",
+        "type": "string"
+      },
+      {
+        "column": "mobile",
+        "type": "string"
+      },
+      {
+        "column": "taxId",
+        "type": "string"
+      },
+      {
+        "column": "vehicleId",
+        "type": "string"
+      },
+      {
+        "column": "model",
+        "type": "string"
+      },
+      {
+        "column": "brand",
+        "type": "string"
+      },
+      {
+        "column": "year",
+        "type": "string"
+      },
+      {
+        "column": "vin",
+        "type": "string"
+      },
+      {
+        "column": "licensePlate",
+        "type": "string"
+      },
+      {
+        "column": "color",
+        "type": "string"
+      },
+      {
+        "column": "duration",
+        "type": "bigint"
+      },
+      {
+        "column": "startDate",
+        "type": "string"
+      },
+      {
+        "column": "deliveryDate",
+        "type": "string"
+      },
+      {
+        "column": "observations",
+        "type": "string"
+      },
+      {
+        "column": "serviceAdvisor",
+        "type": "string"
+      },
+      {
+        "column": "serviceAdvisorId",
+        "type": "string"
+      },
+      {
+        "column": "appointmentOriginId",
+        "type": "string"
+      },
+      {
+        "column": "appointmentReasons",
+        "type": "string"
+      },
+      {
+        "column": "customReasons",
+        "type": "string"
+      },
+      {
+        "column": "creationSource",
+        "type": "string"
+      },
+      {
+        "column": "reasonId",
+        "type": "string"
+      },
+      {
+        "column": "sucursal",
+        "type": "string"
+      },
+      {
+        "column": "workshop_id",
+        "type": "string"
+      },
+      {
+        "column": "etlTimestamp",
+        "type": "timestamp"
+      },
+      {
+        "column": "etlTimestamp_Lima",
+        "type": "timestamp"
+      },
+      {
+        "column": "etlTimestamp_Lima_str",
+        "type": "string"
+      },
+      {
+        "column": "creationDate",
+        "type": "string"
+      },
+      {
+        "column": "reason_id",
+        "type": "string"
+      },
+      {
+        "column": "detail_id",
+        "type": "string"
+      },
+      {
+        "column": "description",
+        "type": "string"
+      },
+      {
+        "column": "detalle_description",
+        "type": "string"
+      },
+      {
+        "column": "orderNumber",
+        "type": "string"
+      },
+      {
+        "column": "userWhoSchedule",
+        "type": "string"
+      },
+      {
+        "column": "userWhoScheduleId",
+        "type": "string"
+      },
+      {
+        "column": "sendReminder",
+        "type": "boolean"
+      },
+      {
+        "column": "isDeleted",
+        "type": "boolean"
+      }
+    ],
+    "catalog_lhcl_prod_gp.gp_adv_app_cotizador.cotizacionser_pa": [
+      {
+        "column": "idCotizacionSer",
+        "type": "int"
+      },
+      {
+        "column": "idDatosOrganizativos",
+        "type": "int"
+      },
+      {
+        "column": "idCliente",
+        "type": "varchar(10)"
+      },
+      {
+        "column": "moneda",
+        "type": "varchar(5)"
+      },
+      {
+        "column": "razonSocial",
+        "type": "varchar(100)"
+      },
+      {
+        "column": "nombreCompleto",
+        "type": "varchar(100)"
+      },
+      {
+        "column": "idContactos",
+        "type": "varchar(10)"
+      },
+      {
+        "column": "idVenedor",
+        "type": "int"
+      },
+      {
+        "column": "idCondicionPago",
+        "type": "int"
+      },
+      {
+        "column": "fechaDocumento",
+        "type": "date"
+      },
+      {
+        "column": "fechaEntrega",
+        "type": "date"
+      },
+      {
+        "column": "idDireccion",
+        "type": "int"
+      },
+      {
+        "column": "direccion",
+        "type": "varchar(150)"
+      },
+      {
+        "column": "ubigeo",
+        "type": "varchar(6)"
+      },
+      {
+        "column": "totalDocumento",
+        "type": "decimal(18,2)"
+      },
+      {
+        "column": "urgencia",
+        "type": "varchar(20)"
+      },
+      {
+        "column": "consecuencia",
+        "type": "varchar(20)"
+      },
+      {
+        "column": "estado",
+        "type": "varchar(20)"
+      },
+      {
+        "column": "seguroToyota",
+        "type": "boolean"
+      },
+      {
+        "column": "Categoría1",
+        "type": "int"
+      },
+      {
+        "column": "Categoría1Descripcion",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "Categoría2",
+        "type": "int"
+      },
+      {
+        "column": "Categoría2Descripcion",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "Categoría3",
+        "type": "int"
+      },
+      {
+        "column": "Categoría3Descripcion",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "Categoría4",
+        "type": "int"
+      },
+      {
+        "column": "Categoría4Descripcion",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "comentario",
+        "type": "varchar(500)"
+      },
+      {
+        "column": "fechaCreacion",
+        "type": "date"
+      },
+      {
+        "column": "usuarioCreacion",
+        "type": "varchar(255)"
+      },
+      {
+        "column": "idSAP",
+        "type": "varchar(100)"
+      },
+      {
+        "column": "MensajeSAP",
+        "type": "varchar(500)"
+      },
+      {
+        "column": "FechaEnvioSAP",
+        "type": "date"
+      },
+      {
+        "column": "TotalBruto",
+        "type": "decimal(12,2)"
+      },
+      {
+        "column": "TotalDescuento",
+        "type": "decimal(12,2)"
+      },
+      {
+        "column": "TotalIGV",
+        "type": "decimal(12,2)"
+      },
+      {
+        "column": "TotalGeneral",
+        "type": "decimal(12,2)"
+      },
+      {
+        "column": "IdOrgVentas",
+        "type": "int"
+      },
+      {
+        "column": "IdOfcVentas",
+        "type": "int"
+      },
+      {
+        "column": "IdCanal",
+        "type": "int"
+      },
+      {
+        "column": "IdSector",
+        "type": "int"
+      },
+      {
+        "column": "IdGrpPrestacionSer",
+        "type": "int"
+      },
+      {
+        "column": "Placa",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "IdAseguradora",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "IdTransaccion",
+        "type": "int"
+      },
+      {
+        "column": "Serie",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "Numero",
+        "type": "int"
+      },
+      {
+        "column": "NumeroDocumento",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "TipoCambio",
+        "type": "decimal(12,3)"
+      },
+      {
+        "column": "ComentarioAterior",
+        "type": "varchar(500)"
+      },
+      {
+        "column": "CondicionPago",
+        "type": "varchar(10)"
+      },
+      {
+        "column": "IdEquipo",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "Kilometraje",
+        "type": "varchar(100)"
+      },
+      {
+        "column": "IdTipoDocumento",
+        "type": "int"
+      },
+      {
+        "column": "TransactionLogId",
+        "type": "int"
+      },
+      {
+        "column": "Paños",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "Horas",
+        "type": "decimal(12,1)"
+      },
+      {
+        "column": "HorasInicio",
+        "type": "timestamp"
+      },
+      {
+        "column": "HorasEntrega",
+        "type": "timestamp"
+      },
+      {
+        "column": "Cita",
+        "type": "boolean"
+      },
+      {
+        "column": "IdRecall",
+        "type": "int"
+      },
+      {
+        "column": "IsContract",
+        "type": "boolean"
+      },
+      {
+        "column": "GrupoCliente",
+        "type": "varchar(10)"
+      },
+      {
+        "column": "TotalRedondeado",
+        "type": "decimal(12,2)"
+      },
+      {
+        "column": "CHASIS",
+        "type": "varchar(500)"
+      },
+      {
+        "column": "DocumentoRef",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "FechaIngresoInv",
+        "type": "date"
+      },
+      {
+        "column": "HoraInicioInv",
+        "type": "timestamp"
+      },
+      {
+        "column": "HoraFinInv",
+        "type": "timestamp"
+      },
+      {
+        "column": "FechaEntregaAct",
+        "type": "date"
+      },
+      {
+        "column": "HoraEntregaAct",
+        "type": "timestamp"
+      },
+      {
+        "column": "IdTecnicoMML",
+        "type": "int"
+      },
+      {
+        "column": "IdTecnicoPA",
+        "type": "int"
+      },
+      {
+        "column": "createDate_At",
+        "type": "timestamp"
+      },
+      {
+        "column": "idSociedad",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "IdCeco",
+        "type": "int"
+      },
+      {
+        "column": "Ceco",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "NroContrato",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "ServicioContrato",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "PosicionContrato",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "IsOrdenSalida",
+        "type": "boolean"
+      },
+      {
+        "column": "IdCategoriaModificada",
+        "type": "int"
+      },
+      {
+        "column": "DesCategoria4",
+        "type": "varchar(50)"
+      },
+      {
+        "column": "UsuarioMoficacionCat",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "OrdenModificada",
+        "type": "varchar(100)"
+      },
+      {
+        "column": "MensajeModifCategoria",
+        "type": "varchar(300)"
+      },
+      {
+        "column": "FechaModifcacionCategoria",
+        "type": "timestamp"
+      },
+      {
+        "column": "MantExpress",
+        "type": "boolean"
+      },
+      {
+        "column": "NroSiniestro",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "IdUserCreation",
+        "type": "int"
+      },
+      {
+        "column": "UserCreation",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "OrderOutAuthorizedBy",
+        "type": "varchar(10)"
+      },
+      {
+        "column": "LostSale",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "CorrelativoOrdenSalida",
+        "type": "varchar(500)"
+      },
+      {
+        "column": "CurrentServiceDescription",
+        "type": "varchar(300)"
+      },
+      {
+        "column": "ComentarioAte",
+        "type": "varchar(300)"
+      },
+      {
+        "column": "CodigoArticuloVehiculo",
+        "type": "varchar(200)"
+      },
+      {
+        "column": "NroPoliza",
+        "type": "varchar(500)"
+      },
+      {
+        "column": "etlTimestamp",
+        "type": "timestamp"
+      }
+    ],
+    "hive_metastore.db_gold.ordenes_unegocio_s4": [
+      {
+        "column": "ORG_VENTAS",
+        "type": "string"
+      },
+      {
+        "column": "FECHA_CONTABILIZACION",
+        "type": "date"
+      },
+      {
+        "column": "FECHA_INICIO_CONTRATO",
+        "type": "date"
+      },
+      {
+        "column": "FECHA_FIN_CONTRATO",
+        "type": "date"
+      },
+      {
+        "column": "SECTOR",
+        "type": "string"
+      },
+      {
+        "column": "CANAL",
+        "type": "string"
+      },
+      {
+        "column": "COD_CLASE_OPERACION",
+        "type": "string"
+      },
+      {
+        "column": "CLASE_OPERACION",
+        "type": "string"
+      },
+      {
+        "column": "ID_OPERACION",
+        "type": "string"
+      },
+      {
+        "column": "ORDEN_CO",
+        "type": "string"
+      },
+      {
+        "column": "CEBE",
+        "type": "string"
+      },
+      {
+        "column": "DESCRIPCION_CEBE",
+        "type": "string"
+      },
+      {
+        "column": "TIENDA_CEBE",
+        "type": "string"
+      },
+      {
+        "column": "NROSINIESTRO",
+        "type": "string"
+      },
+      {
+        "column": "HORAS_COTIZADAS",
+        "type": "decimal(12,1)"
+      },
+      {
+        "column": "PANOS_COTIZADOS",
+        "type": "string"
+      },
+      {
+        "column": "DESCRIPCION_OPERACION",
+        "type": "string"
+      },
+      {
+        "column": "GRUPO_ARTICULO",
+        "type": "string"
+      },
+      {
+        "column": "GRUPO_ARTICULO_GP",
+        "type": "string"
+      },
+      {
+        "column": "SECTOR_MATERIAL",
+        "type": "string"
+      },
+      {
+        "column": "DESCRIPCION_SECTOR_MATERIAL",
+        "type": "string"
+      },
+      {
+        "column": "TIPO_MATERIAL",
+        "type": "string"
+      },
+      {
+        "column": "DESCRIPCION_TIPO_MATERIAL",
+        "type": "string"
+      },
+      {
+        "column": "MATERIAL",
+        "type": "string"
+      },
+      {
+        "column": "DESCRIPCION_MATERIAL",
+        "type": "string"
+      },
+      {
+        "column": "CANTIDAD",
+        "type": "decimal(13,3)"
+      },
+      {
+        "column": "STATUS_CANCELACION_ITEM",
+        "type": "string"
+      },
+      {
+        "column": "VALOR_NETO_ITEM",
+        "type": "decimal(15,2)"
+      },
+      {
+        "column": "Tipo_Cambio",
+        "type": "decimal(9,5)"
+      },
+      {
+        "column": "VALOR_NETO_ITEM_SOLES",
+        "type": "decimal(31,7)"
+      },
+      {
+        "column": "CODIGO_TIENDA",
+        "type": "string"
+      },
+      {
+        "column": "CODIGO_GRUPO_PRESTACION_SERVICIO",
+        "type": "string"
+      },
+      {
+        "column": "GRUPO_PRESTACION_SERVICIO",
+        "type": "string"
+      },
+      {
+        "column": "GERENCIA_GESTOR",
+        "type": "string"
+      },
+      {
+        "column": "AREA_GESTOR",
+        "type": "string"
+      },
+      {
+        "column": "TIENDA_1",
+        "type": "string"
+      },
+      {
+        "column": "TIENDA_2",
+        "type": "string"
+      },
+      {
+        "column": "CREADO_POR",
+        "type": "string"
+      },
+      {
+        "column": "FECHA_CREACION",
+        "type": "decimal(15,0)"
+      },
+      {
+        "column": "EMPLEADO_RESPONSABLE",
+        "type": "string"
+      },
+      {
+        "column": "NOMBRE_EMPLEADO",
+        "type": "string"
+      },
+      {
+        "column": "DOCUMENTO_EMPLEADO",
+        "type": "string"
+      },
+      {
+        "column": "SOLICITANTE",
+        "type": "string"
+      },
+      {
+        "column": "TIPO_DOCUMENTO_SOLICITANTE",
+        "type": "string"
+      },
+      {
+        "column": "NUMERO_DOC_SOLICITANTE",
+        "type": "string"
+      },
+      {
+        "column": "NOMBRE_SOLICITANTE",
+        "type": "string"
+      },
+      {
+        "column": "CELULAR_SOLICITANTE",
+        "type": "string"
+      },
+      {
+        "column": "CORREO_SOLICITANTE",
+        "type": "string"
+      },
+      {
+        "column": "REGION_SOLICITANTE",
+        "type": "string"
+      },
+      {
+        "column": "DISTRITO_SOLICITANTE",
+        "type": "string"
+      },
+      {
+        "column": "MARCA",
+        "type": "string"
+      },
+      {
+        "column": "EQUIPO",
+        "type": "string"
+      },
+      {
+        "column": "UID_VEHICULO",
+        "type": "string"
+      },
+      {
+        "column": "VIN",
+        "type": "string"
+      },
+      {
+        "column": "SERIE",
+        "type": "string"
+      },
+      {
+        "column": "PLACA",
+        "type": "string"
+      },
+      {
+        "column": "KmVeh",
+        "type": "string"
+      },
+      {
+        "column": "MODELO",
+        "type": "string"
+      },
+      {
+        "column": "MODELO_VERSION",
+        "type": "string"
+      },
+      {
+        "column": "C_CLASE",
+        "type": "string"
+      },
+      {
+        "column": "C_TIPO_TRANSMISION",
+        "type": "string"
+      },
+      {
+        "column": "C_COMBUSTIBLE",
+        "type": "string"
+      },
+      {
+        "column": "C_CARROCERIA",
+        "type": "string"
+      },
+      {
+        "column": "C_POTENCIA_MOTOR",
+        "type": "string"
+      },
+      {
+        "column": "ANIO_FABRICACION",
+        "type": "string"
+      },
+      {
+        "column": "C_COMBUSTIBLE_AGREGADO",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "C_CATEGORIA",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "C_NUM_RUEDAS",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "C_NUM_EJES",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "C_NUM_PASAJEROS",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "C_NUM_PUERTAS",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "C_NUM_CILINDROS",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "C_NUM_ASIENTOS",
+        "type": "varchar(250)"
+      },
+      {
+        "column": "AREA_TRABAJO",
+        "type": "string"
+      },
+      {
+        "column": "TIPO_MANTENIMIENTO",
+        "type": "string"
+      },
+      {
+        "column": "MANTENIMIENTO_ESPECIFICO",
+        "type": "string"
+      },
+      {
+        "column": "CPUS_BPUS",
+        "type": "string"
+      },
+      {
+        "column": "Tipo_Orden_BP",
+        "type": "string"
+      },
+      {
+        "column": "CATEGORIA_ORDEN",
+        "type": "string"
+      },
+      {
+        "column": "ESTADO_FINAL_CPUS",
+        "type": "string"
+      },
+      {
+        "column": "SEGURO_TOYOTA",
+        "type": "string"
+      },
+      {
+        "column": "COD_CICLO_VIDA",
+        "type": "string"
+      },
+      {
+        "column": "CICLO_VIDA",
+        "type": "string"
+      },
+      {
+        "column": "STATUS_CANCELACION_ORDEN",
+        "type": "string"
+      },
+      {
+        "column": "MONEDA",
+        "type": "string"
+      },
+      {
+        "column": "VALOR_NETO_ORDEN",
+        "type": "decimal(15,2)"
+      },
+      {
+        "column": "COD_CONDICION_PAGO",
+        "type": "string"
+      },
+      {
+        "column": "CONDICION_PAGO",
+        "type": "string"
+      },
+      {
+        "column": "CLIENTE_SEGURO_BP",
+        "type": "string"
+      },
+      {
+        "column": "ID_OPERACION_REPARACION_MATCH",
+        "type": "string"
+      },
+      {
+        "column": "ASEGURADORA_ASIGNADA",
+        "type": "string"
+      },
+      {
+        "column": "SEDE_ORDEN",
+        "type": "string"
+      },
+      {
+        "column": "COSTO_SERV_SEDE",
+        "type": "decimal(30,16)"
+      },
+      {
+        "column": "CENTRO_SERV_SEDE",
+        "type": "string"
+      },
+      {
+        "column": "ALM_SERV_SEDE",
+        "type": "string"
+      },
+      {
+        "column": "FECHA_SERV_SEDE",
+        "type": "date"
+      },
+      {
+        "column": "HORA_SERV_SEDE",
+        "type": "string"
+      },
+      {
+        "column": "COSTO_SERV_FALLBACK",
+        "type": "decimal(30,16)"
+      },
+      {
+        "column": "CENTRO_SERV_FALLBACK",
+        "type": "string"
+      },
+      {
+        "column": "ALM_SERV_FALLBACK",
+        "type": "string"
+      },
+      {
+        "column": "FECHA_SERV_FALLBACK",
+        "type": "date"
+      },
+      {
+        "column": "HORA_SERV_FALLBACK",
+        "type": "string"
+      },
+      {
+        "column": "COSTO_SERV_GLOBAL",
+        "type": "decimal(30,16)"
+      },
+      {
+        "column": "SEDE_SERV_GLOBAL",
+        "type": "string"
+      },
+      {
+        "column": "CENTRO_SERV_GLOBAL",
+        "type": "string"
+      },
+      {
+        "column": "ALM_SERV_GLOBAL",
+        "type": "string"
+      },
+      {
+        "column": "FECHA_SERV_GLOBAL",
+        "type": "date"
+      },
+      {
+        "column": "HORA_SERV_GLOBAL",
+        "type": "string"
+      },
+      {
+        "column": "FLAG_EN_MAD",
+        "type": "string"
+      },
+      {
+        "column": "COSTO_UNITARIO_SERVICIO",
+        "type": "double"
+      },
+      {
+        "column": "REF_VtaInterna",
+        "type": "double"
+      },
+      {
+        "column": "SEDE_COSTO_FINAL",
+        "type": "string"
+      },
+      {
+        "column": "CENTRO_COSTO_FINAL",
+        "type": "string"
+      },
+      {
+        "column": "ALM_COSTO_FINAL",
+        "type": "string"
+      },
+      {
+        "column": "FUENTE_COSTO_SERVICIO",
+        "type": "string"
+      }
+    ]
+  },
+  "duration_seconds": 30.148
+}

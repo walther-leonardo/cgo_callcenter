@@ -14,13 +14,14 @@ from .storage import DatabaseSet
 
 def main():
     parser = argparse.ArgumentParser(description="CGO V2 isolated instance administration")
-    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "collect-motos"])
+    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "collect-motos", "worker", "push-key"])
     parser.add_argument("--instance", required=True, type=Path)
     parser.add_argument("--backup", type=Path, help="Backup destination, or verified source for restore")
     parser.add_argument("--confirm-instance", help="Required for restore: exact absolute instance path")
     parser.add_argument("--file", type=Path, help="Read-only ClearMechanic report export")
     parser.add_argument("--observed-at", help="Actual export observation ISO timestamp including UTC offset")
     parser.add_argument("--credentials",type=Path,help="Dedicated read-only TiDB .env file, kept outside Git")
+    parser.add_argument("--push-config",type=Path,help="Ignored VAPID-only local configuration")
     parser.add_argument("--branch-id",type=int,action="append",help="Explicit verified source branch ID; repeat as needed")
     parser.add_argument("--from-date",type=date.fromisoformat)
     parser.add_argument("--to-date",type=date.fromisoformat,help="Exclusive range end; at most 31 days per collection")
@@ -64,6 +65,13 @@ def main():
         settings = TiDBSettings.from_file(args.credentials)
         result = MotosCollector(databases,settings).collect(args.branch_id,args.from_date,args.to_date,datetime.now(timezone.utc))
         print(f"Complete bounded Motos raw snapshot persisted locally: {result['rows']} rows; no analytical projection until mappings validated.")
+    elif args.command == "worker":
+        from .worker import run
+        run(databases,args.credentials,args.push_config)
+    elif args.command == "push-key":
+        from .push_delivery import generate_key
+        generate_key(root / "push_keys" / "private.pem")
+        print("Local VAPID key created; keep private.pem outside Git. Existing key is never overwritten.")
     else:
         if args.backup is None:
             parser.error("--backup is required")

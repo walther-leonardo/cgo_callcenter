@@ -1,9 +1,40 @@
 # CGO V2 implementation progress
 
 Updated: 2026-12-13 (America/Lima). Branch: feature/cgo-v2.
-Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D78. No main merge, push or deployment.
+Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D81 (D80/D81 explicitly approved in chat). No main merge, push or deployment.
 
 ## Current verified checkpoint
+
+### Recovered interruption checkpoint — authoritative current status
+
+- HEAD 56cdb49; preserved all uncommitted effectiveness, scheduler, notification and Flutter work.
+- Interrupted test process no longer exists. Necessary full regression of the recovered schema-8
+  work passed: `.venv\Scripts\python.exe -m pytest -q` **147 passed in 26.64s**, one upstream
+  Starlette/httpx deprecation warning, PASS — Simulated. No live source queries repeated.
+- Databricks authentication/schema inspection and bounded aggregate probe both completed before
+  interruption. Saved evidence: CGO_V2_DATABRICKS_SCHEMA.json and
+  CGO_V2_DATABRICKS_ATTENDANCE_PROBE.json. Probe covered [2026-11-01, 2026-12-14): quotations
+  category 358 = Honda Autos, category 359 = Honda Motos; IdSector varies 66–69 and is NOT the
+  SAP unit code. Null quotation categories remain unclassified. SAP orders contain SECTOR 13
+  and 14 with ORG_VENTAS PA22. Counts prove observed values, not completeness/financial parity.
+- M4 partial: exact targets/policies/closing ledger committed; global legacy matching/cache,
+  persistent overrides and scoped cache reads now simulated-tested. Source-to-ledger bridge,
+  historical ingestion/reconciliation and complete scorecards remain pending.
+- M5 partial: Spanish responsive Flutter login/first change, unit aggregates, full-column Autos
+  tables, own results, target/settings forms, theme and TV restrictions. Prior saved verification:
+  analyze clean, five widget tests passed, release build passed (33.4s). Device acceptance pending.
+- M6 partial: independent schedules, nonoverlap, bounded retries/alerts, daily local backup,
+  retention and restricted monitoring; opt-in provider-allowlisted aggregate push queue/sender
+  tested. Browser opt-in/service-worker integration and real push delivery remain pending.
+- M3 live TiDB validation completed under D79; manual workshop/agent configuration and Motos
+  operational projection still pending. M2 CloudTalk/noninterfering browser collector parity,
+  M7 complete acceptance/performance and M8 independent full installation remain pending.
+- No permanent business instance, real commission policy/target, live push subscription or
+  production deployment created. Secrets and live records remain ignored/local only.
+- Exact next action: checkpoint recovered work, finish browser opt-in and safe push rendering,
+  then continue source adapters, business integration and remaining management views.
+
+Earlier checkpoint sections below are historical and superseded by this section where they differ.
 
 ### D79 resumption checkpoint
 

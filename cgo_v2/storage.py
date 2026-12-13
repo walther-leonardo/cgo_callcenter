@@ -14,11 +14,14 @@ from typing import Iterator, Literal
 
 from .locking import instance_lock
 from . import business_schema
+from . import worker_schema
+from .effectiveness_schema import UNIT as _EFFECTIVENESS_SCHEMA
+from . import notification_schema
 
 Unit = Literal["autos", "motos"]
 Database = Literal["config", "autos", "motos"]
 
-SCHEMA_VERSION = _SCHEMA_VERSION = 5
+SCHEMA_VERSION = _SCHEMA_VERSION = 8
 _OPERATIONAL_SCHEMA = """
 CREATE TABLE operational_snapshots (
     id INTEGER PRIMARY KEY,
@@ -200,7 +203,7 @@ class DatabaseSet:
             if self.path(database).is_file():
                 with closing(sqlite3.connect(self.path(database))) as connection:
                     versions[database] = connection.execute("PRAGMA user_version").fetchone()[0]
-        if any(version > _SCHEMA_VERSION or version not in (1, 2, 3, 4, 5) for version in versions.values()):
+        if any(version > _SCHEMA_VERSION or version not in range(1,9) for version in versions.values()):
             raise RuntimeError("Existing database has an unknown schema")
         if versions and set(versions) != {"config", "autos", "motos"}:
             raise RuntimeError("Incomplete database set; recover the complete instance before initialization")
@@ -216,11 +219,11 @@ class DatabaseSet:
                     raise RuntimeError(f"{database}.db has a newer schema ({version})")
                 if version == _SCHEMA_VERSION:
                     continue
-                if version in (1,2,3,4):
+                if version in range(1,8):
                     if database == "config":
-                        schema = (_AUTH_SCHEMA if version == 1 else "") + (_MASTER_SCHEMA if version <= 2 else "") + business_schema.CONFIG
+                        schema = (_AUTH_SCHEMA if version == 1 else "") + (_MASTER_SCHEMA if version <= 2 else "") + (business_schema.CONFIG if version<=4 else "") + notification_schema.CONFIG
                     else:
-                        schema = (_OPERATIONAL_SCHEMA if version <= 3 else "") + business_schema.UNIT
+                        schema = (_OPERATIONAL_SCHEMA if version <= 3 else "") + (business_schema.UNIT if version<=4 else "") + (worker_schema.UNIT if version<=5 else "") + (_EFFECTIVENESS_SCHEMA if version<=6 else "") + notification_schema.UNIT
                     connection.executescript(
                         "BEGIN IMMEDIATE;\n" + schema + f"PRAGMA user_version={_SCHEMA_VERSION};\nCOMMIT;"
                     )
@@ -231,7 +234,7 @@ class DatabaseSet:
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
                 ).fetchone()[0]:
                     raise RuntimeError(f"{database}.db contains an unknown schema")
-                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA + business_schema.CONFIG if database == "config" else _UNIT_SCHEMA + _OPERATIONAL_SCHEMA + business_schema.UNIT
+                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA + business_schema.CONFIG + notification_schema.CONFIG if database == "config" else _UNIT_SCHEMA + _OPERATIONAL_SCHEMA + business_schema.UNIT + worker_schema.UNIT + _EFFECTIVENESS_SCHEMA + notification_schema.UNIT
                 # executescript commits before running; the explicit transaction ensures
                 # the schema and version become visible together.
                 connection.executescript(
@@ -326,6 +329,7 @@ class DatabaseSet:
                     os.replace(staged[name], self.path(name))
                 with closing(sqlite3.connect(self.path("config"))) as connection:
                     connection.execute("DELETE FROM sessions")
+                    connection.execute("DELETE FROM push_subscriptions")
                     connection.execute("UPDATE tv_devices SET revoked_at=0 WHERE revoked_at IS NULL")
                     connection.commit()
                 marker.unlink()
