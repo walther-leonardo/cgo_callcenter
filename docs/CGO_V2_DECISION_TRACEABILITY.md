@@ -62,7 +62,7 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D54 | Missing policy remains pending; SA policy version/history/simulation/activation UI implemented; real historical inputs unset |
 | D55 | Predefined opt-in events, recipient permissions/schedule audit/dedup and explicit-save admin UI tested; device count refresh preserves drafts |
 | D56 | Lima weekday/Saturday defaults and Sunday/nonworking-holiday suppression tested; worker uses configured unit holidays |
-| D57 | Fixed aggregate renderer tested; actual opted-in Superadmin technical test accepted by provider; owner reports no visible notice, device display pending |
+| D57 | Fixed aggregate renderer tested; actual Superadmin technical test accepted by provider; owner confirmed local and remote CGO · Autos display on Windows; HTTP-410 retirement/renewal preservation tested; scheduled/other-device checks pending |
 | D58 | Both units restricted TV aggregates/trends, responsive large text and fullscreen action; compiled Chrome viewport passed, physical fullscreen acceptance pending |
 | D59 | One-unit hashed expiring/revocable credentials and negative tests; compiled Chrome TV credential restoration passed; physical restart pending |
 | D60 | Operational charts, Motos tables, scorecards, CSV and responsive widgets tested; compiled Chrome desktop/mobile-width/TV passed; physical/live parity pending |
@@ -79,7 +79,7 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D71 | Independent appointment/CloudTalk schedules, Lima windows/intensive frequency and opt-in browser worker wiring tested; actual Autos read passed |
 | D72 | V1 source files unchanged, no duplicate browser collection, no deployment; simultaneous business validation still pending |
 | D73 | Autonomous incremental changes/test/fix/checkpoints/feature commits; M4–M8 not complete |
-| D74 | Synthetic regressions/compiled Chrome distinguished from live TiDB/Databricks/ClearMechanic/CloudTalk sign-in/provider checks; device display/business acceptance pending |
+| D74 | Synthetic regressions/compiled Chrome distinguished from live TiDB/Databricks/ClearMechanic/CloudTalk sign-in/provider checks; remote Windows technical display confirmed; physical other-device/business acceptance pending |
 | D75 | Loopback startup/status and populated 1000/500 ASGI dashboard/filter/report/commission CPU/RSS measured; browser import slowdown fixed; live/equivalent end-to-end V1 comparison pending |
 | D76 | Manual install/start/update/recovery documented; independent same-host fresh venv/dependencies/schema/Flutter build/Chrome runtime passed; new machine/business acceptance pending |
 | D77 | Persistent progress/report, source path assistance and sanitized evidence; remaining external validation gates recorded |

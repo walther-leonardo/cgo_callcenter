@@ -47,9 +47,12 @@ until source coverage, date-valid attribution, policy, targets and final-window 
 
 Browser opt-in and enabled recipient/event rules are independent. Technical notices are fixed text
 for Superadmin only; operational notices contain unit aggregates, never individual or financial data.
-The current own-device technical test was accepted by the provider; the owner reported no visible
-notice. Display remains unconfirmed. On Notificaciones, use Consultar estado del navegador and
-check Windows notification permissions/No molestar. Do not resend repeatedly or rotate keys.
+The own-device technical test was accepted by the provider; initially the owner reported no visible
+notice. The subsequent explicit local display test arrived, as confirmed by the owner. Local
+Chrome/Windows display passed. A single retry of the previous failed technical episode also
+arrived as CGO · Autos, confirmed by the owner: remote technical delivery/display passes. Do not
+send further test notices or rotate keys. An old subscription returned HTTP 410; future such
+responses retire only that exact subscription, preserving other devices and concurrent key renewal.
 Owner's browser status confirmed permission allowed, device registered and zero active notices.
 Probar aviso local creates one fixed notice only when clicked; it does not contact the push provider
 or source APIs. Its result separates local display from Internet delivery. Sunday suppresses scheduled

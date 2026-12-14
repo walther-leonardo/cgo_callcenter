@@ -46,16 +46,25 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly appro
 - Previously successful bounded TiDB/Databricks contract checks are retained; do not repeat them
   without a changed input/failure. Quotations category 358/359 identifies Autos/Motos; IdSector
   differs from SAP SECTOR 13/14 (PA22). D79 confirmed local TiDB configuration is reused.
-- **PASS — Live (provider only):** owner enabled own Autos technical event/device. Initial contact
+- **PASS — Live (remote technical push):** owner enabled own Autos technical event/device. Initial contact
   path failed local py_vapid validation before any provider request. Owner supplied real local
   contact; mailto prefix corrected locally without logging values. Key unchanged. One fixed technical
-  test delivered to provider (sent=1, failed=0, skipped=0). **BLOCKED — device display:** owner says
-  "Not visible yet". Do not claim display success or repeatedly send notices. Added browser-only
+  test delivered to provider (sent=1, failed=0, skipped=0). Initially owner reported "Not visible yet".
+  Do not repeatedly send notices. Added browser-only
   status button; owner confirmed allowed permission, registered device and zero active notices.
   Added explicit fixed local display test (no network/source access) to distinguish Windows display
   from provider delivery. Sunday suppresses scheduled summaries, not technical/local tests.
   Follow-up Flutter analysis/four focused forms tests pass; final display-check release **27.7s PASS**.
-  Owner asked to click the explicit local test once and report actual Windows display.
+  **PASS — Live (local display):** owner confirmed "El aviso sí llegó" after the explicit local
+  test. Chrome/Windows can display a local notice. One bounded retry of the previously failed
+  technical episode then reached the actual device: owner confirmed "Sí, llegó CGO · Autos".
+  Provider-to-browser-to-Windows technical delivery/display is now **PASS — Live**. This does
+  not validate scheduled operational summaries, HTTPS/mobile/iOS PWA or other devices.
+  The retry also found an old expired subscription (HTTP 410), while the current subscription
+  succeeded. Added exact-subscription expiration cleanup on future 410 responses, preserving
+  concurrent key renewal and other devices. Existing historical failure records remain retained.
+  **PASS — Simulated:** 15 focused notification tests in 8.03s, including both expiration cases.
+  Scheduler/TV/recovery regression: **11 passed in 5.69s**. Compilation and diff checks pass.
   No sensitive or individual push was sent.
 - Real development preview updated to validated build at **http://127.0.0.1:8766**, host-loopback
   uvicorn **session 8814, PID 29836** at restart. Owner completed bootstrap/password change; preserve
@@ -73,8 +82,8 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly appro
   CGO_V2_INSTALLATION_SMOKE.json.
 - **Pending external acceptance:** equivalent live V1 business comparison; physical mobile/TV restart/fullscreen, installed iOS PWA and HTTPS push;
   historical tracked-profile exposure review. No production cutover approval.
-- **Exact next action:** collect owner observation of Probar aviso local and Windows notification settings;
-  diagnose only the demonstrated push issue. When the business file is supplied, enter reviewed actual dated masters/targets/policy and
+- **Exact next action:** local and remote technical push are confirmed; do not send further test notices.
+  When the business file is supplied, enter reviewed actual dated masters/targets/policy and
   run the bounded November historical commands with existing SSO, then matching/financial parity.
   Continue independent work only where it does not invent those missing inputs. Installation and
   routine operation are documented in CGO_V2_INSTALLATION.md and CGO_V2_OPERATIONS.md.

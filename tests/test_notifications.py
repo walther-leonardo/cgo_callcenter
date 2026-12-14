@@ -107,6 +107,36 @@ def test_vapid_public_key_is_not_private_key_and_generation_never_overwrites(tmp
     assert "PRIVATE" not in public
     with pytest.raises(FileExistsError): generate_key(path)
 
+
+def test_expired_provider_subscription_is_retired_without_affecting_current_device(environment):
+    from cgo_v2.push_delivery import PushFailure
+    db,service,admin,viewer=fixture(environment)
+    current='https://fcm.googleapis.com/wp/current'
+    service.subscribe(viewer,'autos',current,key(b'\x04'+b'z'*64),key(b'b'*16))
+    service.configure(admin,'autos',viewer.user_id,'operational_summary',True)
+    summary={'agenda_actual':0,'agenda_buckets':{'HOY':0,'MANANA':0,'PASADO_MANANA_O_MAS':0}}
+    assert service.queue_summary('autos',summary)==2
+    def sender(subscription,payload):
+        if subscription['endpoint']!=current:raise PushFailure(False,410)
+    assert service.deliver('autos',sender)=={'sent':1,'failed':0,'skipped':1}
+    with db.connect('config') as connection:
+        assert connection.execute('SELECT endpoint FROM push_subscriptions').fetchall()==[(current,)]
+    service.clock=lambda:datetime(2026,12,15,12,tzinfo=LIMA)
+    assert service.queue_summary('autos',summary)==1
+
+
+def test_expired_response_does_not_remove_concurrently_renewed_subscription(environment):
+    from cgo_v2.push_delivery import PushFailure
+    db,service,admin,viewer=fixture(environment)
+    service.configure(admin,'autos',viewer.user_id,'operational_summary',True)
+    service.queue_summary('autos',{'agenda_actual':0,'agenda_buckets':{'HOY':0,'MANANA':0,'PASADO_MANANA_O_MAS':0}})
+    def renew_then_expire(subscription,payload):
+        service.subscribe(viewer,'autos',subscription['endpoint'],key(b'\x04'+b'z'*64),key(b'b'*16))
+        raise PushFailure(False,410)
+    assert service.deliver('autos',renew_then_expire)['skipped']==1
+    with db.connect('config') as connection:
+        assert connection.execute('SELECT p256dh FROM push_subscriptions').fetchone()[0]==key(b'\x04'+b'z'*64)
+
 def test_browser_account_switch_detaches_old_owner_and_audits_schedule_change(environment):
     db,service,admin,viewer = fixture(environment)
     service.configure(admin,"autos",viewer.user_id,"operational_summary",True)

@@ -141,6 +141,13 @@ class NotificationService:
                         sender({"endpoint":row[0],"keys":{"p256dh":row[1],"auth":row[2]}},json.loads(payload))
                         state = "sent"; break
                     except Exception as failure:
+                        if getattr(failure,"status_code",None)==410:
+                            # Provider confirmed expiration. Never remove a concurrently renewed key.
+                            with self.databases.connect("config") as config:
+                                config.execute("DELETE FROM push_subscriptions WHERE id=? AND user_id=? AND unit=? AND endpoint=? AND p256dh=? AND auth=?",
+                                    (subscription_id,user_id,unit,*row))
+                                config.commit()
+                            state,error = "skipped","push_subscription_expired"; break
                         if getattr(failure,"recoverable",False) and attempt<self.retries:
                             self.sleep(self.delay_seconds); continue
                         state,error = "failed","push_delivery_failed"; break

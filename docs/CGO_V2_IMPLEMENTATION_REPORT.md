@@ -26,8 +26,11 @@ next action remain in the progress document; historical/financial/device accepta
 
 The final report package adds Motos operational tables/trends, role-scoped CSV, TV fullscreen,
 general original/adjusted target display and cached selected-agent financial results. Full backend,
-Flutter and compiled-Chrome synthetic regression pass. Actual push provider acceptance passed;
-the owner has not observed device display, so end-to-end notification acceptance remains blocked.
+Flutter and compiled-Chrome synthetic regression pass. Actual push provider acceptance, explicit local display and remote technical notification
+delivery/display passed, with the owner confirming the distinct CGO · Autos notice on Windows.
+An old HTTP-410 subscription was detected; exact-subscription retirement is tested without
+removing concurrently renewed keys or another device. Scheduled summaries, HTTPS/mobile and
+installed PWA acceptance remain separate gates.
 The new local browser status button helps inspect permission/registration without exposing secrets.
 Real configuration is still empty; no November policy, mapping or target was fabricated. The exact
 pending input list and operating steps are in CGO_V2_PILOT_SETUP.md and CGO_V2_OPERATIONS.md.
