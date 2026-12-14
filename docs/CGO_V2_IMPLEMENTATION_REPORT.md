@@ -12,6 +12,11 @@ Architecture is frozen; no new dependencies or speculative refactoring. Remainin
 continues to distinguish actual-source/device results from simulated tests. November business
 configuration instructions are in CGO_V2_PILOT_SETUP.md; no parameters have been invented.
 
+The resumed Flutter interface now covers historical tables/filters, candidate review, matured
+alerts, users and notification rules; integrated simulated validation passes. The progress document
+is the sole current test-count/checkpoint/next-action record. Source browser/live business/device
+acceptance and remaining parity are still pending; builds do not imply business acceptance.
+
 The following sections preserve prior validation evidence.
 
 After committed foundation **6441430**, schema 12 adds retained period contexts and conservative

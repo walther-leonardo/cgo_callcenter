@@ -14,6 +14,7 @@ from .permissions import allowed
 from .matching_precision import ordering_inputs,precision_review
 from .reconciliation_cache import record_change,invalidate_date,sync_contexts
 from .locking import instance_lock
+from zoneinfo import ZoneInfo
 
 
 def encode(frame):
@@ -204,6 +205,100 @@ class EffectivenessService:
         frame = pd.DataFrame([json.loads(r[0]) for r in rows],columns=["id_cita","es_efectiva","nivel"])
         return {**coverage,"summary":calcular_indicadores_periodo(frame),
             "within_latest_reconciliation":state[1]<=start.isoformat() and end.isoformat()<=state[2]}
+
+    def scorecard_version(self,actor,unit,year,agent_id=None):
+        if actor.role=='viewer':
+            if agent_id is not None and agent_id!=actor.agent_id:raise AccessError(403,'Acceso denegado')
+            agent_id=actor.agent_id
+        if not allowed(actor,'individual' if agent_id is not None else 'export',unit,subject_agent_id=agent_id):raise AccessError(403,'Acceso denegado')
+        if not 2026<=year<=2100:raise AccessError(422,'Año inválido')
+        first,last=f'{year}-01-01',f'{year+1}-01-01'
+        with self.databases.connect(unit) as c:
+            rows=c.execute('SELECT appointment_id,row_hash FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<?'+(' AND credited_agent_id=?' if agent_id is not None else '')+' ORDER BY appointment_id',(first,last,*([agent_id] if agent_id is not None else []))).fetchall()
+            periods=c.execute('SELECT report_start,report_end,observed_at,input_version,invalidated_at FROM effectiveness_reconciliations WHERE report_start<? AND report_end>? ORDER BY report_start,report_end',(last,first)).fetchall()
+            alerts=c.execute('SELECT max(id),max(acknowledged_at) FROM effectiveness_changes').fetchone() if actor.role!='viewer' else None
+        with self.databases.connect('config') as c:
+            targets=c.execute('SELECT id,agent_id,month,amount FROM monthly_targets WHERE unit=? AND month>=? AND month<?'+(' AND agent_id=?' if agent_id is not None else '')+' ORDER BY id',(unit,first[:7],last[:7],*([agent_id] if agent_id is not None else []))).fetchall()
+            reductions=c.execute('SELECT id,from_date,to_date,fraction,supersedes_id FROM target_reductions WHERE unit=? AND from_date<? AND to_date>=? ORDER BY id',(unit,last,first)).fetchall()
+        return {'version':hashlib.sha256(json.dumps([rows,periods,targets,reductions,alerts,mapping_version(self.databases,unit)],sort_keys=True).encode()).hexdigest()}
+
+    def scorecards(self,actor,unit,year,month,agent_id=None,group='TODOS',services=None):
+        from fractions import Fraction
+        from efectividad_reportes import filtrar_detalle_scorecard,construir_scorecard_mensual,MESES,DIAS_SEMANA_CORTO,TODOS_TIPOS_SERVICIO
+        from .targets import TargetService,exact
+        self.scorecard_version(actor,unit,year,agent_id)
+        if not 1<=month<=12 or group not in {'TODOS','PREVENTIVO','NO_PREVENTIVO'} or (services is not None and not set(services)<=set(TODOS_TIPOS_SERVICIO)):
+            raise AccessError(422,'Filtros inválidos')
+        if actor.role=='viewer':agent_id=actor.agent_id
+        data=self.read(actor,unit,date(year,1,1),date(year+1,1,1),agent_id)
+        required=['id_cita','fecha_cita','motivos','persona_creditada','es_efectiva','nivel']
+        frame=pd.DataFrame(data['rows']) if data['rows'] else pd.DataFrame(columns=required)
+        # Stale detail remains inspectable but never enters counts as false or zero.
+        valid=frame.loc[frame.es_efectiva.notna()].copy()
+        valid['es_efectiva']=valid.es_efectiva.astype(bool)
+        selected=filtrar_detalle_scorecard(valid,filtro_servicio=group,tipos_servicio=services)
+        monthly=construir_scorecard_mensual(valid,year,'V2',{},filtro_servicio=group,tipos_servicio=services)
+        targets={};coverage={};guard=mapping_version(self.databases,unit)
+        unfiltered=group=='TODOS' and (services is None or set(services)==set(TODOS_TIPOS_SERVICIO))
+        for number,label in MESES.items():
+            first=date(year,number,1);last=date(year+int(number==12),number%12+1,1)
+            with self.databases.connect(unit) as c:coverage[number]=coverage_state(c,first,last,mapping_guard=guard)
+            if not coverage[number]['available']:monthly.loc[:,label]=None
+            if agent_id is not None and unfiltered:
+                target=TargetService(self.databases).calculate(unit,agent_id,f'{year}-{number:02d}');targets[number]=target
+                amount=target['adjusted_target']
+                monthly.loc['Meta',label]=amount
+                if coverage[number]['available'] and amount is not None and Fraction(*target['adjusted_target_exact'])>0:
+                    monthly.loc['% cumplimiento de meta',label]=round(float(exact(int(monthly.loc['cita efectiva',label]))/Fraction(*target['adjusted_target_exact'])*100),1)
+        first=date(year,month,1);last=date(year+int(month==12),month%12+1,1)
+        today=datetime.now(ZoneInfo('America/Lima')).date()
+        daily=pd.DataFrame(index=['Meta','cita agendada','cita efectiva','% efectividad','% cumplimiento de meta'],dtype=object)
+        day_targets={row['date']:row for row in targets.get(month,{}).get('days',[])}
+        cumulative=[];running=0
+        for offset in range((last-first).days):
+            day=first+timedelta(days=offset);label=f'{day.day:02d}-{DIAS_SEMANA_CORTO[day.weekday()]}'
+            daily[label]=None
+            if day.weekday()==6:continue
+            target=day_targets.get(day.isoformat(),{}).get('adjusted')
+            daily.loc['Meta',label]=target
+            if day>today or not coverage[month]['available']:continue
+            subset=selected.loc[pd.to_datetime(selected.fecha_cita).dt.date.eq(day)]
+            indicators=calcular_indicadores_periodo(subset)
+            daily.loc['cita agendada',label]=indicators['cita_agendada'];daily.loc['cita efectiva',label]=indicators['cita_efectiva']
+            daily.loc['% efectividad',label]=indicators['efectividad_pct']
+            if target is not None and exact(target)>0:daily.loc['% cumplimiento de meta',label]=round(float(exact(indicators['cita_efectiva'])/Fraction(*day_targets[day.isoformat()]['adjusted_exact'])*100),1)
+            running+=indicators['cita_efectiva'];cumulative.append({'date':day.isoformat(),'effective':running})
+        detail=filtrar_detalle_scorecard(frame,filtro_servicio=group,tipos_servicio=services)
+        with self.databases.connect('config') as c:names=dict(c.execute('SELECT id,display_name FROM agents'))
+        records=json.loads(encode(detail))
+        for row in records:
+            for key in ('agente','persona_creditada'):
+                value=str(row.get(key,''))
+                if value.startswith('agent:'):row[key]=names.get(int(value.split(':')[1]),'Agente no disponible')
+        def table(value):return {'columns':list(value.columns),'rows':[[str(index),*json.loads(pd.Series(row.tolist()).to_json(orient='values'))] for index,row in value.iterrows()]}
+        return {'monthly':table(monthly),'daily':table(daily),'coverage':coverage,'detail':records,
+            'observed_at':coverage[month]['observed_at'],
+            'cumulative':cumulative,'services':list(TODOS_TIPOS_SERVICIO),'filtered_target_pending':not unfiltered,
+            'target_pending':agent_id is None or targets.get(month,{}).get('adjusted_target') is None}
+
+    def candidates(self,actor,unit,appointment_id):
+        if not allowed(actor,'manual_correction',unit):raise AccessError(403,'Acceso denegado')
+        with self.databases.connect(unit) as c:
+            contexts=c.execute('SELECT appointments_json,presences_json,input_version FROM effectiveness_contexts WHERE valid=1 ORDER BY observed_at DESC').fetchall()
+        guard=mapping_version(self.databases,unit)
+        state=next((r for r in contexts if verified_mapping(r[2])==guard and any(str(a['id_cita'])==str(appointment_id) for a in json.loads(r[0]))),None)
+        if not state:raise AccessError(409,'Falta contexto válido; conciliar las fuentes')
+        citas,presences=decode(state[0]),decode(state[1])
+        for column in ('fecha_cita','fecha_hora_cita_lima','fecha_creacion_lima'):citas[column]=pd.to_datetime(citas[column])
+        presences['fecha_visita']=pd.to_datetime(presences.fecha_visita)
+        candidates=construir_candidatos(citas,presences)
+        selected=candidates.loc[candidates.id_cita.astype(str).eq(str(appointment_id))]
+        with self.databases.connect('config') as c:names=dict(c.execute('SELECT id,display_name FROM agents'))
+        records=json.loads(encode(selected))
+        for row in records:
+            value=str(row.get('agente',''))
+            if value.startswith('agent:'):row['agente']=names.get(int(value.split(':')[1]),'Agente no disponible')
+        return {'candidates':records,'appointment':json.loads(encode(citas.loc[citas.id_cita.astype(str).eq(str(appointment_id))]))[0]}
 
     def alerts(self,actor,unit):
         if not allowed(actor,'manual_correction',unit):raise AccessError(403,'Acceso denegado')

@@ -59,6 +59,20 @@ class NotificationService:
             connection.execute("DELETE FROM push_subscriptions WHERE user_id=? AND endpoint=?",(actor.user_id,endpoint))
             connection.commit()
 
+    def configuration(self,actor,unit):
+        if not allowed(actor,'notifications',unit):raise AccessError(403,'Acceso denegado')
+        with self.databases.connect('config') as connection:
+            recipients=[]
+            for identifier,name,role in connection.execute('SELECT id,username,role FROM users WHERE active=1 ORDER BY username'):
+                if self._recipient(connection,identifier,unit):
+                    devices=connection.execute('SELECT count(*) FROM push_subscriptions WHERE user_id=? AND unit=?',(identifier,unit)).fetchone()[0]
+                    recipients.append(dict(id=identifier,username=name,role=role,opted_in_devices=devices))
+            ids={row['id'] for row in recipients}
+            rules=[dict(user_id=row[0],event=row[1],enabled=bool(row[2]),weekday_times=json.loads(row[3]),saturday_times=json.loads(row[4]))
+                for row in connection.execute('SELECT user_id,event,enabled,weekday_times_json,saturday_times_json FROM notification_rules WHERE unit=? ORDER BY user_id,event',(unit,))
+                if row[0] in ids and (row[1]=='operational_summary' or actor.role=='superadmin')]
+        return {'recipients':recipients,'rules':rules}
+
     def configure(self,actor,unit,user_id,event,enabled,weekday_times=None,saturday_times=None):
         if not allowed(actor,"notifications",unit): raise AccessError(403,"Acceso denegado")
         if event not in {"operational_summary","technical_alert"} or type(enabled) is not bool:

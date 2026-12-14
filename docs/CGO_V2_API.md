@@ -256,3 +256,23 @@ The explicit worker `--databricks-config` option enables source-session capabili
 and verified complete workshop mappings are still required. Initialization handles one missing
 older month per invocation, current month at least twice daily, previous month daily; older
 reconciliation is also available through bounded host commands. HTTP does not launch jobs/OAuth.
+
+GET `/units/{unit}/effectiveness/scorecards?year=2026&month=11&agent_id=...&group=TODOS&services=...`:
+cached monthly/daily tables, filtered detail, source coverage and current-month cumulative chart.
+Groups are TODOS/PREVENTIVO/NO_PREVENTIVO; services are comma-separated legacy classifier values.
+Viewer is forced to its own agent; management may choose authorized agents or unit total. Missing
+source coverage blanks results; missing targets remain null. Targets/achievement use approved V2
+exact adjusted targets and are shown for unfiltered service scope only. No legacy target defaults.
+GET `/units/{unit}/effectiveness/version?year=2026&agent_id=...`: opaque cached input version;
+frontend checks every configured effectiveness interval (default 300 seconds), refetching only
+on change. No source reads, commission calculation or job execution on either route.
+GET `/units/{unit}/effectiveness/candidates?appointment_id=...`: manual-correction permission,
+eligible candidates from a valid retained context, original creation precision and internal agent
+display names. Invalid/stale context requires source reconciliation. The existing matching-overrides
+POST applies explicit reviewed selection with a required reason; no automatic correction.
+
+GET `/units/{unit}/notification-rules`: notification-admin permission; eligible active recipients
+(ID, username, role, opted-in device count) and saved unit rules. Admin sees aggregate-summary
+rules; Superadmin also sees technical rules for Superadmin recipients. Never returns endpoints,
+subscription keys or tokens. Existing PUT explicitly updates recipient/event/enabled/schedule;
+viewing the form never enables delivery. Browser opt-in remains a separate user action.

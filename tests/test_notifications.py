@@ -27,6 +27,20 @@ def fixture(environment):
 def test_only_secure_known_push_provider_endpoints(endpoint):
     assert endpoint_valid(endpoint) is False
 
+
+def test_configuration_read_hides_subscription_secrets_and_restricts_technical_rules(environment):
+    from cgo_v2.permissions import Principal
+    db,service,admin,viewer=fixture(environment)
+    service.configure(admin,'autos',admin.user_id,'technical_alert',True)
+    data=service.configuration(admin,'autos')
+    assert next(row for row in data['recipients'] if row['id']==viewer.user_id)['opted_in_devices']==1
+    encoded=json.dumps(data)
+    assert 'endpoint' not in encoded and 'p256dh' not in encoded and 'https://' not in encoded
+    local_admin=Principal(99,'admin',frozenset({'autos'}))
+    assert all(row['event']=='operational_summary' for row in service.configuration(local_admin,'autos')['rules'])
+    with pytest.raises(AccessError):service.configuration(viewer,'autos')
+    with pytest.raises(AccessError):service.configuration(local_admin,'motos')
+
 def test_default_disabled_schedule_dedup_and_aggregate_only_payload(environment):
     db,service,admin,viewer = fixture(environment)
     summary = {"agenda_actual":42,"agenda_buckets":{"HOY":10,"MANANA":12,"PASADO_MANANA_O_MAS":20},"commission":999,"agent_name":"private-identity"}

@@ -5,7 +5,8 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly appro
 
 ## Current final-phase checkpoint
 
-- Base commit **47592ef**; architecture frozen under the latest owner instruction.
+- Latest committed fix **2caf2f0**, following **47592ef**; architecture frozen under the latest
+  owner instruction. Current UI work below is validated and being checkpointed.
 - Fixed confirmed unnecessary commission work: the existing input guard is checked before
   target distribution, assignments or effectiveness filtering. Unchanged agent-months return
   their persisted calculation; changed inputs and successful source reconciliation refresh the
@@ -20,9 +21,24 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly appro
 - Removed obsolete dedicated-account-only installation text; D79 remains approved and the
   existing confirmed TiDB file is reused. November pilot inputs requested once as a local file;
   see CGO_V2_PILOT_SETUP.md. No repeated live diagnostic/authentication or new dependency.
-- **Next:** monthly/daily effectiveness tables, existing filters, candidate/manual review and
-  alert UI; then user/notification controls and noninterfering browser collectors. Live November
-  pilot awaits explicit business mappings/targets/policies; continue independent work meanwhile.
+- Flutter now includes year/month effectiveness tables, legacy service filters/detail columns,
+  monthly matching count parity, daily fractional targets, cumulative chart, explicit candidate
+  review/reason and matured-change before/after acknowledgement. Missing coverage/targets remain
+  blank; Viewer is forced to own agent and has no review/export/peer controls. General team
+  targets and filtered-service targets are not fabricated; configured individual targets shown.
+- User administration supports explicit creation, master agent binding, access/activation,
+  password reset and session revocation; temporary passwords stay in memory and clear on success.
+  Notification administration exposes eligible unit recipients/device counts and fixed event/
+  weekday/Saturday rule editing, independent of device opt-in. No subscription secrets returned.
+- **PASS — Simulated:** integrated backend **217 passed in 91.65s** (one upstream warning), Flutter
+  analyze clean, **12 tests passed**, release **52.7s PASS**; compile/diff checks pass. New tests
+  cover legacy report counts, unavailable months, Viewer boundaries, cached-version polling,
+  notification explicit-save and password clearing. Initial short-window navigation overflow was
+  fixed with the existing scrollable rail; eight focused dashboard/forms tests then passed.
+- **Next:** noninterfering ClearMechanic/CloudTalk browser collectors and scheduler wiring; finish
+  remaining report/export/operational parity and independent installation/device review. Live
+  November pilot awaits the requested explicit business mappings/targets/policies file. No new
+  live query, real account/policy activation, source-profile reuse or production action performed.
 
 ## Prior cross-period/history job checkpoint
 

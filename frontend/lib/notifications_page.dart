@@ -4,11 +4,19 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'push_browser.dart';
+import 'notification_rules_form.dart';
 
 class NotificationsPage extends StatefulWidget {
   final CgoApi api;
   final String unit;
-  const NotificationsPage({super.key, required this.api, required this.unit});
+  final bool management, superadmin;
+  const NotificationsPage({
+    super.key,
+    required this.api,
+    required this.unit,
+    this.management = false,
+    this.superadmin = false,
+  });
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
@@ -111,6 +119,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
       if (busy) const LinearProgressIndicator(),
       if (message.isNotEmpty)
         Padding(padding: const EdgeInsets.only(top: 16), child: Text(message)),
+      if (widget.management)
+        NotificationRulesForm(
+          key: ValueKey(widget.unit),
+          api: widget.api,
+          unit: widget.unit,
+          superadmin: widget.superadmin,
+        ),
     ],
   );
 }

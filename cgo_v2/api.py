@@ -739,6 +739,18 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             raise AccessError(422,"Período inválido")
         return effectiveness.summary(current.principal,unit,start,end)
 
+    @app.get(prefix + '/units/{unit}/effectiveness/scorecards')
+    def effectiveness_scorecards(unit: UnitName,year: int,month: int,agent_id: int | None=None,group: str='TODOS',services: str | None=None,current: Session=Depends(ready)):
+        return effectiveness.scorecards(current.principal,unit,year,month,agent_id,group,None if services is None else services.split(',') if services else [])
+
+    @app.get(prefix + '/units/{unit}/effectiveness/version')
+    def effectiveness_version(unit: UnitName,year: int,agent_id: int | None=None,current: Session=Depends(ready)):
+        return effectiveness.scorecard_version(current.principal,unit,year,agent_id)
+
+    @app.get(prefix + '/units/{unit}/effectiveness/candidates')
+    def effectiveness_candidates(unit: UnitName,appointment_id: str,current: Session=Depends(ready)):
+        return effectiveness.candidates(current.principal,unit,appointment_id)
+
     @app.get(prefix + '/units/{unit}/effectiveness/alerts')
     def historical_alerts(unit: UnitName,current: Session=Depends(ready)):
         return effectiveness.alerts(current.principal,unit)
@@ -768,6 +780,10 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
     def remove_subscription(data: SubscriptionRemoval,current: Session=Depends(ready)):
         notifications.unsubscribe(current.principal,data.endpoint)
         return Response(status_code=204)
+
+    @app.get(prefix + '/units/{unit}/notification-rules')
+    def notification_configuration(unit: UnitName,current: Session=Depends(ready)):
+        return notifications.configuration(current.principal,unit)
 
     @app.put(prefix + "/units/{unit}/notification-rules",status_code=204)
     def notification_rule(unit: UnitName,data: NotificationRule,current: Session=Depends(ready)):

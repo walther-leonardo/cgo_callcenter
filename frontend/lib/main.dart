@@ -12,6 +12,8 @@ import 'cloudtalk_page.dart';
 import 'maintenance_page.dart';
 import 'masters_page.dart';
 import 'push_browser.dart';
+import 'effectiveness_page.dart';
+import 'users_page.dart';
 
 void main() => runApp(const CgoApp());
 DateTime limaNow() => DateTime.now().toUtc().subtract(const Duration(hours: 5));
@@ -588,6 +590,9 @@ class _DashboardState extends State<Dashboard> {
       if (!tv && widget.profile['agent_id'] != null) 'Mis resultados',
       if (!tv) 'Notificaciones',
       if (!tv) 'CloudTalk',
+      if (!tv) 'Efectividad',
+      if (!tv && ['superadmin', 'admin'].contains(widget.profile['role']))
+        'Usuarios',
       if (!tv && widget.profile['role'] == 'superadmin') 'Comisiones',
       if (!tv && widget.profile['role'] == 'superadmin') 'Integraciones',
     ];
@@ -639,6 +644,7 @@ class _DashboardState extends State<Dashboard> {
               pages.length > 1 &&
               MediaQuery.sizeOf(context).width >= 800)
             NavigationRail(
+              scrollable: true,
               selectedIndex: pages.indexOf(page),
               onDestinationSelected: (i) => select(pages[i]),
               labelType: NavigationRailLabelType.all,
@@ -690,7 +696,23 @@ class _DashboardState extends State<Dashboard> {
                     ),
                   ),
                 Expanded(
-                  child: page == 'Maestros'
+                  child: page == 'Usuarios'
+                      ? UsersPage(
+                          api: widget.api,
+                          units: units,
+                          superadmin: widget.profile['role'] == 'superadmin',
+                          currentUser: widget.profile['user_id'] as int,
+                          onSessionRevoked: widget.onLogout,
+                        )
+                      : page == 'Efectividad'
+                      ? EffectivenessPage(
+                          key: ValueKey(unit),
+                          api: widget.api,
+                          unit: unit,
+                          management: canReports,
+                          ownAgent: widget.profile['agent_id'] as int?,
+                        )
+                      : page == 'Maestros'
                       ? MastersPage(
                           key: ValueKey(unit),
                           api: widget.api,
@@ -717,7 +739,15 @@ class _DashboardState extends State<Dashboard> {
                           unit: unit,
                         )
                       : page == 'Notificaciones'
-                      ? NotificationsPage(api: widget.api, unit: unit)
+                      ? NotificationsPage(
+                          api: widget.api,
+                          unit: unit,
+                          management: [
+                            'superadmin',
+                            'admin',
+                          ].contains(widget.profile['role']),
+                          superadmin: widget.profile['role'] == 'superadmin',
+                        )
                       : page == 'Mis resultados'
                       ? IndividualPage(
                           api: widget.api,
