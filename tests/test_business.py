@@ -84,6 +84,12 @@ def test_money_tie_mode_requires_configuration():
     assert money_cents(Fraction(-1005,1000),"half_up")==-101
     with pytest.raises(AccessError): money_cents(Fraction(1),"unspecified")
 
+def test_exact_input_bounds_reject_huge_exponents_before_fraction_allocation():
+    from cgo_v2.targets import exact,storage_text
+    for value in ('1e-1000000','1e1000000','1/0','1'+'0'*1301+'/3'):
+        with pytest.raises(AccessError):exact(value)
+    assert exact(storage_text(Fraction(1,3)))==Fraction(1,3)
+
 
 def test_policy_isolation_missing_inputs_and_zero_target_unresolved(environment):
     db,identity,agent,actor,now = setup(environment)
@@ -104,11 +110,13 @@ def test_immutable_close_day8_adjustments_dedup_and_rejection(environment):
     TargetService(db,identity.clock).set_target(actor,"autos",agent,"2026-11","100","Synthetic target")
     def record(value,**kw):
         return service.record("autos",agent,"2026-11",dict(amount_cents=value,policy_version=1),target_version=1,
-            reconciled_at="2026-12-07T00:00:00Z",unresolved_conflicts=kw.get("conflicts",0),coverage_verified=True,input_version="fixture")
+            reconciled_at=datetime.fromtimestamp(now[0],timezone.utc).isoformat(),unresolved_conflicts=kw.get("conflicts",0),coverage_verified=True,input_version="fixture")
     assert record(10000)>0
     with pytest.raises(AccessError,match="día 8"):
         service.close(actor,"autos",agent,"2026-11")
     now[0] = int(datetime(2026,12,8,15,tzinfo=timezone.utc).timestamp())
+    with pytest.raises(AccessError,match='maduración'):service.close(actor,'autos',agent,'2026-11')
+    record(10000)
     with pytest.raises(AccessError):
         service.close(Principal(2,"admin",frozenset({"autos"})),"autos",agent,"2026-11")
     service.close(actor,"autos",agent,"2026-11")

@@ -29,6 +29,7 @@ from .formulas import evaluate, money_cents
 from .scheduling import freshness
 from .effectiveness import EffectivenessService
 from .notifications import NotificationService
+from .capacity import CapacityService
 
 UnitName = Literal["autos", "motos"]
 RoleName = Literal["superadmin", "admin", "supervisor", "viewer"]
@@ -80,6 +81,19 @@ class NewWorkshop(StrictModel):
     display_name: str = Field(min_length=1, max_length=120)
 
 
+class WorkshopCapacity(StrictModel):
+    effective_from: str
+    weekday_capacity: int | None = Field(default=None,ge=0,le=100000)
+    saturday_capacity: int | None = Field(default=None,ge=0,le=100000)
+    reason: str = Field(min_length=1,max_length=500)
+
+
+class WorkshopCap(StrictModel):
+    on_date: str
+    capacity: int | None = Field(default=None,ge=0,le=100000)
+    reason: str = Field(min_length=1,max_length=500)
+
+
 class NewMapping(StrictModel):
     source: Literal["clearmechanic","cloudtalk","databricks","tidb"]
     external_id: str = Field(min_length=1, max_length=200)
@@ -109,6 +123,8 @@ class Reduction(StrictModel):
     kind: str
     reason: str = Field(min_length=1,max_length=500)
     supersedes_id: int | None = Field(default=None,gt=0)
+    use_capacity_suggestion: bool = False
+    capacity_version: str | None = Field(default=None,max_length=64)
 
 
 class Policy(StrictModel):
@@ -329,6 +345,19 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             audit(connection,int(identity.clock()),current.principal.user_id,"workshop_created",f"workshop:{workshop_id}",after=data.model_dump())
             connection.commit()
         return {"id":workshop_id}
+
+    @app.post(prefix + "/workshops/{workshop_id}/capacity",status_code=201)
+    def capacity_write(workshop_id: int,data: WorkshopCapacity,current: Session=Depends(ready)):
+        return {"version":CapacityService(databases,identity.clock).configure(current.principal,workshop_id,**data.model_dump())}
+
+    @app.post(prefix + "/workshops/{workshop_id}/date-caps",status_code=201)
+    def date_cap_write(workshop_id: int,data: WorkshopCap,current: Session=Depends(ready)):
+        return {"version":CapacityService(databases,identity.clock).limit(current.principal,workshop_id,**data.model_dump())}
+
+    @app.get(prefix + "/units/{unit}/capacity-suggestion")
+    def capacity_read(unit: UnitName,date: date,current: Session=Depends(ready)):
+        require(current,"targets",unit)
+        return CapacityService(databases,identity.clock).suggestion(unit,date.isoformat())
 
     @app.post(prefix + "/mappings", status_code=201)
     def mapping(data: NewMapping, current: Session = Depends(ready)):
@@ -551,13 +580,20 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         if not allowed(current.principal,"individual" if agent_id is not None else "export",unit,subject_agent_id=agent_id):
             raise AccessError(403,"Acceso denegado")
         with databases.connect("config") as connection:
-            query = "SELECT id,agent_id,from_date,to_date,fraction,kind,reason,actor_user_id,created_at,supersedes_id FROM target_reductions WHERE unit=?"
+            query = "SELECT id,agent_id,from_date,to_date,fraction,kind,reason,actor_user_id,created_at,supersedes_id,capacity_basis_json FROM target_reductions WHERE unit=?"
             parameters = [unit]
             if agent_id is not None:
                 query += " AND (agent_id=? OR agent_id IS NULL)";parameters.append(agent_id)
             cursor = connection.execute(query+" ORDER BY id DESC LIMIT 1000",parameters)
             names = [d[0] for d in cursor.description]
-            return {"reductions":[dict(zip(names,row)) for row in cursor.fetchall()]}
+            result=[dict(zip(names,row)) for row in cursor.fetchall()]
+        from .targets import exact,decimal_text
+        for reduction in result:
+            value=exact(reduction['fraction'])
+            reduction['fraction']=decimal_text(value);reduction['fraction_exact']=[value.numerator,value.denominator]
+            basis=reduction.pop('capacity_basis_json')
+            reduction['capacity_basis']=json.loads(basis) if basis else None
+        return {"reductions":result}
 
     @app.post(prefix + "/units/{unit}/commission-policies",status_code=201)
     def policy_write(unit: UnitName,data: Policy,current: Session=Depends(ready)):
@@ -576,6 +612,8 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             versions = [dict(zip(names,row)) for row in cursor.fetchall()]
         for version in versions:
             version["eligible_services"] = json.loads(version.pop("eligible_services_json"))
+            from .targets import exact,decimal_text
+            version['base_incentive']=decimal_text(exact(version['base_incentive']))
         return {"versions":versions,"service_catalog":list(TODOS_TIPOS_SERVICIO),"legacy_expression":LEGACY_EXPRESSION}
 
     @app.post(prefix + "/units/{unit}/commission-simulation")

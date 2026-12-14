@@ -1,7 +1,7 @@
 # CGO V2 decision traceability — implementation checkpoint
 
 2026-12-13. Evidence reflects implemented/tested scope, not production acceptance.
-Master plan D01–D83 remains binding. D80–D83 were explicitly approved in chat.
+Master plan D01–D85 remains binding. D80–D85 were explicitly approved in chat.
 Partial and pending rows must not be treated as complete; acceptance gates remain in progress/report.
 
 | Decision | Current evidence and remaining gate |
@@ -18,8 +18,8 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D10 | Validated audited polling/retention/appointment schedule and manual masters; remaining business configuration/UI pending |
 | D11 | Separate users/agents, immutable IDs, authorized units, dated primary assignments; actual activity attribution pending |
 | D12 | Exact monthly target versions, approved absence/support reductions and audited APIs/forms tested; full capacity UI pending |
-| D13 | Fixed-weight monthly targets implemented; workshop capacity records/UI pending |
-| D14 | Largest approved closure/capacity reductions and capacity suggestion with unknown-value refusal tested; capacity master pending |
+| D13 | Fixed-weight targets and versioned normal/date workshop cap records/forms implemented; live capacity monitoring acceptance pending |
+| D14 | Largest approved reductions, unknown-reference refusal, explicit exact capacity approval and preserved source evidence tested |
 | D15 | Matching boundaries/reference commission tiers tested; real Autos operational aggregate/table parity; full effectiveness parity pending |
 | D16 | Operational/cache failure preservation and period-aware historical matching cache tested; live historical ingestion pending |
 | D17 | Scheduled unit-configured cleanup protects latest/prior successful operational days; full source retention acceptance pending |
@@ -45,9 +45,9 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D37 | Jan effectiveness and November commission boundaries enforced; no historical targets/policies/paid status invented |
 | D38 | Whaticket excluded from implementation, tests, routes and jobs |
 | D39 | General per-agent/unit/month effective targets implemented; no workshop/service target allocation |
-| D40 | Empty workshop master implemented; capacity values/weekday/date configuration pending |
+| D40 | Workshop normal weekday/Saturday versions and date caps, undefined vs zero and forms tested; no reference values seeded |
 | D41 | Explicit versioned configurable monthly targets and form; no reference values backfilled as history |
-| D42 | Exact capacity suggestion refuses missing/zero capacity; approved reductions tested; workshop/date capacity records pending |
+| D42 | Exact capacity suggestions require complete references and explicit version-checked approval; rational fraction/evidence immutable; manual override supported |
 | D43 | Exact Fraction day weights 1/0.5/0 before reductions, no redistribution tested |
 | D44 | Exact target/achievement fractions and half-even cents tested; complete daily display/scorecard parity pending |
 | D45 | Approved reduction kinds/reason/versioning and unauthorized absence rejection tested; form implemented |
@@ -89,3 +89,5 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D81 | Owner chose zero-target pending Superadmin review; no 0% achievement or zero payout fabricated; tests enforce pending state |
 | D82 | Owner chose stable active Motos ID counts over Autos duplicate grouping; mapped projection, cancellation/reschedule exclusion and duplicate fixture tested |
 | D83 | Owner confirmed unchanged Motos classifier after live service aggregate inspection; unmatched descriptions remain INDETERMINADO for explicit policy eligibility |
+| D84 | Owner approved known creation dates with manual review for unresolved within-day missing time; ephemeral sort keys never replace unknown source time; cases tested |
+| D85 | Owner approved day+8 00:00 Lima in-app alert cutoff; final-window closing/source-timestamp guards tested; matured-change alert implementation pending |

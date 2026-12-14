@@ -1,7 +1,52 @@
 # CGO V2 implementation progress
 
 Updated: 2026-12-13 (America/Lima). Branch: feature/cgo-v2.
-Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D83 (D80–D83 explicitly approved in chat). No main merge, push or deployment.
+Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly approved in chat). No main merge, push or deployment.
+
+## Current historical/capacity foundation checkpoint
+
+- Last committed checkpoint **9e7d704** (174 backend/eight Flutter tests); subsequent work below
+  is the current validated batch being prepared for commit. Preserve it on interruption.
+- **D84 approved:** compare known creation dates; missing time that could change a same-day
+  winner requires manual review after earlier priorities. Motos keeps raw/display creation time
+  unknown; only ephemeral ordering keys are derived. Tests prove different-day order, same-day
+  review/manual resolution, earlier-priority resolution and a known-midnight case where missing
+  time cannot change the winner. Original/import creator identity is kept separate from system ID.
+- **D85 approved:** in-app maturity cutoff is 00:00 Lima on scheduled date +8. Monthly closing
+  now requires an actual final-window source reconciliation. Cached manual correction preserves
+  source observation time and records its own change time, preventing false fresh reconciliation.
+  In-app matured-change alerts themselves remain pending in the next cache/reconciliation step.
+- Historical Autos and Motos readers/orchestration implemented with fixtures: UTC/Lima bounded
+  Autos queries, exact manual identities/workshops, separate category/sector attendance predicates,
+  one read-only TiDB transaction across historical chunks, graph-closed matching components and
+  publication only after all reads/closure/mapping checks succeed. Range expansion reads only
+  missing ranges in <=31-day chunks, guards rows/days/rounds, and matches global legacy output
+  for chains extending beyond seven days. No actual historical customer extraction performed.
+- Endpoint-only host OAuth helper filters unrelated secrets, uses explicit OAuth and no token
+  file cache. CLI refresh-autos-history/refresh-motos-history preflight local mappings before
+  authentication; failures preserve cache. Source unit completeness requires configured workshops
+  to be covered; Motos operational projection also refuses incomplete workshop/branch scope.
+- Local schema **11** adds versioned normal/date workshop caps and immutable capacity evidence
+  on approved reductions. Suggestions do not approve/deduct; unknown/invalid references require
+  manual percentages. Accepting a suggestion checks its version and persists exact rational
+  fractions (e.g. 1/3), with target/incentive storage also exact. Huge numeric exponent/precision
+  inputs are bounded before allocation. Normal/date-cap forms, explicit approval and history UI
+  implemented. Schema 8/9/10 migration tests pass without seeded capacity values.
+- Latest full backend: **194 passed in 64.58s**, PASS — Simulated, one upstream warning; subsequent
+  stricter source completeness/precision cases: **8 passed in 5.75s** (two additional test cases).
+  Closing/precision/source timestamp subset **41 passed**; capacity/history API subset **4 passed**.
+  Flutter analyze clean, **9 widget tests passed**, release build **40.3s PASS**. Initial new test
+  syntax/lint failure was corrected and rerun; it is not counted as a passing run.
+- No new live integration call after the 35-group Motos service diagnostic. Real mappings,
+  historical business parameters and full source/customer reconciliation remain acceptance gates.
+- **Exact next action after commit:** finish successive-period cache authority/manual correction
+  contexts and D85 in-app alerts. Current graph closure is verified per run, but multi-period cache
+  refresh/invalidation and old-period correction handling still require completion before accepting
+  historical initialization/closing data. Then wire current/previous/initialization jobs, complete
+  remaining user/notification/scorecard UI, independent installation and M7/M8 live/device review.
+  Do not treat M4–M8 or any production rollout as complete.
+
+Lower checkpoints retain their prior counts/state and are superseded by this section.
 
 ## Latest continuation checkpoint (after cc5a503)
 

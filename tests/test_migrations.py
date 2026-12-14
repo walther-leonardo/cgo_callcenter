@@ -60,8 +60,29 @@ def test_schema9_upgrade_adds_calculation_details_without_recreating_coverage(tm
     for name in ("config","autos","motos"):
         with db.connect(name) as c:
             if name!="config": c.execute("ALTER TABLE commission_calculations DROP COLUMN calculation_json")
+            else:
+                c.execute("DROP TABLE workshop_date_caps");c.execute("DROP TABLE workshop_capacities")
+                c.execute("ALTER TABLE target_reductions DROP COLUMN capacity_basis_json")
             c.execute("PRAGMA user_version=9");c.commit()
     db.initialize()
     with db.connect("autos") as c:
         assert "calculation_json" in [r[1] for r in c.execute("PRAGMA table_info(commission_calculations)")]
         assert c.execute("SELECT count(*) FROM effectiveness_reconciliations").fetchone()[0]==0
+
+def test_schema10_capacity_upgrade_preserves_existing_reduction_and_does_not_seed_capacity(tmp_path):
+    db=DatabaseSet(tmp_path/'instance');db.initialize()
+    with db.connect('config') as c:
+        c.execute("INSERT INTO users(id,username,password_hash,role,created_at) VALUES (1,'fixture','synthetic-hash','superadmin','fixture')")
+        c.execute("INSERT INTO target_reductions(unit,from_date,to_date,fraction,kind,reason,actor_user_id,created_at) VALUES ('autos','2026-11-02','2026-11-02','0.25','workshop_capacity','Prior explicit approval',1,0)")
+        c.commit()
+    for name in ('config','autos','motos'):
+        with db.connect(name) as c:
+            if name=='config':
+                c.execute('DROP TABLE workshop_date_caps');c.execute('DROP TABLE workshop_capacities')
+                c.execute('ALTER TABLE target_reductions DROP COLUMN capacity_basis_json')
+            c.execute('PRAGMA user_version=10');c.commit()
+    db.initialize()
+    with db.connect('config') as c:
+        assert c.execute('SELECT fraction,reason,capacity_basis_json FROM target_reductions').fetchone()==('0.25','Prior explicit approval',None)
+        assert c.execute('SELECT count(*) FROM workshop_capacities').fetchone()[0]==0
+    assert len(list((tmp_path/'backups').glob('pre-migration-*')))==1

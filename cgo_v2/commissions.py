@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from .auth import AccessError, audit
 from .formulas import evaluate, money_cents, parse,LEGACY_EXPRESSION
 from .permissions import allowed
-from .targets import month_start, exact, decimal_text
+from .targets import month_start, exact, decimal_text,storage_text
 
 
 class CommissionService:
@@ -59,7 +59,7 @@ class CommissionService:
             money_cents(result,rounding)
         with self.databases.connect("config") as connection:
             cursor = connection.execute("INSERT INTO commission_policies(unit,month,expression,base_incentive,money_rounding,eligible_services_json,reason,actor_user_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
-                (unit,month,expression,decimal_text(exact(base_incentive)),rounding,json.dumps(eligible_services),reason.strip(),actor.user_id,int(self.clock())))
+                (unit,month,expression,storage_text(exact(base_incentive)),rounding,json.dumps(eligible_services),reason.strip(),actor.user_id,int(self.clock())))
             version = cursor.lastrowid
             audit(connection,int(self.clock()),actor.user_id,"commission_policy_version",f"{unit}:{month}",after={"version":version,"reason":reason.strip()})
             connection.commit()
@@ -84,7 +84,7 @@ class CommissionService:
         if amount<0:
             raise AccessError(422,"Comisión negativa")
         details = {"result":decimal_text(result),"adjusted_target":decimal_text(target),"adjusted_target_exact":[target.numerator,target.denominator],
-            "achievement_pct":decimal_text(result/target*100),"base_incentive":policy[2],"expression":policy[1],"factor_incentive_pct":None,"next_threshold_pct":None,"missing_next_threshold":None}
+            "achievement_pct":decimal_text(result/target*100),"base_incentive":decimal_text(exact(policy[2])),"expression":policy[1],"factor_incentive_pct":None,"next_threshold_pct":None,"missing_next_threshold":None}
         if policy[1]==LEGACY_EXPRESSION:
             base = exact(policy[2])
             details["factor_incentive_pct"] = decimal_text(amount/base*100) if base else None
@@ -175,6 +175,12 @@ class CommissionService:
             row = connection.execute("SELECT id,amount_cents,policy_version,target_version,reconciled_at,unresolved_conflicts,coverage_verified,input_guard FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
             if not row or row[1] is None or row[2] is None or row[3] is None or not row[4] or row[5] or not row[6]:
                 raise AccessError(409,"Falta conciliación, cobertura, resolución o configuración válida")
+            try:
+                reconciled=datetime.fromisoformat(row[4])
+                if reconciled.tzinfo is None or reconciled.astimezone(ZoneInfo('America/Lima'))<datetime.combine(next_month,datetime.min.time(),ZoneInfo('America/Lima')):
+                    raise ValueError
+            except (ValueError,TypeError):
+                raise AccessError(409,"Conciliar tras finalizar la ventana de maduración antes del cierre") from None
             if row[7]!=self._input_guard(unit,agent_id,month):
                 raise AccessError(409,"Las fuentes o reducciones cambiaron; conciliar antes del cierre")
             with self.databases.connect("config") as config:

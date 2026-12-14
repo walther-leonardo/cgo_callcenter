@@ -76,3 +76,12 @@ def test_operational_month_horizon_is_chunked_in_one_source_transaction_and_fail
     with pytest.raises(CollectorError): MotosCollector(db,settings(tmp_path),factory(failing)).collect_operational([1],now+timedelta(minutes=5))
     with db.connect("motos") as c:
         assert c.execute("SELECT count(*) FROM operational_snapshots").fetchone()[0]==1
+
+def test_aggregate_cannot_claim_complete_unit_when_a_configured_workshop_is_not_covered(environment,tmp_path):
+    db,identity,client,headers=configure(environment)
+    collector=MotosCollector(db,settings(tmp_path),factory(FakeConnection([])))
+    now=datetime(2026,12,12,15,tzinfo=timezone.utc)
+    collector.collect([1],date(2026,12,12),date(2026,12,13),now)
+    assert MotosCache(db).latest()['available']
+    client.post(BASE+'/workshops',headers=headers,json={'unit':'motos','display_name':'Unmapped fixture site'})
+    assert MotosCache(db).latest()['available'] is False

@@ -11,6 +11,7 @@ from efectividad_reportes import construir_detalle_efectividad,calcular_indicado
 
 from .auth import AccessError
 from .permissions import allowed
+from .matching_precision import ordering_inputs,precision_review
 
 
 def encode(frame):
@@ -51,10 +52,11 @@ def coverage_state(connection,start,end,*,mapping_guard=None):
 class EffectivenessService:
     def __init__(self,databases): self.databases = databases
 
-    def refresh(self,unit,citas,presencias,start,end,*,context_complete,input_version,observed_at=None):
+    def refresh(self,unit,citas,presencias,start,end,*,context_complete,input_version,observed_at=None,change_observed_at=None):
         if unit not in {"autos","motos"} or not context_complete or not date(2026,1,1)<=start<end:
             raise AccessError(422,"Contexto completo y período verificable requeridos")
         observed_at = observed_at or datetime.now(timezone.utc).isoformat()
+        changed_at=change_observed_at or observed_at
         guard = mapping_version(self.databases,unit)
         if verified_mapping(input_version) is None:
             input_version = json.dumps({"source_version":input_version,"mapping_version":guard},sort_keys=True)
@@ -64,7 +66,7 @@ class EffectivenessService:
         presence_fields = ["presencia_id","placa_normalizada","fecha_visita","fuente","tiene_cotizacion","tiene_orden","numeros_cotizacion","numeros_orden"]
         if set(cita_fields)-set(citas.columns) or set(presence_fields)-set(presencias.columns):
             raise AccessError(422,"Contrato de efectividad incompleto")
-        citas,presencias = citas[cita_fields].copy(),presencias[presence_fields].copy()
+        citas,presencias = citas[cita_fields+[key for key in ('creation_date','creation_time_known') if key in citas]].copy(),presencias[presence_fields].copy()
         with self.databases.connect("config") as config:
             authorized = {r[0] for r in config.execute("SELECT a.id FROM agents a JOIN agent_authorized_units u ON u.agent_id=a.id WHERE a.active=1 AND u.unit=?",(unit,))}
         citas["agent_id"] = [int(value) if pd.notna(value) and int(value) in authorized else None for value in citas.agent_id]
@@ -79,7 +81,8 @@ class EffectivenessService:
         with self.databases.connect(unit) as connection:
             connection.execute("BEGIN IMMEDIATE")
             overrides = connection.execute("SELECT presence_id,appointment_id FROM matching_overrides").fetchall()
-            candidates = construir_candidatos(citas,presencias)
+            matching_citas=ordering_inputs(citas)
+            candidates = construir_candidatos(matching_citas,presencias)
             forced = []
             context_appointments = set(citas.id_cita.astype(str))
             context_presences = set(presencias.presencia_id.astype(str))
@@ -93,7 +96,7 @@ class EffectivenessService:
                 forced.append(selected.iloc[0].to_dict())
             locked_appointments = {str(r["id_cita"]) for r in forced}
             locked_presences = {str(r["presencia_id"]) for r in forced}
-            matches = calcular_matching_efectividad(citas.loc[~citas.id_cita.astype(str).isin(locked_appointments)],presencias.loc[~presencias.presencia_id.astype(str).isin(locked_presences)])
+            matches = calcular_matching_efectividad(matching_citas.loc[~matching_citas.id_cita.astype(str).isin(locked_appointments)],presencias.loc[~presencias.presencia_id.astype(str).isin(locked_presences)])
             if forced:
                 manual = pd.DataFrame([dict(id_cita=r["id_cita"],appointment_number=r["appointment_number"],placa_normalizada=r["placa_normalizada"],
                     agente_original=r["agente"],persona_creditada=r["agente"],fecha_cita=r["fecha_cita"],presencia_id=r["presencia_id"],fecha_visita=r["fecha_visita"],
@@ -101,29 +104,34 @@ class EffectivenessService:
                 matches = pd.concat([matches,manual],ignore_index=True)
             if not matches.empty and (matches.id_cita.duplicated().any() or matches.presencia_id.duplicated().any()):
                 raise AccessError(409,"Matching no es uno a uno")
+            precision_flags=precision_review(matches,candidates,citas)
             detail = construir_detalle_efectividad(citas,matches,presencias) if not citas.empty else pd.DataFrame(columns=["id_cita","fecha_cita"])
             scheduled = pd.to_datetime(detail.fecha_cita,errors="coerce").dt.date
             detail = detail.loc[scheduled.ge(start)&scheduled.lt(end)].copy()
             scope_ids = set(); review_count = 0
+            creation_metadata={str(row['id_cita']):(row.get('creation_date'),bool(row.get('creation_time_known'))) for row in citas.to_dict('records')} if 'creation_date' in citas else {}
             for row in json.loads(encode(detail)):
                 identifier = str(row["id_cita"]); scope_ids.add(identifier)
                 label = str(row.get("persona_creditada") or "")
                 credited_id = int(label.split(":",1)[1]) if label.startswith("agent:") else None
-                review = bool(row.get("requiere_revision_manual")) or credited_id is None
+                review = bool(row.get("requiere_revision_manual")) or credited_id is None or identifier in precision_flags
                 review_count += int(review)
                 row["credited_agent_id"] = credited_id
                 row["requiere_revision_manual"] = review
+                if 'creation_date' in citas:
+                    row['creation_date'],row['creation_time_known']=creation_metadata[identifier]
+                    row['creation_precision_review']=identifier in precision_flags
                 payload = json.dumps(row,ensure_ascii=False,sort_keys=True)
                 checksum = hashlib.sha256(payload.encode()).hexdigest()
                 previous = connection.execute("SELECT row_hash,payload_json FROM effectiveness_current WHERE appointment_id=?",(identifier,)).fetchone()
                 if previous and previous[0]!=checksum:
-                    connection.execute("INSERT INTO effectiveness_changes(appointment_id,before_json,after_json,observed_at) VALUES (?,?,?,?)",(identifier,previous[1],payload,observed_at))
+                    connection.execute("INSERT INTO effectiveness_changes(appointment_id,before_json,after_json,observed_at) VALUES (?,?,?,?)",(identifier,previous[1],payload,changed_at))
                 connection.execute("INSERT INTO effectiveness_current VALUES (?,?,?,?,?,?) ON CONFLICT(appointment_id) DO UPDATE SET scheduled_date=excluded.scheduled_date,credited_agent_id=excluded.credited_agent_id,review_required=excluded.review_required,row_hash=excluded.row_hash,payload_json=excluded.payload_json",
                     (identifier,str(row["fecha_cita"])[:10],credited_id,int(review),checksum,payload))
             existing = connection.execute("SELECT appointment_id,payload_json FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<?",(start.isoformat(),end.isoformat())).fetchall()
             for identifier,payload in existing:
                 if identifier not in scope_ids:
-                    connection.execute("INSERT INTO effectiveness_changes(appointment_id,before_json,after_json,observed_at) VALUES (?,?,NULL,?)",(identifier,payload,observed_at))
+                    connection.execute("INSERT INTO effectiveness_changes(appointment_id,before_json,after_json,observed_at) VALUES (?,?,NULL,?)",(identifier,payload,changed_at))
                     connection.execute("DELETE FROM effectiveness_current WHERE appointment_id=?",(identifier,))
             connection.execute("INSERT INTO effectiveness_state VALUES (1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET report_start=excluded.report_start,report_end=excluded.report_end,observed_at=excluded.observed_at,input_version=excluded.input_version,appointments_json=excluded.appointments_json,presences_json=excluded.presences_json",
                 (start.isoformat(),end.isoformat(),observed_at,input_version,encode(citas),encode(presencias)))
@@ -162,7 +170,7 @@ class EffectivenessService:
             raise AccessError(403,"Acceso denegado o motivo requerido")
         with self.databases.connect(unit) as connection:
             connection.execute("BEGIN IMMEDIATE")
-            state = connection.execute("SELECT report_start,report_end,input_version,appointments_json,presences_json FROM effectiveness_state").fetchone()
+            state = connection.execute("SELECT report_start,report_end,input_version,appointments_json,presences_json,observed_at FROM effectiveness_state").fetchone()
             if not state:
                 raise AccessError(409,"Falta contexto verificado para revisión")
             if verified_mapping(state[2])!=mapping_version(self.databases,unit):
@@ -188,4 +196,4 @@ class EffectivenessService:
             connection.execute("INSERT INTO business_events(actor_user_id,action,subject,detail_json,occurred_at,confidential) VALUES (?,?,?,?,?,0)",
                 (actor.user_id,"matching_override",str(presence_id),json.dumps({"appointment_id":str(appointment_id),"reason":reason.strip()}),int(datetime.now(timezone.utc).timestamp())))
             connection.commit()
-        return self.refresh(unit,candidates_citas,candidates_presences,date.fromisoformat(state[0]),date.fromisoformat(state[1]),context_complete=True,input_version=state[2])
+        return self.refresh(unit,candidates_citas,candidates_presences,date.fromisoformat(state[0]),date.fromisoformat(state[1]),context_complete=True,input_version=state[2],observed_at=state[5],change_observed_at=now)

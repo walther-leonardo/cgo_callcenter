@@ -5,6 +5,22 @@ M2–M6 partial with incremental validation; full M7/M8 acceptance pending. No p
 
 ## Current resumed implementation (supersedes historical status below)
 
+Current uncommitted foundation after **9e7d704**: bounded Autos/Motos historical adapters and
+graph-complete context expansion, endpoint-only OAuth host commands, D84 date-only creation
+precision/manual review, final-window closing/source timestamp safeguards and schema-11 workshop
+capacity/evidence/explicit exact approval. All use temporary synthetic instances; actual historical
+customer extraction was not run. D85 in-app alert cutoff was approved (+8 at 00:00 Lima); matured
+alerts and complete successive-period cache authority remain the immediate next implementation.
+Do not infer that a tested per-run historical graph is full historical initialization acceptance.
+
+Full regression **194 passed in 64.58s**, one upstream warning, PASS — Simulated; later changed
+source completeness/precision subset **8 passed** (two new tests), closing/precision subset **41**,
+capacity/history API subset **4**. Flutter analyze clean, **9 widget tests passed**, release build
+**40.3s PASS**. The new capacity test initially had a syntax/lint error; corrected and retested.
+Exact fractions and stored capacity-version evidence prevent recurring ratio truncation or approval
+of an unseen changed cap. Manual correction no longer advances source-observation time, and closing
+requires genuine reconciliation after the final matching window. V1 and source databases unchanged.
+
 Owner resolved the service question as **D83**: unchanged Motos service classifier, unmatched
 descriptions remain INDETERMINADO for explicit policy eligibility. No Correctivo alias or policy
 is activated. This supersedes pending-question language in earlier dated checkpoints below.

@@ -4,6 +4,8 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 import time
+import json
+import re
 
 from .auth import AccessError, audit
 from .permissions import allowed
@@ -13,12 +15,19 @@ KINDS = {"vacation","medical_leave","authorized_leave","support","unit_closure",
 
 def exact(value) -> Fraction:
     if isinstance(value,Fraction):
+        if max(value.numerator.bit_length(),value.denominator.bit_length())>4096 or abs(value)>10**12:
+            raise AccessError(422,"Valor fuera de límites")
         return value
     if not isinstance(value,(str,int,Decimal)) or isinstance(value,bool):
         raise AccessError(422,"Valor decimal inválido")
     try:
+        if isinstance(value,str) and re.fullmatch(r'[+-]?\d{1,1300}/[1-9]\d{0,1299}',value):
+            numerator,denominator=map(int,value.split('/'))
+            if max(numerator.bit_length(),denominator.bit_length())>4096:raise ValueError
+            return exact(Fraction(numerator,denominator))
         number = Decimal(value)
-        if not number.is_finite() or abs(number) > Decimal("1e12"):
+        if (not number.is_finite() or len(number.as_tuple().digits)>100 or number.as_tuple().exponent < -100
+            or number.as_tuple().exponent > 100 or abs(number) > Decimal("1e12")):
             raise ValueError
         return Fraction(number)
     except (InvalidOperation,ValueError):
@@ -39,6 +48,11 @@ def decimal_text(value: Fraction) -> str:
     with localcontext() as context:
         context.prec = 50
         return str(Decimal(value.numerator)/Decimal(value.denominator))
+
+
+def storage_text(value: Fraction) -> str:
+    """Persist exact rational values; decimal formatting is a presentation concern."""
+    return str(value.numerator) if value.denominator==1 else f'{value.numerator}/{value.denominator}'
 
 
 def distribute(month: str, target, reductions: list[dict]) -> list[dict]:
@@ -94,13 +108,13 @@ class TargetService:
             connection.execute("BEGIN IMMEDIATE")
             before = connection.execute("SELECT amount FROM monthly_targets WHERE unit=? AND agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(unit,agent_id,month)).fetchone()
             cursor = connection.execute("INSERT INTO monthly_targets(unit,agent_id,month,amount,reason,actor_user_id,created_at) VALUES (?,?,?,?,?,?,?)",
-                (unit,agent_id,month,decimal_text(amount),reason.strip(),actor.user_id,int(self.clock())))
+                (unit,agent_id,month,storage_text(amount),reason.strip(),actor.user_id,int(self.clock())))
             audit(connection,int(self.clock()),actor.user_id,"monthly_target_version",f"{unit}:{agent_id}:{month}",
                   before={"amount":before[0]} if before else None,after={"amount":decimal_text(amount),"reason":reason.strip()})
             connection.commit()
             return cursor.lastrowid
 
-    def reduce(self, actor, unit, agent_id, from_date, to_date, fraction, kind, reason, supersedes_id=None):
+    def reduce(self, actor, unit, agent_id, from_date, to_date, fraction, kind, reason, supersedes_id=None,use_capacity_suggestion=False,capacity_version=None):
         self._authorize(actor,unit,agent_id,"reductions")
         try:
             start,end = date.fromisoformat(from_date),date.fromisoformat(to_date)
@@ -113,6 +127,8 @@ class TargetService:
             raise AccessError(422,"Agente requerido")
         if kind in {"unit_closure","holiday"} and (agent_id is not None or fraction!=1):
             raise AccessError(422,"Cierre total requiere reducción de unidad al 100%")
+        if type(use_capacity_suggestion) is not bool or (use_capacity_suggestion and (kind!='workshop_capacity' or start!=end)):
+            raise AccessError(422,"Sugerencia de capacidad válida solo para un día de capacidad")
         if kind=="support":
             from .masters import MasterService
             masters = MasterService(self.databases,self.clock)
@@ -122,12 +138,23 @@ class TargetService:
         with self.databases.connect("config") as connection:
             connection.execute("BEGIN IMMEDIATE")
             before = None
+            basis=None
+            if kind=='workshop_capacity':
+                from .capacity import CapacityService
+                capacity=CapacityService(self.databases,self.clock)
+                evidence=[capacity.suggestion(unit,(start+timedelta(days=offset)).isoformat()) for offset in range((end-start).days+1)]
+                if use_capacity_suggestion:
+                    if evidence[0]['version']!=capacity_version:raise AccessError(409,"Capacidad cambió; consultar antes de aprobar")
+                    pair=evidence[0]['suggested_fraction_exact']
+                    if pair is None:raise AccessError(422,"Capacidad insuficiente para sugerencia; aprobación manual requerida")
+                    fraction=Fraction(*pair)
+                basis=json.dumps(evidence)
             if supersedes_id is not None:
                 before = connection.execute("SELECT unit,agent_id,fraction FROM target_reductions WHERE id=?",(supersedes_id,)).fetchone()
                 if not before or before[:2]!=(unit,agent_id) or connection.execute("SELECT 1 FROM target_reductions WHERE supersedes_id=?",(supersedes_id,)).fetchone():
                     raise AccessError(409,"Versión de reducción no vigente")
-            cursor = connection.execute("INSERT INTO target_reductions(unit,agent_id,from_date,to_date,fraction,kind,reason,actor_user_id,created_at,supersedes_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (unit,agent_id,from_date,to_date,decimal_text(fraction),kind,reason.strip(),actor.user_id,int(self.clock()),supersedes_id))
+            cursor = connection.execute("INSERT INTO target_reductions(unit,agent_id,from_date,to_date,fraction,kind,reason,actor_user_id,created_at,supersedes_id,capacity_basis_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (unit,agent_id,from_date,to_date,storage_text(fraction),kind,reason.strip(),actor.user_id,int(self.clock()),supersedes_id,basis))
             audit(connection,int(self.clock()),actor.user_id,"target_reduction_version",f"reduction:{cursor.lastrowid}",
                   before={"fraction":before[2]} if before else None,after={"fraction":decimal_text(fraction),"reason":reason.strip()})
             connection.commit()

@@ -6,11 +6,13 @@ class ReductionsForm extends StatefulWidget {
   final CgoApi api;
   final String unit;
   final int? agentId;
+  final VoidCallback? onSaved;
   const ReductionsForm({
     super.key,
     required this.api,
     required this.unit,
     this.agentId,
+    this.onSaved,
   });
   @override
   State<ReductionsForm> createState() => _ReductionsFormState();
@@ -24,6 +26,8 @@ class _ReductionsFormState extends State<ReductionsForm> {
       supersedes = TextEditingController();
   String kind = 'authorized_leave', message = '';
   bool busy = false;
+  Map<String, dynamic>? suggestion;
+  String? capacityVersion;
   static const kinds = {
     'authorized_leave': 'Permiso autorizado',
     'vacation': 'Vacaciones',
@@ -46,7 +50,8 @@ class _ReductionsFormState extends State<ReductionsForm> {
       setState(() => message = 'ID anterior inválido.');
       return;
     }
-    final all = kind == 'unit_closure' || kind == 'holiday';
+    final full = kind == 'unit_closure' || kind == 'holiday';
+    final all = full || kind == 'workshop_capacity';
     if ((!all && widget.agentId == null) || reason.text.trim().isEmpty) {
       setState(() => message = 'Seleccione agente e indique el motivo.');
       return;
@@ -63,12 +68,14 @@ class _ReductionsFormState extends State<ReductionsForm> {
           'agent_id': all ? null : widget.agentId,
           'from_date': start.text,
           'to_date': end.text,
-          'fraction': all ? '1' : fraction.text,
+          'fraction': full ? '1' : fraction.text,
           'kind': kind,
           'reason': reason.text,
           'supersedes_id': supersedes.text.isEmpty
               ? null
               : int.tryParse(supersedes.text),
+          'use_capacity_suggestion': capacityVersion != null,
+          'capacity_version': capacityVersion,
         },
       );
       if (mounted) {
@@ -76,6 +83,7 @@ class _ReductionsFormState extends State<ReductionsForm> {
           () => message =
               'Reducción aprobada, versión ${result['version']}. Se aplica la mayor superposición; no se redistribuye la meta.',
         );
+        widget.onSaved?.call();
       }
     } catch (error) {
       if (mounted) {
@@ -90,6 +98,42 @@ class _ReductionsFormState extends State<ReductionsForm> {
     }
   }
 
+  Future<void> inspectCapacity() async {
+    setState(() {
+      busy = true;
+      message = '';
+      capacityVersion = null;
+    });
+    try {
+      final data = await widget.api.call(
+        'GET',
+        'units/${widget.unit}/capacity-suggestion?date=${start.text}',
+      );
+      if (mounted) setState(() => suggestion = data);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => message = error is ApiError
+              ? error.message
+              : 'No se pudo consultar la capacidad.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void acceptCapacity() {
+    final pair = suggestion?['suggested_fraction_exact'] as List?;
+    if (pair == null) return;
+    setState(() {
+      start.text = suggestion!['date'] as String;
+      end.text = start.text;
+      fraction.text = pair.join('/');
+      capacityVersion = suggestion!['version'] as String;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,14 +144,18 @@ class _ReductionsFormState extends State<ReductionsForm> {
         style: Theme.of(context).textTheme.titleLarge,
       ),
       const Text(
-        'El cierre o feriado afecta a toda la unidad. Los demás motivos afectan al agente seleccionado. No registre ausencias no autorizadas.',
+        'Cierre, feriado y capacidad afectan a toda la unidad. Los demás motivos afectan al agente seleccionado. No registre ausencias no autorizadas.',
       ),
       DropdownButtonFormField<String>(
         initialValue: kind,
         items: kinds.entries
             .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
             .toList(),
-        onChanged: (value) => setState(() => kind = value!),
+        onChanged: (value) => setState(() {
+          kind = value!;
+          capacityVersion = null;
+          suggestion = null;
+        }),
       ),
       for (final field in [
         (start, 'Desde (AAAA-MM-DD)'),
@@ -119,7 +167,33 @@ class _ReductionsFormState extends State<ReductionsForm> {
         TextField(
           controller: field.$1,
           decoration: InputDecoration(labelText: field.$2),
+          onChanged: (_) {
+            if ([start, end, fraction].contains(field.$1)) {
+              setState(() => capacityVersion = null);
+            }
+          },
         ),
+      if (kind == 'workshop_capacity') ...[
+        OutlinedButton(
+          onPressed: busy ? null : inspectCapacity,
+          child: const Text('Consultar sugerencia para fecha Desde'),
+        ),
+        if (suggestion != null)
+          Text(
+            suggestion!['suggested_fraction_exact'] == null
+                ? 'Referencia incompleta: indique una fracción manual con motivo.'
+                : 'Sugerencia exacta: ${(suggestion!['suggested_fraction_exact'] as List).join('/')}',
+          ),
+        if (suggestion?['suggested_fraction_exact'] != null)
+          OutlinedButton(
+            onPressed: busy ? null : acceptCapacity,
+            child: const Text('Usar sugerencia exacta solo para ese día'),
+          ),
+        if (capacityVersion != null)
+          const Text(
+            'Se comprobará que la capacidad no haya cambiado antes de aprobar.',
+          ),
+      ],
       const SizedBox(height: 16),
       FilledButton(
         onPressed: busy ? null : save,

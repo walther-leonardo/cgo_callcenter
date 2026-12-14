@@ -216,3 +216,21 @@ Commission reads include the persisted calculation's actual eligible count, exac
 achievement/base/formula, and preserved legacy tier/next-threshold fields when the legacy formula
 is active. Missing/zero-target inputs stay null/pending; custom formulas do not invent legacy tiers.
 No recalculation on HTTP and no confidential adjustment register in individual projections.
+
+## Workshop capacity versions and approval evidence
+
+POST `/workshops/{id}/capacity`: effective_from,weekday_capacity(nullable nonnegative integer),
+saturday_capacity(nullable nonnegative integer),reason; Superadmin/Admin for workshop unit.
+POST `/workshops/{id}/date-caps`: on_date,capacity(nullable integer),reason; same permission.
+Zero is an explicit closure/cap, null means undefined normal capacity or clear date override.
+Versions/audit are preserved; no external booking system writes or automatic target deduction.
+GET `/units/{unit}/capacity-suggestion?date=...`: target-management permission (SA/Admin/Supervisor),
+normal/restricted workshop values and version references, exact loss fraction only when all needed
+references are known/valid; otherwise manual reduction required. Every suggestion requires approval.
+Existing approved `workshop_capacity` reductions retain a server-generated capacity/version/date
+evidence snapshot alongside actor/reason/fraction. Later capacity edits cannot rewrite that evidence.
+Reduction requests may explicitly accept a one-day server suggestion with
+`use_capacity_suggestion:true,capacity_version:<returned version>`; stale capacity versions are
+rejected and the server stores the exact rational fraction, never the displayed rounded decimal.
+Numeric strings support bounded exact rationals such as `1/3`; malformed/huge exponent/precision
+inputs are rejected before large-number allocation. Decimal text is presentation only.

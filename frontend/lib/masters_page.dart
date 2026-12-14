@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'capacity_form.dart';
 
 class MastersPage extends StatefulWidget {
   final CgoApi api;
@@ -244,6 +245,11 @@ class _MastersPageState extends State<MastersPage> {
             ),
           field(workshopName, 'Nombre del nuevo taller'),
           button('Crear taller en esta unidad', createWorkshop),
+          CapacityForm(
+            api: widget.api,
+            unit: widget.unit,
+            workshops: workshops,
+          ),
         ]),
         section('Identificadores externos y vigencias', [
           for (final mapping in mappings)

@@ -3,7 +3,8 @@
 No connection at import, arbitrary SQL API, token configuration or source writes.
 The caller owns an authenticated SQL connection; a failed read publishes no cache.
 """
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -29,6 +30,52 @@ CONTRACTS = {
     "quotations": (QUOTATIONS, ["Placa", "NumeroDocumento", "FechaDocumento", "source_category"]),
     "orders": (ORDERS, ["ID_OPERACION", "FECHA_CONTABILIZACION", "PLACA", "source_sector"]),
 }
+
+APPOINTMENT_FIELDS=['Key_merge','appointmentNumber','workshop_id','licensePlate','mobile','userWhoSchedule','appointmentOrigin','creationDate','startDate','status','isDeleted','description','detalle_description']
+TIMEZONE_QUERY='SELECT current_timezone() AS source_timezone'
+
+
+class AppointmentReader:
+    """Autos source rows only; supplied workshop IDs must come from manual masters."""
+    def __init__(self,connection,workshop_ids,*,max_rows=100000,page_size=500):
+        if (not workshop_ids or len(workshop_ids)>20 or len(set(workshop_ids))!=len(workshop_ids)
+            or any(not isinstance(value,str) or not value or len(value)>200 for value in workshop_ids)
+            or type(max_rows) is not int or not 1<=max_rows<=100000 or type(page_size) is not int or not 1<=page_size<=1000):
+            raise CollectorError('databricks_appointment_bounds')
+        self.connection,self.workshops,self.max_rows,self.page_size=connection,tuple(workshop_ids),max_rows,page_size
+        self.timezone_verified=False
+
+    def read(self,start,end):
+        if type(start) is not date or type(end) is not date or not 0<(end-start).days<=31:
+            raise CollectorError('databricks_read_bounds')
+        parameters={f'workshop{i}':value for i,value in enumerate(self.workshops)}
+        for key,day in [('start_utc',start),('end_utc',end)]:
+            parameters[key]=datetime.combine(day,time.min,ZoneInfo('America/Lima')).astimezone(timezone.utc).isoformat()
+        query=('SELECT '+','.join(APPOINTMENT_FIELDS)+' FROM db_silver.ro_pa_cmos_citas WHERE workshop_id IN ('+
+            ','.join(':workshop'+str(i) for i in range(len(self.workshops)))+') AND CAST(startDate AS TIMESTAMP)>=CAST(:start_utc AS TIMESTAMP) AND CAST(startDate AS TIMESTAMP)<CAST(:end_utc AS TIMESTAMP)')
+        records=[]
+        try:
+            with self.connection.cursor() as cursor:
+                if not self.timezone_verified:
+                    cursor.execute(TIMEZONE_QUERY)
+                    if cursor.fetchone()[0] not in {'UTC','Etc/UTC','GMT'}: raise CollectorError('databricks_timezone_contract')
+                    self.timezone_verified=True
+                cursor.execute(query,parameters=parameters)
+                if [field[0] for field in cursor.description]!=APPOINTMENT_FIELDS: raise CollectorError('databricks_schema')
+                while True:
+                    page=cursor.fetchmany(self.page_size)
+                    if not page:break
+                    if len(page)>self.page_size or len(records)+len(page)>self.max_rows: raise CollectorError('databricks_row_bound')
+                    for row in page:
+                        record=dict(zip(APPOINTMENT_FIELDS,tuple(row)))
+                        scheduled=pd.to_datetime(record['startDate'],errors='coerce',utc=True)
+                        if (record['workshop_id'] not in self.workshops or pd.isna(scheduled)
+                            or not start<=scheduled.tz_convert('America/Lima').date()<end):
+                            raise CollectorError('databricks_appointment_contract')
+                        records.append(record)
+        except CollectorError:raise
+        except Exception:raise CollectorError('databricks_connection',True) from None
+        return pd.DataFrame.from_records(records,columns=APPOINTMENT_FIELDS)
 
 
 class AttendanceReader:

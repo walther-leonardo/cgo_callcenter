@@ -47,8 +47,9 @@ def test_manual_override_survives_refresh_and_enforces_one_to_one(tmp_path):
     db = database_set(tmp_path)
     service = EffectivenessService(db); citas,presences = fixtures()
     admin = Principal(1,"superadmin",frozenset())
-    service.refresh("autos",citas,presences,date(2026,1,1),date(2026,3,1),context_complete=True,input_version="fixture")
+    service.refresh("autos",citas,presences,date(2026,1,1),date(2026,3,1),context_complete=True,input_version="fixture",observed_at='2026-02-02T12:00:00+00:00')
     service.override(admin,"autos","p","a","Synthetic manual attribution")
+    with db.connect('autos') as c:assert c.execute('SELECT observed_at FROM effectiveness_state').fetchone()[0]=='2026-02-02T12:00:00+00:00'
     rows = service.read(admin,"autos",date(2026,1,1),date(2026,3,1))["rows"]
     assert next(r for r in rows if r["es_efectiva"])["id_cita"]=="a"
     service.refresh("autos",citas,presences,date(2026,1,1),date(2026,3,1),context_complete=True,input_version="fixture2")

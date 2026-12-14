@@ -50,8 +50,10 @@ class MotosCache:
             return {**missing,"state":"pending_configuration"}
         with self.databases.connect("config") as config:
             mapping = config.execute("SELECT m.external_id,m.workshop_id FROM source_mappings m JOIN workshops w ON w.id=m.workshop_id WHERE m.source='tidb' AND w.unit='motos' AND w.active=1 AND m.effective_from<=? AND (m.effective_to IS NULL OR m.effective_to>?) ORDER BY m.external_id",(row[2],row[2])).fetchall()
+            required={r[0] for r in config.execute("SELECT id FROM workshops WHERE unit='motos' AND active=1")}
         mapped = {external for external,_ in mapping}
-        if not all(str(branch) in mapped for branch in coverage["branches"]):
+        covered={workshop for external,workshop in mapping if external in {str(branch) for branch in coverage['branches']}}
+        if not all(str(branch) in mapped for branch in coverage["branches"]) or not required<=covered:
             return {**missing,"state":"pending_configuration"}
         raw = canonical(json.loads(row[4]))
         def comparable(candidate):

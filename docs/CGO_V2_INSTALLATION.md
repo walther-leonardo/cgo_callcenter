@@ -72,7 +72,7 @@ is not restorable. Worker daily backups, configurable retention and read-only al
 
 Before updating: stop API and any future V2 worker, create a verified backup, review the
 feature branch changes, install dependencies in the V2 environment, then run initialize.
-Supported schema-1 through schema-9 instances are backed up before schema-10 migration. Unknown/newer or
+Supported schema-1 through schema-10 instances are backed up before schema-11 migration. Unknown/newer or
 incomplete sets are refused. Do not rerun initialization to repair an incomplete set.
 Restart and verify health/login, preserving V1 independently.
 
@@ -276,3 +276,34 @@ No Cloudflare tunnel/domain/production publishing was performed. An approved rol
 owner-controlled HTTPS hostname forwarding to this same loopback origin, protected tunnel
 credentials, validated proxy/rate limiting and all mandatory live/business gates. This is a runnable
 development guide, not M8 acceptance or cutover authorization.
+
+## Historical reader foundation (full multi-period acceptance pending)
+
+Host-only bounded commands, after explicit date-valid source workshop/creator mappings:
+
+```powershell
+.venv\Scripts\python.exe -m cgo_v2 refresh-autos-history --instance instances/development --databricks-config .env.databricks --from-date 2026-11-01 --to-date 2026-12-01
+.venv\Scripts\python.exe -m cgo_v2 refresh-motos-history --instance instances/development --databricks-config .env.databricks --credentials .env.tidb-readonly --from-date 2026-11-01 --to-date 2026-12-01
+```
+
+The ignored Databricks file contains only DATABRICKS_SERVER_HOSTNAME/DATABRICKS_HTTP_PATH.
+OAuth may reuse browser SSO; if needed complete host sign-in. No password/PAT/token in arguments,
+Git or logs; no token file cache. Motos uses one read-only TiDB transaction for its context, separate
+from operational snapshots. Autos quotations use category 358, Motos 359; SAP sectors remain 13/14.
+Missing workshop mappings fail before authentication. Original Motos creators use explicit
+`legacy-name:<original source name>` agent mappings; new app user IDs remain separate. Never credit
+the importer/system owner as the original creator. Unknown identities require review.
+
+D83 retains the existing service classifier; unmatched descriptions remain INDETERMINADO for
+explicit policy eligibility. D84 compares known creation dates and flags uncertain within-day
+ties for manual review, preserving unknown source time. Graph closure may extend beyond the
+requested month; every read is bounded and only additional needed ranges are queried. Publication
+requires successful reads/closure and unchanged mappings. Source/customer live reconciliation,
+successive-period cache authority, historical correction contexts and periodic history jobs remain
+pending; do not treat these foundation commands as accepted historical/commission initialization.
+
+Workshop capacity references/topes are now versioned in Maestros; approval happens separately in
+Metas. Accepting a server suggestion checks its version and retains its exact fraction plus original
+capacity/date evidence. A changed cap requires a new review; undefined capacity requires a manual
+percentage. No booking system writes or automatic target deductions are performed. Stored math
+supports bounded exact rationals such as 1/3; presentation decimals are not calculation inputs.

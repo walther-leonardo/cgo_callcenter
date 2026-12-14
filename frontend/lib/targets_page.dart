@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'reductions_form.dart';
+import 'reductions_history.dart';
 
 class TargetsPage extends StatefulWidget {
   final CgoApi api;
@@ -23,6 +24,7 @@ class _TargetsPageState extends State<TargetsPage> {
   List<dynamic> agents = [];
   int? agent;
   String message = '';
+  int revision = 0;
   @override
   void initState() {
     super.initState();
@@ -137,6 +139,13 @@ class _TargetsPageState extends State<TargetsPage> {
       Text(message),
       ReductionsForm(
         key: ValueKey(widget.unit),
+        api: widget.api,
+        unit: widget.unit,
+        agentId: agent,
+        onSaved: () => setState(() => revision++),
+      ),
+      ReductionsHistory(
+        key: ValueKey('${widget.unit}:$agent:$revision'),
         api: widget.api,
         unit: widget.unit,
         agentId: agent,

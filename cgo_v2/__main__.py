@@ -14,13 +14,14 @@ from .storage import DatabaseSet
 
 def main():
     parser = argparse.ArgumentParser(description="CGO V2 isolated instance administration")
-    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "import-cloudtalk", "collect-motos", "worker", "push-key", "reconcile-commissions"])
+    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "import-cloudtalk", "collect-motos", "worker", "push-key", "reconcile-commissions", "refresh-autos-history", "refresh-motos-history"])
     parser.add_argument("--instance", required=True, type=Path)
     parser.add_argument("--backup", type=Path, help="Backup destination, or verified source for restore")
     parser.add_argument("--confirm-instance", help="Required for restore: exact absolute instance path")
     parser.add_argument("--file", type=Path, help="Read-only ClearMechanic report export")
     parser.add_argument("--observed-at", help="Actual export observation ISO timestamp including UTC offset")
     parser.add_argument("--credentials",type=Path,help="Dedicated read-only TiDB .env file, kept outside Git")
+    parser.add_argument("--databricks-config",type=Path,help="Ignored endpoint-only Databricks configuration; interactive host OAuth")
     parser.add_argument("--push-config",type=Path,help="Ignored VAPID-only local configuration")
     parser.add_argument("--branch-id",type=int,action="append",help="Explicit verified source branch ID; repeat as needed")
     parser.add_argument("--from-date",type=date.fromisoformat)
@@ -83,6 +84,25 @@ def main():
         settings = TiDBSettings.from_file(args.credentials)
         result = MotosCollector(databases,settings).collect(args.branch_id,args.from_date,args.to_date,datetime.now(timezone.utc))
         print(f"Complete bounded Motos raw snapshot persisted locally: {result['rows']} rows; no analytical projection until mappings validated.")
+    elif args.command in {"refresh-autos-history","refresh-motos-history"}:
+        from .databricks_session import DatabricksSettings,oauth_connection
+        from .historical import refresh_autos,prepare_autos,refresh_motos,prepare_motos
+        from .tidb import CollectorError,TiDBSettings
+        if not args.databricks_config or not args.from_date or not args.to_date:
+            parser.error("--databricks-config, --from-date and --to-date are required")
+        try:
+            motos=args.command=='refresh-motos-history'
+            prepared=(prepare_motos if motos else prepare_autos)(databases,args.from_date,args.to_date)
+            if motos and not args.credentials:parser.error("--credentials required for Motos history")
+            tidb=TiDBSettings.from_file(args.credentials) if motos else None
+            settings=DatabricksSettings.from_file(args.databricks_config)
+            print("Databricks host OAuth may require browser sign-in. Only bounded read queries will run.",flush=True)
+            with oauth_connection(settings) as connection:
+                result=refresh_motos(databases,connection,tidb,args.from_date,args.to_date,prepared=prepared) if motos else refresh_autos(databases,connection,args.from_date,args.to_date,prepared=prepared)
+        except CollectorError as error:
+            print(f"Historical refresh blocked: {error.code}. Previous cache preserved.")
+            raise SystemExit(2) from None
+        print(f"Historical {'Motos' if motos else 'Autos'} cache reconciled: {result['rows']} rows, {result['manual_review']} review flags, {result['context_rounds']} context rounds. No source writes.")
     elif args.command == "reconcile-commissions":
         from .commission_reconciliation import reconcile_month
         if not args.unit or not args.agent_id or not args.month:
