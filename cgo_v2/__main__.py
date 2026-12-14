@@ -14,13 +14,13 @@ from .storage import DatabaseSet
 
 def main():
     parser = argparse.ArgumentParser(description="CGO V2 isolated instance administration")
-    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "import-cloudtalk", "collect-motos", "worker", "push-key", "reconcile-commissions", "refresh-autos-history", "refresh-motos-history"])
+    parser.add_argument("command", choices=["initialize", "bootstrap", "backup", "restore", "import-autos", "import-cloudtalk", "collect-motos", "worker", "push-key", "reconcile-commissions", "refresh-autos-history", "refresh-motos-history",'authenticate-browser','collect-browser'])
     parser.add_argument("--instance", required=True, type=Path)
     parser.add_argument("--backup", type=Path, help="Backup destination, or verified source for restore")
     parser.add_argument("--confirm-instance", help="Required for restore: exact absolute instance path")
     parser.add_argument("--file", type=Path, help="Read-only ClearMechanic report export")
     parser.add_argument("--observed-at", help="Actual export observation ISO timestamp including UTC offset")
-    parser.add_argument("--credentials",type=Path,help="Dedicated read-only TiDB .env file, kept outside Git")
+    parser.add_argument("--credentials",type=Path,help="TiDB-only local .env file; dedicated read-only default or explicit D79 exception, kept outside Git")
     parser.add_argument("--databricks-config",type=Path,help="Ignored endpoint-only Databricks configuration; interactive host OAuth")
     parser.add_argument("--push-config",type=Path,help="Ignored VAPID-only local configuration")
     parser.add_argument("--branch-id",type=int,action="append",help="Explicit verified source branch ID; repeat as needed")
@@ -30,6 +30,8 @@ def main():
     parser.add_argument("--covered-unit",choices=["autos","motos"],action="append",help="CloudTalk units with verified complete day coverage; repeat only if both are complete")
     parser.add_argument("--agent-id",type=int)
     parser.add_argument("--month",help="Configured commission month YYYY-MM, November 2026 onward")
+    parser.add_argument('--source',choices=['clearmechanic','cloudtalk'])
+    parser.add_argument('--browser-collectors',action='store_true',help='Explicitly enable isolated V2 scheduled source browsers')
     args = parser.parse_args()
     root = args.instance.resolve()
     legacy = Path(__file__).resolve().parents[1] / "data"
@@ -109,9 +111,24 @@ def main():
             parser.error("--unit, --agent-id and --month are required")
         result = reconcile_month(databases,args.unit,args.agent_id,args.month)
         print(f"Local reconciliation: {result['state']}; unchanged={result['unchanged']}. No source queries or closing performed.")
+    elif args.command in {'authenticate-browser','collect-browser'}:
+        from .browser_collectors import authenticate,collect
+        from .tidb import CollectorError
+        if not args.source:parser.error('--source required')
+        if args.command=='collect-browser' and args.source=='cloudtalk' and not args.unit:parser.error('--unit required for CloudTalk')
+        try:
+            if args.command=='authenticate-browser':
+                print('Complete sign-in in the separate V2 Chrome window; waiting up to five minutes. No password is read by CGO.',flush=True)
+                authenticate(databases,args.source)
+                print('Separate V2 browser session authenticated and closed; profile retained locally.')
+            else:
+                collect(databases,args.source,args.unit or 'autos')
+                print('Complete source read persisted in isolated V2 cache; no V1 profile/source writes.')
+        except CollectorError as error:
+            print(f'Browser source blocked: {error.code}. Previous valid cache preserved.');raise SystemExit(2) from None
     elif args.command == "worker":
         from .worker import run
-        run(databases,args.credentials,args.push_config,args.databricks_config)
+        run(databases,args.credentials,args.push_config,args.databricks_config,args.browser_collectors)
     elif args.command == "push-key":
         from .push_delivery import generate_key
         generate_key(root / "push_keys" / "private.pem")

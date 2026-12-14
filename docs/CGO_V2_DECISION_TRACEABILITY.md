@@ -90,4 +90,4 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D82 | Owner chose stable active Motos ID counts over Autos duplicate grouping; mapped projection, cancellation/reschedule exclusion and duplicate fixture tested |
 | D83 | Owner confirmed unchanged Motos classifier after live service aggregate inspection; unmatched descriptions remain INDETERMINADO for explicit policy eligibility |
 | D84 | Owner approved known creation dates with manual review for unresolved within-day missing time; ephemeral sort keys never replace unknown source time; cases tested |
-| D85 | Exact day+8 00:00 Lima cutoff, initial-backfill suppression, idempotent matured change API/acknowledgement and source-timestamp safeguards tested; review UI pending |
+| D85 | Exact day+8 00:00 Lima cutoff, initial-backfill suppression, idempotent matured change API/acknowledgement and source-timestamp safeguards tested; Flutter review/ack UI implemented |

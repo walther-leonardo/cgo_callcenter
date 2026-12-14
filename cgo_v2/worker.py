@@ -57,9 +57,20 @@ def backup_daily(databases,now,retention_days=7):
                 shutil.rmtree(resolved)
 
 
-def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetime.now(LIMA),databricks_config=None):
+def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetime.now(LIMA),databricks_config=None,browser_collectors=False):
     worker = Worker(databases,clock=clock)
     now = clock()
+    if browser_collectors:
+        from .browser_collectors import collect
+        for source,unit in (('clearmechanic','autos'),('cloudtalk','autos'),('cloudtalk','motos')):
+            schedule_name='cloudtalk_schedule' if source=='cloudtalk' else 'appointment_schedule'
+            def browser_collect(source=source,unit=unit,schedule_name=schedule_name):
+                current=clock().astimezone(LIMA);schedule=source_schedule(databases,unit,schedule_name)
+                slots=day_slots(current.date(),schedule)
+                if not slots or current<slots[0] or current>=datetime.combine(current.date(),day_time.fromisoformat(schedule['saturday' if current.weekday()==5 else 'weekdays']['end']),LIMA):return False
+                return collect(databases,source,unit,clock=clock)
+            worker.add(Job(source+'_'+unit,unit,browser_collect,next_due(now,source_schedule(databases,unit,schedule_name)),
+                lambda current,unit=unit,schedule_name=schedule_name:next_due(current,source_schedule(databases,unit,schedule_name),inclusive=False),configurable_recovery=True))
     if databricks_config:
         from .historical_jobs import HistoricalRunner
         history=HistoricalRunner(databases,databricks_config,credentials,clock=clock)
@@ -140,8 +151,8 @@ def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetim
     return worker
 
 
-def run(databases,credentials=None,push_config=None,databricks_config=None):
-    worker = make_worker(databases,credentials,push_config,databricks_config=databricks_config)
+def run(databases,credentials=None,push_config=None,databricks_config=None,browser_collectors=False):
+    worker = make_worker(databases,credentials,push_config,databricks_config=databricks_config,browser_collectors=browser_collectors)
     stop = threading.Event()
     try:
         while not stop.is_set():

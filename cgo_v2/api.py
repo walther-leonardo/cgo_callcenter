@@ -432,7 +432,7 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
 
     @app.put(prefix + "/units/{unit}/settings/{name}")
     def update_setting(unit: UnitName, name: str, data: SettingChange, current: Session = Depends(ready)):
-        require(current, "schedules" if name in {"appointment_schedule","recovery","historical_schedule"} else "business_rules", unit)
+        require(current, "schedules" if name in {"appointment_schedule","cloudtalk_schedule","recovery","historical_schedule"} else "business_rules", unit)
         if not data.reason.strip():
             raise AccessError(422, "Motivo requerido")
         value = validate_setting(name, data.value)
@@ -458,7 +458,7 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         result = [dict(zip(("source","last_success_at","last_attempt_at","state"),row)) for row in rows]
         for source in result:
             if source["source"] in {"clearmechanic","tidb","cloudtalk"}:
-                source["state"] = with_freshness(unit,source)["freshness"]
+                source["state"] = with_freshness(unit,source,'cloudtalk_schedule' if source['source']=='cloudtalk' else 'appointment_schedule')["freshness"]
         return {"sources":result}
 
     @app.get(prefix + "/units/{unit}/integrations")
@@ -522,10 +522,10 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
             rows = connection.execute("SELECT source,last_success_at,state FROM source_status ORDER BY source").fetchall()
         return {"unit":unit,"sources":[dict(zip(("source","last_success_at","state"),row)) for row in rows]}
 
-    def with_freshness(unit,payload):
+    def with_freshness(unit,payload,schedule_name='appointment_schedule'):
         from .settings import source_schedule,nonworking_holidays
         now = datetime.fromtimestamp(identity.clock(),ZoneInfo("America/Lima"))
-        return {**payload,"freshness":freshness(now,payload.get("last_success_at") or payload.get("observed_at"),source_schedule(databases,unit),nonworking_holidays(databases,unit,now.date()))}
+        return {**payload,"freshness":freshness(now,payload.get("last_success_at") or payload.get("observed_at"),source_schedule(databases,unit,schedule_name),nonworking_holidays(databases,unit,now.date()))}
 
     def operational_payload(unit):
         return with_freshness(unit,autos.latest() if unit=="autos" else MotosCache(databases).latest())
@@ -697,15 +697,15 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
 
     @app.get(prefix + "/units/{unit}/cloudtalk")
     def cloudtalk_summary(unit: UnitName,date: date,current: Session=Depends(ready)):
-        return with_freshness(unit,CloudTalkCache(databases,identity.clock).read(current.principal,unit,date))
+        return with_freshness(unit,CloudTalkCache(databases,identity.clock).read(current.principal,unit,date),'cloudtalk_schedule')
 
     @app.get(prefix + "/units/{unit}/cloudtalk/agents")
     def cloudtalk_agents(unit: UnitName,date: date,current: Session=Depends(ready)):
-        return with_freshness(unit,CloudTalkCache(databases,identity.clock).read(current.principal,unit,date,agents=True))
+        return with_freshness(unit,CloudTalkCache(databases,identity.clock).read(current.principal,unit,date,agents=True),'cloudtalk_schedule')
 
     @app.get(prefix + "/units/{unit}/cloudtalk/version")
     def cloudtalk_version(unit: UnitName,date: date,current: Session=Depends(ready)):
-        return with_freshness(unit,CloudTalkCache(databases,identity.clock).version(current.principal,unit,date))
+        return with_freshness(unit,CloudTalkCache(databases,identity.clock).version(current.principal,unit,date),'cloudtalk_schedule')
 
     @app.get(prefix + "/units/motos/operational/version")
     def motos_version(current: Session=Depends(ready)):

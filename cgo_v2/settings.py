@@ -69,7 +69,7 @@ class HistoricalSchedule(StrictModel):
         return self
 
 
-CATALOG = {"polling": Polling, "retention": Retention, "appointment_schedule": AppointmentSchedule,"recovery":Recovery,'historical_schedule':HistoricalSchedule}
+CATALOG = {"polling": Polling, "retention": Retention, "appointment_schedule": AppointmentSchedule,'cloudtalk_schedule':AppointmentSchedule,"recovery":Recovery,'historical_schedule':HistoricalSchedule}
 
 
 def historical_schedule(databases,unit):
@@ -87,9 +87,10 @@ def validate_setting(name: str, value: dict) -> dict:
         raise AccessError(422, "Configuración inválida") from None
 
 
-def source_schedule(databases,unit):
+def source_schedule(databases,unit,name='appointment_schedule'):
+    if name not in {'appointment_schedule','cloudtalk_schedule'}:raise ValueError('Unknown source schedule')
     with databases.connect("config") as connection:
-        row = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name='appointment_schedule'",(unit,)).fetchone()
+        row = connection.execute("SELECT value_json FROM settings WHERE unit=? AND name=?",(unit,name)).fetchone()
     return AppointmentSchedule.model_validate(json.loads(row[0]) if row else {}).model_dump()
 
 

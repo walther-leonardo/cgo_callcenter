@@ -276,3 +276,7 @@ GET `/units/{unit}/notification-rules`: notification-admin permission; eligible 
 rules; Superadmin also sees technical rules for Superadmin recipients. Never returns endpoints,
 subscription keys or tokens. Existing PUT explicitly updates recipient/event/enabled/schedule;
 viewing the form never enables delivery. Browser opt-in remains a separate user action.
+
+Unit setting `cloudtalk_schedule` uses the existing appointment-schedule schema and defaults,
+but stores independent values per source/unit; Superadmin writes only. CloudTalk worker timing
+and freshness use this setting, while appointment collectors keep `appointment_schedule`.

@@ -329,3 +329,33 @@ Metas. Accepting a server suggestion checks its version and retains its exact fr
 capacity/date evidence. A changed cap requires a new review; undefined capacity requires a manual
 percentage. No booking system writes or automatic target deductions are performed. Stored math
 supports bounded exact rationals such as 1/3; presentation decimals are not calculation inputs.
+
+## Independent browser collectors
+
+V2 reuses the existing ClearMechanic report selectors and CloudTalk DOM parsing, with separate
+Chrome profiles under the explicit instance's `profiles/clearmechanic` and `profiles/cloudtalk`.
+ClearMechanic uses normal host Chrome with its own ephemeral loopback CDP port; the first
+Playwright-launched profile received 403 before app rendering on this laptop. The targeted normal-
+Chrome compatibility fix passed actual authentication and collection. CloudTalk retains its
+independent persistent browser context. A 403/empty error document is never accepted as sign-in.
+It never connects to V1's CDP port or opens/copies its writable authentication profiles.
+Host-only commands `authenticate-browser --source clearmechanic|cloudtalk` allow manual sign-in;
+`collect-browser --source ...` performs one bounded read, and worker `--browser-collectors`
+explicitly enables scheduled collection. No browser starts from an HTTP request or import.
+Use the instance argument on all commands. Authentication requires a visible host Chrome window.
+
+ClearMechanic collects today's through next-month date horizon and imports a newly generated
+reporte CGO with the actual collection observation time. Temporary Excel files are removed after
+processing. CloudTalk requires manual numeric source-agent IDs and exact `name:<source name>`
+aliases covering active agents' dated primary-unit assignments. It reads today and yesterday,
+retains previous valid cached operating days and refuses incomplete pagination/mapping scopes.
+CloudTalk unit jobs reuse the existing 5/3-minute collection windows; cached frontend polling is
+independent. Source authentication/schema/timeout failures preserve the last valid snapshot and
+produce the existing structured status/alerts. Browser/live parity remains a separate check.
+
+Superadmin configures `cloudtalk_schedule` separately from `appointment_schedule` in Configuración;
+both reuse the existing weekday/Saturday 5/3-minute defaults, with independent stored values and
+freshness evaluation. Browser jobs stay disabled unless the manual worker flag is supplied.
+For the current local preview, the owner bootstrapped `instances/development`; the loopback-only
+API/frontend is at `http://127.0.0.1:8766`. First sign-in requires changing the temporary password.
+No service, production replacement or deployment was installed.

@@ -5,8 +5,8 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly appro
 
 ## Current final-phase checkpoint
 
-- Latest committed fix **2caf2f0**, following **47592ef**; architecture frozen under the latest
-  owner instruction. Current UI work below is validated and being checkpointed.
+- Latest committed UI checkpoint **e2a81de**, following focused fix **2caf2f0** and **47592ef**.
+  Architecture frozen under the latest owner instruction. Current browser batch below is validated.
 - Fixed confirmed unnecessary commission work: the existing input guard is checked before
   target distribution, assignments or effectiveness filtering. Unchanged agent-months return
   their persisted calculation; changed inputs and successful source reconciliation refresh the
@@ -35,10 +35,31 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly appro
   cover legacy report counts, unavailable months, Viewer boundaries, cached-version polling,
   notification explicit-save and password clearing. Initial short-window navigation overflow was
   fixed with the existing scrollable rail; eight focused dashboard/forms tests then passed.
-- **Next:** noninterfering ClearMechanic/CloudTalk browser collectors and scheduler wiring; finish
-  remaining report/export/operational parity and independent installation/device review. Live
-  November pilot awaits the requested explicit business mappings/targets/policies file. No new
-  live query, real account/policy activation, source-profile reuse or production action performed.
+- ClearMechanic/CloudTalk bounded browser collectors and opt-in worker jobs implemented, reusing
+  existing selectors/parser, separate V2 profiles, no V1 CDP/profile access. CloudTalk preflights
+  numeric ID and exact name aliases, reads today/yesterday, preserves dated primary attribution,
+  rejects incomplete pagination; unknown configuration cannot become a verified zero.
+- Independent CloudTalk schedules/settings form and freshness use the existing 5/3-minute schema
+  separately from appointment schedules. No browsers start on import/HTTP or worker construction.
+- **PASS — Live:** CloudTalk V2 browser sign-in recognized application controls; collection awaits
+  actual mappings. Initial ClearMechanic launch returned a 403 document; the first sign-in detector
+  incorrectly accepted it, then was corrected/tested. Sanitized control diagnostics identified the
+  access-denied document. Owner confirmed normal Chrome access; isolated normal-Chrome/CDP path
+  fixed the demonstrated compatibility issue and passed actual sign-in and one complete report read.
+  On 2026-12-13 20:31 Lima, Autos cache had 130 active appointments (56 tomorrow/74 later), actual
+  observation time, no temporary Excel retained. These are operational, not historical/financial counts.
+- **PASS — Simulated:** eight browser tests (4.02s), including owned ephemeral CDP port/profile,
+  explicit opt-in, source-failure isolation, date horizon, parser/pagination and 403 rejection. Earlier
+  browser/scheduler/API subset 21 passed; CloudTalk schedule form analysis clean. Legacy date-parser
+  and upstream test-client warnings only. Final schedule assertion rerun before committing.
+- Owner initialized the first real Superadmin locally; one active account verified without reading
+  password/hash. Empty isolated development set initialized, then actual Autos source populated.
+  Host-only preview **http://127.0.0.1:8766** (uvicorn session 75226, PID 35388 at checkpoint) returns
+  HTTP 200. Initial sandbox-only preview was unreachable and stopped; approved host loopback preview
+  replaced it. No production service/worker/deployment started; first password change remains required.
+- **Next:** remaining Motos operational reports/trend, report exports/TV controls and parity,
+  independent installation/device review. November historical/commission pilot awaits the requested
+  business mapping/target/policy file; do not repeat successful source authentication unnecessarily.
 
 ## Prior cross-period/history job checkpoint
 

@@ -58,6 +58,7 @@ class _SettingsPageState extends State<SettingsPage> {
       final polling = result['polling']['value'] as Map;
       final retention = result['retention']['value'] as Map;
       final schedule = result['appointment_schedule']['value'] as Map;
+      final cloud = result['cloudtalk_schedule']?['value'] as Map? ?? schedule;
       final history = result['historical_schedule']?['value'] as Map? ?? {};
       historyEnabled = history['enabled'] == true;
       fields['history_start'] = TextEditingController(
@@ -86,6 +87,14 @@ class _SettingsPageState extends State<SettingsPage> {
       }
       for (final key in ['normal_minutes', 'intensive_minutes']) {
         fields[key] = TextEditingController(text: '${schedule[key]}');
+        fields['cloud.$key'] = TextEditingController(text: '${cloud[key]}');
+      }
+      for (final day in ['weekdays', 'saturday']) {
+        for (final key in ['start', 'intensive', 'end']) {
+          fields['cloud.$day.$key'] = TextEditingController(
+            text: '${cloud[day][key]}',
+          );
+        }
       }
       setState(() {
         busy = false;
@@ -126,16 +135,17 @@ class _SettingsPageState extends State<SettingsPage> {
           'previous_time': fields['history_previous']!.text.trim(),
         };
       } else {
+        final prefix = name == 'cloudtalk_schedule' ? 'cloud.' : '';
         value = {
           'timezone': 'America/Lima',
           'sunday_enabled': false,
           for (final day in ['weekdays', 'saturday'])
             day: {
               for (final key in ['start', 'intensive', 'end'])
-                key: fields['$day.$key']!.text,
+                key: fields['$prefix$day.$key']!.text,
             },
           for (final key in ['normal_minutes', 'intensive_minutes'])
-            key: int.parse(fields[key]!.text),
+            key: int.parse(fields['$prefix$key']!.text),
         };
       }
       await widget.api.call(
@@ -265,6 +275,36 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: FilledButton(
                     onPressed: () => save('appointment_schedule'),
                     child: const Text('Guardar horario'),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text('Recolección CloudTalk · horario independiente'),
+                for (final day in ['weekdays', 'saturday']) ...[
+                  Text(day == 'weekdays' ? 'Lunes a viernes' : 'Sábado'),
+                  Wrap(
+                    spacing: 16,
+                    children: [
+                      field('cloud.$day.start', 'Inicio (HH:MM)'),
+                      field('cloud.$day.intensive', 'Inicio intensivo (HH:MM)'),
+                      field('cloud.$day.end', 'Fin (HH:MM)'),
+                    ],
+                  ),
+                ],
+                Wrap(
+                  spacing: 16,
+                  children: [
+                    field('cloud.normal_minutes', 'Intervalo normal · min'),
+                    field(
+                      'cloud.intensive_minutes',
+                      'Intervalo intensivo · min',
+                    ),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton(
+                    onPressed: () => save('cloudtalk_schedule'),
+                    child: const Text('Guardar horario CloudTalk'),
                   ),
                 ),
               ],

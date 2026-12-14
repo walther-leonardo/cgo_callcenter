@@ -17,6 +17,13 @@ alerts, users and notification rules; integrated simulated validation passes. Th
 is the sole current test-count/checkpoint/next-action record. Source browser/live business/device
 acceptance and remaining parity are still pending; builds do not imply business acceptance.
 
+The independent browser collector package now has simulated coverage and a successful actual
+ClearMechanic report read. A demonstrated 403 launch incompatibility was corrected by reusing
+normal Chrome/CDP in the V2 profile; no production profile was used. CloudTalk sign-in passed,
+with actual collection blocked on business mappings. The owner created the initial Superadmin
+locally and a loopback-only development preview is available. Current evidence/counts and exact
+next action remain in the progress document; historical/financial/device acceptance is pending.
+
 The following sections preserve prior validation evidence.
 
 After committed foundation **6441430**, schema 12 adds retained period contexts and conservative
