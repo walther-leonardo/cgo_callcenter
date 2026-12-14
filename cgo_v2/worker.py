@@ -32,12 +32,14 @@ def daily_due(now,hour=2):
 def backup_daily(databases,now,retention_days=7):
     if not 1<=retention_days<=365:
         raise ValueError("Invalid backup retention")
-    base = (databases.root.parent / "backups").resolve()
+    base = databases.backup_root.resolve()
     name = "daily-"+now.astimezone(LIMA).strftime("%Y-%m-%d")
     destination = base / name
     # A completed same-day backup is idempotent; partial backups require host review.
     if not (destination / "manifest.json").exists():
         databases.backup(destination)
+    elif json.loads((destination/'manifest.json').read_text(encoding='utf-8')).get('instance_id')!=databases.instance_id:
+        raise RuntimeError('Backup instance ownership mismatch')
     cutoff = now.astimezone(LIMA).date()-timedelta(days=retention_days-1)
     for candidate in base.glob("daily-????-??-??"):
         resolved = candidate.resolve()
@@ -51,7 +53,7 @@ def backup_daily(databases,now,retention_days=7):
             # Only own verified complete daily sets; never pre-restore/migration checkpoints.
             manifest = json.loads((candidate / "manifest.json").read_text(encoding="utf-8"))
             names = {p.name for p in candidate.iterdir()}
-            if manifest.get("format")==1 and names=={"config.db","autos.db","motos.db","manifest.json"}:
+            if manifest.get("format")==1 and manifest.get('instance_id')==databases.instance_id and names=={"config.db","autos.db","motos.db","manifest.json"}:
                 shutil.rmtree(resolved)
 
 

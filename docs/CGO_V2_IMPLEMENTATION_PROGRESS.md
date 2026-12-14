@@ -3,7 +3,28 @@
 Updated: 2026-12-13 (America/Lima). Branch: feature/cgo-v2.
 Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly approved in chat). No main merge, push or deployment.
 
-## Current cross-period/history job checkpoint
+## Current final-phase checkpoint
+
+- Base commit **47592ef**; architecture frozen under the latest owner instruction.
+- Fixed confirmed unnecessary commission work: the existing input guard is checked before
+  target distribution, assignments or effectiveness filtering. Unchanged agent-months return
+  their persisted calculation; changed inputs and successful source reconciliation refresh the
+  affected period. Frontend polling remains a cached read, with no source/financial calculation.
+- Automatic daily/pre-migration/pre-restore backups now use `backups/<instance-name>/` under
+  the instance parent. Manifests bind ownership to the resolved instance; cross-instance restore
+  is rejected before mutation, and retention never deletes unowned/legacy backups. Existing
+  shared backups are preserved and require local ownership review rather than silent restore.
+- **PASS — Simulated:** 30 focused commission/backup/storage/migration/scheduler/recovery tests
+  in 16.28s. Unchanged calculation tests fail if expensive processing is called; new target and
+  source evidence cases force recalculation. Sibling-instance retention/restore regression passes.
+- Removed obsolete dedicated-account-only installation text; D79 remains approved and the
+  existing confirmed TiDB file is reused. November pilot inputs requested once as a local file;
+  see CGO_V2_PILOT_SETUP.md. No repeated live diagnostic/authentication or new dependency.
+- **Next:** monthly/daily effectiveness tables, existing filters, candidate/manual review and
+  alert UI; then user/notification controls and noninterfering browser collectors. Live November
+  pilot awaits explicit business mappings/targets/policies; continue independent work meanwhile.
+
+## Prior cross-period/history job checkpoint
 
 - Previous committed foundation **6441430**. Current validated batch: schema **12**, separate
   retained period contexts, source-change invalidation, graph-wide atomic results, authoritative

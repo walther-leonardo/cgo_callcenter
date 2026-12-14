@@ -70,6 +70,13 @@ Destination must not contain an existing set. Success requires all three files, 
 integrity/foreign-key checks and a SHA-256 manifest. A partial backup without a manifest
 is not restorable. Worker daily backups, configurable retention and read-only alerts now exist.
 
+Automatic daily, pre-migration and pre-restore sets are isolated at
+`<instance-parent>/backups/<instance-name>/`. Manifests include ownership of the resolved
+instance path. Restore rejects another instance's backup before mutation; retention only removes
+complete sets owned by this instance. Keep the instance path stable for restoration. Older backups
+without ownership metadata remain untouched and require local ownership review; do not edit their
+manifests to bypass the check. Manual backup destinations may be chosen explicitly.
+
 Before updating: stop API and any future V2 worker, create a verified backup, review the
 feature branch changes, install dependencies in the V2 environment, then run initialize.
 Supported schema-1 through schema-10 instances are backed up before schema-11 migration. Unknown/newer or
@@ -105,12 +112,11 @@ Check `git diff --check` before committing. Use `python scripts/inventory_v2_bas
 only when intentionally refreshing reviewed source hashes/contracts.
 
 Databricks, ClearMechanic and CloudTalk require host authentication and a noninterfering
-collection strategy. TiDB requires a dedicated read-only account, trusted CA/hostname
-verification and schema/grant/coverage checks. Do not reuse a source application's write
-credentials. Environment examples for live collectors will be documented with the implemented
-collector; no placeholder SQL, secret values or unverified live setup commands are supplied.
-Flutter installation/production build/startup, scheduler startup, push and Cloudflare
-configuration will be added as their milestones are implemented and tested.
+collection strategy. TiDB uses a dedicated read-only account by default; the explicit D79 elevated
+exception is also approved, with fixed read-only application behavior and mandatory trusted
+CA/hostname verification. Follow the current TiDB section below; no JWT or unrelated secrets.
+The implemented Flutter, scheduler and push setup follows in this guide. Source/browser/device
+business acceptance remains separate from passing build and simulated checks.
 
 ## M2 manual export adapter (no browser collector)
 
@@ -131,7 +137,7 @@ This adapter is not live browser-collection acceptance or complete M2 dashboard 
 
 ## M3 TiDB collector and D79 account exception
 
-D79 supersedes the dedicated-account requirement in the original checkpoint instructions below.
+D79 permits the explicit elevated-account exception to the default dedicated-account requirement.
 Use [CGO_V2_TIDB_LOCAL_SETUP.md](CGO_V2_TIDB_LOCAL_SETUP.md) for exact current-laptop file path,
 required variables and TLS setup. Dedicated SELECT-only credentials remain the default; the
 explicit `CGO_V2_TIDB_ALLOW_ELEVATED_ACCOUNT=true` setting permits the owner's approved elevated

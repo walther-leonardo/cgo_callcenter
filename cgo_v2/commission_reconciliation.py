@@ -22,6 +22,12 @@ def reconcile_month(databases,unit,agent_id,month,*,clock=None):
     service = CommissionService(databases,**({"clock":clock} if clock else {}))
     # Freeze all cooperating local configuration/source changes through calculation+record.
     with instance_lock(databases.root):
+        guard=service._input_guard(unit,agent_id,month)
+        with databases.connect(unit) as connection:
+            cached=connection.execute('SELECT id,input_guard,amount_cents,calculation_state,calculation_json,policy_version FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1',(agent_id,month)).fetchone()
+        if cached and cached[1]==guard:
+            return {**json.loads(cached[4]),'state':cached[3],'amount_cents':cached[2],
+                'policy_version':cached[5],'calculation_id':cached[0],'unchanged':True}
         with databases.connect("config") as config:
             if not config.execute("SELECT 1 FROM agents a JOIN agent_authorized_units u ON u.agent_id=a.id WHERE a.id=? AND u.unit=?",(agent_id,unit)).fetchone():
                 raise AccessError(422,"Agente no disponible en la unidad")
@@ -48,7 +54,6 @@ def reconcile_month(databases,unit,agent_id,month,*,clock=None):
             eligible = selected.loc[selected.fecha_cita.map(lambda value:assignments.get(str(value)[:10])==unit)]
             result = int(eligible.loc[eligible.es_efectiva.astype(bool),"id_cita"].nunique())
             calculation = service.calculate(unit,month,result,Fraction(*target["adjusted_target_exact"]))
-        guard = service._input_guard(unit,agent_id,month)
         calculation.update(result=result,adjusted_target=target.get("adjusted_target"),adjusted_target_exact=target.get("adjusted_target_exact"))
         version = hashlib.sha256(json.dumps([guard,coverage,calculation,result],sort_keys=True).encode()).hexdigest()
         with databases.connect(unit) as connection:

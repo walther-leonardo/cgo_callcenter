@@ -26,12 +26,12 @@ def test_v1_foundation_migration_preserves_data_and_backs_up_first(tmp_path):
     with db.connect("config") as connection:
         assert connection.execute("SELECT display_name FROM agents").fetchone()[0] == "Fixture"
         assert connection.execute("SELECT count(*) FROM sessions").fetchone()[0] == 0
-    backups = list((tmp_path / "backups").glob("pre-migration-*/config.db"))
+    backups = list(db.backup_root.glob("pre-migration-*/config.db"))
     assert len(backups) == 1
     with closing(sqlite3.connect(backups[0])) as connection:
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
     db.initialize()
-    assert len(list((tmp_path / "backups").glob("pre-migration-*"))) == 1
+    assert len(list(db.backup_root.glob("pre-migration-*"))) == 1
 
 
 def test_incomplete_set_refused_before_mutating_existing(tmp_path):
@@ -60,7 +60,7 @@ def test_schema8_migration_retains_period_coverage_and_requires_fresh_closing_ev
     with db.connect("autos") as c:
         assert c.execute("SELECT report_start,report_end FROM effectiveness_reconciliations").fetchone()==("2026-11-01","2026-12-01")
         assert c.execute("SELECT amount_cents,calculation_state,input_guard FROM commission_calculations").fetchone()==(100,"provisional",None)
-    assert len(list((tmp_path / "backups").glob("pre-migration-*")))==1
+    assert len(list(db.backup_root.glob("pre-migration-*")))==1
 
 def test_schema9_upgrade_adds_calculation_details_without_recreating_coverage(tmp_path):
     db = DatabaseSet(tmp_path / "instance");db.initialize()
@@ -95,4 +95,4 @@ def test_schema10_capacity_upgrade_preserves_existing_reduction_and_does_not_see
     with db.connect('config') as c:
         assert c.execute('SELECT fraction,reason,capacity_basis_json FROM target_reductions').fetchone()==('0.25','Prior explicit approval',None)
         assert c.execute('SELECT count(*) FROM workshop_capacities').fetchone()[0]==0
-    assert len(list((tmp_path/'backups').glob('pre-migration-*')))==1
+    assert len(list(db.backup_root.glob('pre-migration-*')))==1

@@ -5,6 +5,15 @@ M2–M6 partial with incremental validation; full M7/M8 acceptance pending. No p
 
 ## Current resumed implementation (supersedes historical status below)
 
+Final-phase review confirmed and corrected unnecessary unchanged commission processing and
+shared automatic backup destinations. Focused validation passed; authoritative current counts,
+blockers, next action and detailed evidence are maintained in CGO_V2_IMPLEMENTATION_PROGRESS.md.
+Architecture is frozen; no new dependencies or speculative refactoring. Remaining acceptance
+continues to distinguish actual-source/device results from simulated tests. November business
+configuration instructions are in CGO_V2_PILOT_SETUP.md; no parameters have been invented.
+
+The following sections preserve prior validation evidence.
+
 After committed foundation **6441430**, schema 12 adds retained period contexts and conservative
 invalidation when later source nodes change/disappear or introduce matching competition. Closed
 components publish together; duplicate old outside-graph claims become pending reconciliation,

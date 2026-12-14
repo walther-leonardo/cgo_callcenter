@@ -173,6 +173,16 @@ class DatabaseSet:
 
     root: Path
 
+    @property
+    def backup_root(self):
+        return self.root.parent/'backups'/self.root.name
+
+    @property
+    def instance_id(self):
+        import hashlib,os
+        path=str(self.root.resolve())
+        return hashlib.sha256((path.casefold() if os.name=='nt' else path).encode()).hexdigest()
+
     def path(self, database: Database) -> Path:
         if database not in ("config", "autos", "motos"):
             raise ValueError("Unknown database")
@@ -220,7 +230,7 @@ class DatabaseSet:
             from datetime import datetime, timezone
             from uuid import uuid4
             label = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            self.backup(self.root.parent / "backups" / f"pre-migration-{label}-{uuid4().hex[:8]}")
+            self.backup(self.backup_root / f"pre-migration-{label}-{uuid4().hex[:8]}")
         for database in ("config", "autos", "motos"):
             with self.connect(database) as connection:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
@@ -266,7 +276,7 @@ class DatabaseSet:
             raise FileExistsError("Backup set already exists")
         if (destination / "manifest.json").exists():
             raise FileExistsError("Backup manifest already exists")
-        manifest = {"format":1,"databases":{}}
+        manifest = {"format":1,"instance_id":self.instance_id,"databases":{}}
         for name in ("config", "autos", "motos"):
             if not self.path(name).is_file():
                 raise FileNotFoundError(self.path(name))
@@ -300,6 +310,8 @@ class DatabaseSet:
         manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
         if manifest.get("format") != 1 or set(manifest.get("databases", {})) != {"config","autos","motos"}:
             raise ValueError("Invalid backup manifest")
+        if manifest.get('instance_id')!=self.instance_id:
+            raise ValueError('Backup instance ownership mismatch or missing; review legacy backup locally')
         for name in ("config","autos","motos"):
             path = source / f"{name}.db"
             if hashlib.sha256(path.read_bytes()).hexdigest() != manifest["databases"][name]:
@@ -318,7 +330,7 @@ class DatabaseSet:
                 if source != checkpoint:
                     raise RuntimeError("Interrupted restore must first recover its recorded pre-restore backup")
             else:
-                checkpoint = self.root.parent / "backups" / f"pre-restore-{uuid4().hex}"
+                checkpoint = self.backup_root / f"pre-restore-{uuid4().hex}"
                 self._backup(checkpoint)
             staged = {}
             for name in ("config","autos","motos"):

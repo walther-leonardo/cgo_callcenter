@@ -55,6 +55,35 @@ def test_bridge_never_invents_missing_history_and_filters_services_idempotently(
     assert reconcile_month(db,"motos",agent,"2026-11",clock=identity.clock)["state"]=="outside_primary_unit"
 
 
+def test_unchanged_inputs_skip_target_distribution_and_effectiveness_processing(environment,monkeypatch):
+    import cgo_v2.commission_reconciliation as bridge
+    db,identity,agent,actor,targets,commissions=configure(environment)
+    refresh(db,agent)
+    saved=reconcile_month(db,'autos',agent,'2026-11',clock=identity.clock)
+    with monkeypatch.context() as patched:
+        def unexpected(*args,**kwargs):raise AssertionError('Unchanged inputs must use the cached calculation')
+        patched.setattr(TargetService,'calculate',unexpected)
+        patched.setattr(bridge.pd,'DataFrame',unexpected)
+        for _ in range(3):
+            cached=reconcile_month(db,'autos',agent,'2026-11',clock=identity.clock)
+            assert cached['unchanged'] and cached['calculation_id']==saved['calculation_id'] and cached['result']==1
+    targets.set_target(actor,'autos',agent,'2026-11','4','Explicit changed historical target')
+    updated=reconcile_month(db,'autos',agent,'2026-11',clock=identity.clock)
+    assert not updated['unchanged'] and updated['amount_cents']==0
+    assert updated['calculation_id']!=saved['calculation_id']
+
+
+def test_successful_source_reconciliation_refreshes_closing_evidence_even_when_rows_unchanged(environment):
+    db,identity,agent,actor,targets,commissions=configure(environment)
+    refresh(db,agent)
+    previous=reconcile_month(db,'autos',agent,'2026-11',clock=identity.clock)
+    with db.connect('autos') as c:
+        c.execute("UPDATE effectiveness_reconciliations SET observed_at='2026-12-09T12:00:00+00:00'");c.commit()
+    updated=reconcile_month(db,'autos',agent,'2026-11',clock=identity.clock)
+    assert not updated['unchanged'] and updated['amount_cents']==previous['amount_cents']
+    assert reconcile_month(db,'autos',agent,'2026-11',clock=identity.clock)['unchanged']
+
+
 def test_zero_target_pending_review_survives_record_and_api_projection(environment):
     db,identity,agent,actor,targets,commissions = configure(environment)
     refresh(db,agent)

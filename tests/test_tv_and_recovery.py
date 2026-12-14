@@ -63,7 +63,7 @@ def test_backup_restore_preserves_all_files_and_revokes_old_sessions(environment
     with db.connect("autos") as connection:
         assert connection.execute("SELECT source FROM source_status").fetchone()[0] == "fixture"
     assert client.get(BASE + "/auth/me",headers=headers).status_code == 401
-    assert len(list((db.root.parent / "backups").glob("pre-restore-*"))) == 1
+    assert len(list(db.backup_root.glob("pre-restore-*"))) == 1
 
 
 def test_backup_corruption_is_rejected_before_instance_changes(tmp_path):

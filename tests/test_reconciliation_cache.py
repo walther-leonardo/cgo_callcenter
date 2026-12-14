@@ -97,7 +97,7 @@ def test_schema11_context_backfill_preserves_latest_and_invalidates_unrecoverabl
         assert not coverage_state(c,*JAN)['available']
         assert c.execute('SELECT count(*) FROM effectiveness_contexts').fetchone()[0]==1
         assert c.execute('SELECT count(*) FROM effectiveness_current').fetchone()[0]==2
-    assert len(list((tmp_path/'backups').glob('pre-migration-*')))==1
+    assert len(list(db.backup_root.glob('pre-migration-*')))==1
 
 
 def test_new_boundary_appointment_invalidates_previously_empty_neighbor_period(tmp_path):

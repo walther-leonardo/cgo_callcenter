@@ -65,13 +65,13 @@ def test_authentication_failure_has_no_retry_and_jobs_do_not_overlap(tmp_path):
 def test_daily_backup_retention_preserves_recovery_checkpoints(tmp_path):
     from cgo_v2.worker import backup_daily
     db = DatabaseSet(tmp_path / "instance"); db.initialize()
-    db.backup(tmp_path / "backups" / "pre-migration-keep")
+    db.backup(db.backup_root / "pre-migration-keep")
     backup_daily(db,datetime(2026,12,1,2,tzinfo=LIMA))
     backup_daily(db,datetime(2026,12,9,2,tzinfo=LIMA))
     backup_daily(db,datetime(2026,12,9,2,tzinfo=LIMA))
-    assert not (tmp_path / "backups" / "daily-2026-12-01").exists()
-    assert (tmp_path / "backups" / "daily-2026-12-09" / "manifest.json").exists()
-    assert (tmp_path / "backups" / "pre-migration-keep").exists()
+    assert not (db.backup_root / "daily-2026-12-01").exists()
+    assert (db.backup_root / "daily-2026-12-09" / "manifest.json").exists()
+    assert (db.backup_root / "pre-migration-keep").exists()
 
 def test_recovery_settings_reload_each_source_run_and_skips_do_not_claim_success(tmp_path):
     import json

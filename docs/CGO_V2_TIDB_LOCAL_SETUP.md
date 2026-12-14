@@ -1,7 +1,8 @@
 # TiDB local configuration under approved D79
 
-The D79 collector/security suite passed simulated validation. Live TiDB checks remain NOT TESTED.
-The owner must prepare and confirm this dedicated TiDB-only file before any live connection.
+The D79 collector/security suite passed simulated and bounded live validation on this laptop.
+The owner already confirmed the local TiDB-only file. Do not repeat setup/authentication unless
+the file changes or the integration actually fails. These instructions apply to a new installation.
 
 On the current laptop create:
 
@@ -36,9 +37,9 @@ and setting the exception back to false; the collector architecture does not cha
 TLS CA validation and hostname verification remain mandatory in either mode; no TLS bypass.
 The stated CA must exist and match the server trust chain. Do not alter the certificate.
 
-After saving, confirm in chat only: **TIDB FILE READY** (and its path if different). Never send
-the password. Codex will then perform bounded non-modifying connectivity/TLS/schema/index/
-EXPLAIN and month-by-month coverage/lineage/identifier checks. No source DDL, DML, migrations,
+For a new installation, confirm only that the local file is ready (and its path if different).
+Never send the password. Use bounded non-modifying connectivity/TLS/schema/index/EXPLAIN
+and coverage checks when required to validate the new installation. No source DDL, DML, migrations,
 privilege modifications or test writes are permitted. Records persist only in isolated CGO
 SQLite when collection is explicitly performed; diagnostics retain sanitized aggregates only.
 

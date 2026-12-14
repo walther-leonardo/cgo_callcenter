@@ -37,7 +37,7 @@ class CommissionService:
         with self.databases.connect(unit) as connection:
             inputs.append(connection.execute("SELECT appointment_id,row_hash FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<? ORDER BY appointment_id",(first.isoformat(),end)).fetchall())
             inputs.append(connection.execute("SELECT presence_id,appointment_id,updated_at FROM matching_overrides ORDER BY presence_id").fetchall())
-            inputs.append(connection.execute('SELECT report_start,report_end,invalidated_at FROM effectiveness_reconciliations WHERE report_start<? AND report_end>? ORDER BY report_start,report_end',(end,first.isoformat())).fetchall())
+            inputs.append(connection.execute('SELECT report_start,report_end,observed_at,input_version,invalidated_at FROM effectiveness_reconciliations WHERE report_start<? AND report_end>? ORDER BY report_start,report_end',(end,first.isoformat())).fetchall())
         from .effectiveness import mapping_version
         inputs.append(mapping_version(self.databases,unit))
         return hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()
