@@ -137,6 +137,7 @@ void main() {
       expect(paths, [
         '/api/v2/tv/units/autos/preferences',
         '/api/v2/tv/units/autos/operational',
+        '/api/v2/tv/units/autos/operational/trend',
       ]);
       expect(find.text('Mis resultados'), findsNothing);
       expect(find.text('Reportes'), findsNothing);

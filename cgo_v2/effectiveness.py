@@ -220,7 +220,8 @@ class EffectivenessService:
         with self.databases.connect('config') as c:
             targets=c.execute('SELECT id,agent_id,month,amount FROM monthly_targets WHERE unit=? AND month>=? AND month<?'+(' AND agent_id=?' if agent_id is not None else '')+' ORDER BY id',(unit,first[:7],last[:7],*([agent_id] if agent_id is not None else []))).fetchall()
             reductions=c.execute('SELECT id,from_date,to_date,fraction,supersedes_id FROM target_reductions WHERE unit=? AND from_date<? AND to_date>=? ORDER BY id',(unit,last,first)).fetchall()
-        return {'version':hashlib.sha256(json.dumps([rows,periods,targets,reductions,alerts,mapping_version(self.databases,unit)],sort_keys=True).encode()).hexdigest()}
+            assignments=c.execute('SELECT s.agent_id,s.effective_from,s.unit FROM agent_assignments s JOIN agent_authorized_units u ON u.agent_id=s.agent_id WHERE u.unit=? AND s.effective_from<?'+(' AND s.agent_id=?' if agent_id is not None else '')+' ORDER BY s.agent_id,s.effective_from',(unit,last,*([agent_id] if agent_id is not None else []))).fetchall()
+        return {'version':hashlib.sha256(json.dumps([rows,periods,targets,reductions,assignments,alerts,mapping_version(self.databases,unit)],sort_keys=True).encode()).hexdigest()}
 
     def scorecards(self,actor,unit,year,month,agent_id=None,group='TODOS',services=None):
         from fractions import Fraction
@@ -239,17 +240,15 @@ class EffectivenessService:
         selected=filtrar_detalle_scorecard(valid,filtro_servicio=group,tipos_servicio=services)
         monthly=construir_scorecard_mensual(valid,year,'V2',{},filtro_servicio=group,tipos_servicio=services)
         targets={};coverage={};guard=mapping_version(self.databases,unit)
-        unfiltered=group=='TODOS' and (services is None or set(services)==set(TODOS_TIPOS_SERVICIO))
         for number,label in MESES.items():
             first=date(year,number,1);last=date(year+int(number==12),number%12+1,1)
             with self.databases.connect(unit) as c:coverage[number]=coverage_state(c,first,last,mapping_guard=guard)
             if not coverage[number]['available']:monthly.loc[:,label]=None
-            if agent_id is not None and unfiltered:
-                target=TargetService(self.databases).calculate(unit,agent_id,f'{year}-{number:02d}');targets[number]=target
-                amount=target['adjusted_target']
-                monthly.loc['Meta',label]=amount
-                if coverage[number]['available'] and amount is not None and Fraction(*target['adjusted_target_exact'])>0:
-                    monthly.loc['% cumplimiento de meta',label]=round(float(exact(int(monthly.loc['cita efectiva',label]))/Fraction(*target['adjusted_target_exact'])*100),1)
+            target=TargetService(self.databases).calculate(unit,agent_id,f'{year}-{number:02d}') if agent_id is not None else TargetService(self.databases).team(unit,f'{year}-{number:02d}')
+            targets[number]=target;amount=target['adjusted_target']
+            monthly.loc['Meta',label]=amount
+            if coverage[number]['available'] and amount is not None and Fraction(*target['adjusted_target_exact'])>0:
+                monthly.loc['% cumplimiento de meta',label]=round(float(exact(int(monthly.loc['cita efectiva',label]))/Fraction(*target['adjusted_target_exact'])*100),1)
         first=date(year,month,1);last=date(year+int(month==12),month%12+1,1)
         today=datetime.now(ZoneInfo('America/Lima')).date()
         daily=pd.DataFrame(index=['Meta','cita agendada','cita efectiva','% efectividad','% cumplimiento de meta'],dtype=object)
@@ -260,13 +259,13 @@ class EffectivenessService:
             daily[label]=None
             if day.weekday()==6:continue
             target=day_targets.get(day.isoformat(),{}).get('adjusted')
-            daily.loc['Meta',label]=target
+            daily.loc['Meta',label]=f'{float(Fraction(*day_targets[day.isoformat()]["adjusted_exact"])):.1f}' if target is not None else None
             if day>today or not coverage[month]['available']:continue
             subset=selected.loc[pd.to_datetime(selected.fecha_cita).dt.date.eq(day)]
             indicators=calcular_indicadores_periodo(subset)
             daily.loc['cita agendada',label]=indicators['cita_agendada'];daily.loc['cita efectiva',label]=indicators['cita_efectiva']
             daily.loc['% efectividad',label]=indicators['efectividad_pct']
-            if target is not None and exact(target)>0:daily.loc['% cumplimiento de meta',label]=round(float(exact(indicators['cita_efectiva'])/Fraction(*day_targets[day.isoformat()]['adjusted_exact'])*100),1)
+            if target is not None and Fraction(*day_targets[day.isoformat()]['adjusted_exact'])>0:daily.loc['% cumplimiento de meta',label]=round(float(exact(indicators['cita_efectiva'])/Fraction(*day_targets[day.isoformat()]['adjusted_exact'])*100),1)
             running+=indicators['cita_efectiva'];cumulative.append({'date':day.isoformat(),'effective':running})
         detail=filtrar_detalle_scorecard(frame,filtro_servicio=group,tipos_servicio=services)
         with self.databases.connect('config') as c:names=dict(c.execute('SELECT id,display_name FROM agents'))
@@ -278,8 +277,9 @@ class EffectivenessService:
         def table(value):return {'columns':list(value.columns),'rows':[[str(index),*json.loads(pd.Series(row.tolist()).to_json(orient='values'))] for index,row in value.iterrows()]}
         return {'monthly':table(monthly),'daily':table(daily),'coverage':coverage,'detail':records,
             'observed_at':coverage[month]['observed_at'],
-            'cumulative':cumulative,'services':list(TODOS_TIPOS_SERVICIO),'filtered_target_pending':not unfiltered,
-            'target_pending':agent_id is None or targets.get(month,{}).get('adjusted_target') is None}
+            'cumulative':cumulative,'services':list(TODOS_TIPOS_SERVICIO),'filtered_target_pending':False,
+            'original_target':targets.get(month,{}).get('original_target'),'adjusted_target':targets.get(month,{}).get('adjusted_target'),
+            'target_pending':targets.get(month,{}).get('adjusted_target') is None}
 
     def candidates(self,actor,unit,appointment_id):
         if not allowed(actor,'manual_correction',unit):raise AccessError(403,'Acceso denegado')

@@ -558,6 +558,21 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         require(current,"export","autos")
         return autos.table(date,kind)
 
+    @app.get(prefix + '/units/motos/reports/{kind}')
+    def motos_report(kind: Literal['services','channels'],date: date,current: Session=Depends(ready)):
+        require(current,'export','motos')
+        return MotosCache(databases).table(date,kind)
+
+    @app.get(prefix + '/units/motos/operational/trend')
+    def motos_trend(current: Session=Depends(ready)):
+        require(current,'aggregate','motos')
+        return MotosCache(databases).trend()
+
+    @app.get(prefix + '/tv/units/{unit}/operational/trend')
+    def tv_trend(unit: UnitName,request: Request):
+        authorize_tv_request(unit,request)
+        return autos.trend() if unit=='autos' else MotosCache(databases).trend()
+
     @app.get(prefix + "/tv/units/autos/operational")
     def autos_tv_operational(request: Request):
         authorize_tv_request("autos",request)

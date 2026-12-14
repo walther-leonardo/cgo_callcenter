@@ -24,6 +24,19 @@ with actual collection blocked on business mappings. The owner created the initi
 locally and a loopback-only development preview is available. Current evidence/counts and exact
 next action remain in the progress document; historical/financial/device acceptance is pending.
 
+The final report package adds Motos operational tables/trends, role-scoped CSV, TV fullscreen,
+general original/adjusted target display and cached selected-agent financial results. Full backend,
+Flutter and compiled-Chrome synthetic regression pass. Actual push provider acceptance passed;
+the owner has not observed device display, so end-to-end notification acceptance remains blocked.
+The new local browser status button helps inspect permission/registration without exposing secrets.
+Real configuration is still empty; no November policy, mapping or target was fabricated. The exact
+pending input list and operating steps are in CGO_V2_PILOT_SETUP.md and CGO_V2_OPERATIONS.md.
+
+Independent local installation also passed with a fresh venv/pinned dependencies, isolated empty
+schema initialization, fresh Flutter build and synthetic Chrome runtime. No source credentials,
+profiles or business databases were copied. This closes the same-host installation check, not
+new-machine, external integration, business or physical-device acceptance.
+
 The following sections preserve prior validation evidence.
 
 After committed foundation **6441430**, schema 12 adds retained period contexts and conservative

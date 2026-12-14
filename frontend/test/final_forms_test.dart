@@ -8,8 +8,21 @@ import 'package:cgo_v2_frontend/api.dart';
 import 'package:cgo_v2_frontend/effectiveness_page.dart';
 import 'package:cgo_v2_frontend/notification_rules_form.dart';
 import 'package:cgo_v2_frontend/users_page.dart';
+import 'package:cgo_v2_frontend/web_actions.dart';
 
 void main() {
+  test('CSV export preserves accents, commas and numeric differences without executable cells', () {
+    final csv = csvText(
+      ['Agente', 'Diferencia'],
+      [
+        ['José, "fixture"', -123],
+        ['=1+1', 0],
+      ],
+    );
+    expect(csv, contains('"José, ""fixture""","-123"'));
+    expect(csv, contains('"\'=1+1","0"'));
+    expect(csv.startsWith('\uFEFF'), isTrue);
+  });
   testWidgets(
     'Viewer scorecards poll versions without peer reads, writes or unchanged table fetches',
     (tester) async {
@@ -23,6 +36,12 @@ void main() {
             data = {
               'polling': {'effectiveness': 300},
             };
+          } else if (request.url.path.endsWith('/results/version')) {
+            expect(request.url.path, contains('/agents/1/'));
+            data = {'version': 'same'};
+          } else if (request.url.path.endsWith('/commission')) {
+            expect(request.url.path, contains('/agents/1/'));
+            data = {'calculation': {}, 'calculation_fresh': false};
           } else if (request.url.path.endsWith('/version')) {
             versions++;
             expect(request.url.queryParameters['agent_id'], '1');

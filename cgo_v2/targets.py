@@ -164,6 +164,29 @@ class TargetService:
         self._authorize(actor,unit,agent_id,"individual")
         return self.calculate(unit,agent_id,month)
 
+    def team(self,unit,month):
+        """D39/D41: sum explicit targets for dated primary members; never seed defaults."""
+        first=month_start(month);end=date(first.year+int(first.month==12),first.month%12+1,1)
+        with self.databases.connect('config') as connection:
+            rows=connection.execute('SELECT s.agent_id,s.effective_from,s.unit FROM agent_assignments s JOIN agent_authorized_units u ON u.agent_id=s.agent_id WHERE u.unit=? ORDER BY s.agent_id,s.effective_from',(unit,)).fetchall()
+        history={}
+        for identifier,day,primary in rows:history.setdefault(identifier,[]).append((day,primary))
+        members=[]
+        for identifier,assignments in history.items():
+            if any(primary==unit and day<end.isoformat() and (assignments[index+1][0] if index+1<len(assignments) else '9999-12-31')>first.isoformat() for index,(day,primary) in enumerate(assignments)):
+                members.append(identifier)
+        targets=[self.calculate(unit,identifier,month) for identifier in members]
+        if not targets or any(value['target_version'] is None for value in targets):
+            return {'state':'pending_configuration','adjusted_target':None,'original_target':None,'days':[]}
+        total=sum(Fraction(*value['adjusted_target_exact']) for value in targets)
+        original=sum(Fraction(*value['original_target_exact']) for value in targets)
+        days=[]
+        for index,day in enumerate(targets[0]['days']):
+            amount=sum(Fraction(*value['days'][index]['adjusted_exact']) for value in targets)
+            days.append({'date':day['date'],'adjusted':decimal_text(amount),'adjusted_exact':[amount.numerator,amount.denominator]})
+        return {'state':'configured','adjusted_target':decimal_text(total),'adjusted_target_exact':[total.numerator,total.denominator],
+            'original_target':decimal_text(original),'original_target_exact':[original.numerator,original.denominator],'days':days}
+
     def calculate(self, unit, agent_id, month):
         """Host business calculation; HTTP callers pass through read/authorization."""
         first = month_start(month)
@@ -175,6 +198,7 @@ class TargetService:
         days = distribute(month,row[1],[dict(zip(("from_date","to_date","fraction"),r)) for r in reductions])
         total = sum(d["adjusted"] for d in days)
         return {"state":"configured","target_version":row[0],"adjusted_target":decimal_text(total),
+            'original_target':decimal_text(exact(row[1])),'original_target_exact':[exact(row[1]).numerator,exact(row[1]).denominator],
             "adjusted_target_exact":[total.numerator,total.denominator],
             "days":[{"date":d["date"].isoformat(),"baseline":decimal_text(d["baseline"]),"adjusted":decimal_text(d["adjusted"]),
                      "adjusted_exact":[d["adjusted"].numerator,d["adjusted"].denominator],"reduction":decimal_text(d["reduction"])} for d in days]}

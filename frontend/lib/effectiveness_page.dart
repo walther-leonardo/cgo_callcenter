@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'web_actions.dart';
 
 class EffectivenessPage extends StatefulWidget {
   final CgoApi api;
@@ -28,10 +29,10 @@ class _EffectivenessPageState extends State<EffectivenessPage> {
         .toIso8601String()
         .substring(0, 7),
   );
-  Map<String, dynamic>? report, alerts;
+  Map<String, dynamic>? report, alerts, commission;
   List<dynamic> agents = [];
   int? agent;
-  String group = 'TODOS', message = '', version = '';
+  String group = 'TODOS', message = '', version = '', loadedScope = '';
   Set<String>? services;
   bool busy = false, onlyReview = false;
   Timer? timer;
@@ -73,7 +74,15 @@ class _EffectivenessPageState extends State<EffectivenessPage> {
       setState(() => message = 'Indique el mes como AAAA-MM.');
       return;
     }
-    setState(() => busy = true);
+    final scope = '${widget.unit}:$selected:$agent';
+    setState(() {
+      busy = true;
+      if (loadedScope != scope) {
+        report = null;
+        commission = null;
+        version = '';
+      }
+    });
     final year = selected.substring(0, 4),
         month = int.parse(selected.substring(5)),
         selectedAgent = agent;
@@ -91,7 +100,15 @@ class _EffectivenessPageState extends State<EffectivenessPage> {
         'GET',
         'units/${widget.unit}/effectiveness/version?year=$year$suffix',
       );
-      if (!force && version == stamp['version'] && report != null) return;
+      final moneyVersion =
+          selectedAgent != null && selected.compareTo('2026-11') >= 0
+          ? await widget.api.call(
+              'GET',
+              'units/${widget.unit}/agents/$selectedAgent/results/version?month=$selected',
+            )
+          : null;
+      final combined = '${stamp['version']}:${moneyVersion?['version']}';
+      if (!force && version == combined && report != null) return;
       final filter = services == null
           ? ''
           : '&services=${Uri.encodeComponent(services!.join(','))}';
@@ -105,11 +122,19 @@ class _EffectivenessPageState extends State<EffectivenessPage> {
               'units/${widget.unit}/effectiveness/alerts',
             )
           : null;
+      final money = moneyVersion != null
+          ? await widget.api.call(
+              'GET',
+              'units/${widget.unit}/agents/$selectedAgent/commission?month=$selected',
+            )
+          : null;
       if (mounted && selected == period.text && selectedAgent == agent) {
         setState(() {
           report = data;
           alerts = review;
-          version = '${stamp['version']}';
+          commission = money;
+          loadedScope = scope;
+          version = combined;
           message = '';
         });
       }
@@ -407,12 +432,34 @@ class _EffectivenessPageState extends State<EffectivenessPage> {
           ),
           if (data['target_pending'] == true)
             const Text(
-              'Meta pendiente: seleccione un agente con parámetros históricos aprobados.',
+              'Meta pendiente de parámetros históricos aprobados para el agente o equipo seleccionado.',
             ),
-          if (data['filtered_target_pending'] == true)
-            const Text(
-              'Filtro de servicios activo: meta y cumplimiento no se infieren para este subconjunto.',
+          Text(
+            'Meta mensual original: ${data['original_target'] ?? 'Pendiente'} · ajustada: ${data['adjusted_target'] ?? 'Pendiente'}',
+          ),
+          const Text(
+            'La meta es general; los filtros de servicio cambian la visualización y no distribuyen la meta por servicio.',
+          ),
+          if (agent != null && commission != null) ...[
+            Text(
+              'Comisión del agente seleccionado · ${period.text}',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
+            Text(
+              'Provisional: ${commissionMoney(commission!['provisional_cents'])} · aprobada: ${commissionMoney(commission!['approved_total_cents'])}',
+            ),
+            Text(
+              'Citas elegibles: ${commission!['calculation']?['result'] ?? 'Pendiente'} · cumplimiento: ${commission!['calculation']?['achievement_pct'] ?? 'Pendiente'} %',
+            ),
+            if (commission!['calculation_state'] == 'pending_superadmin_review')
+              const Text(
+                'Meta ajustada cero: revisión de Superadmin pendiente.',
+              ),
+            if (commission!['calculation_fresh'] == false)
+              const Text(
+                'Cálculo pendiente de conciliación; se conserva cualquier monto previamente aprobado.',
+              ),
+          ],
           const Text(
             '— indica período no verificado o valor pendiente. Las lecturas no ejecutan recolección ni recalculan comisiones.',
           ),
@@ -434,7 +481,7 @@ class _EffectivenessPageState extends State<EffectivenessPage> {
             SizedBox(
               height: 170,
               child: CustomPaint(
-                painter: _CumulativePainter([
+                painter: CountTrendPainter([
                   for (final point in data['cumulative'] as List)
                     (point['effective'] as num).toDouble(),
                 ], Theme.of(context).colorScheme.primary),
@@ -473,6 +520,29 @@ class _EffectivenessPageState extends State<EffectivenessPage> {
             onChanged: (value) => setState(() => onlyReview = value),
           ),
           Text('Detalle anual · ${detail.length} citas'),
+          if (widget.management && detail.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: () {
+                  try {
+                    downloadCsv(
+                      'cgo-${widget.unit}-efectividad-$year.csv',
+                      csvText(_detailColumns, [
+                        for (final row in detail)
+                          [for (final column in _detailColumns) row[column]],
+                      ]),
+                    );
+                  } catch (_) {
+                    setState(
+                      () => message =
+                          'La descarga requiere un navegador web compatible.',
+                    );
+                  }
+                },
+                child: const Text('Descargar detalle filtrado CSV'),
+              ),
+            ),
           if (detail.isNotEmpty)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -492,6 +562,9 @@ class _EffectivenessPageState extends State<EffectivenessPage> {
     );
   }
 }
+
+String commissionMoney(dynamic cents) =>
+    cents is num ? 'S/ ${(cents / 100).toStringAsFixed(2)}' : 'Pendiente';
 
 String changeLabel(dynamic row) => row == null
     ? 'Sin registro'
@@ -549,10 +622,11 @@ class _DetailRows extends DataTableSource {
   int get selectedRowCount => 0;
 }
 
-class _CumulativePainter extends CustomPainter {
+class CountTrendPainter extends CustomPainter {
   final List<double> values;
   final Color color;
-  _CumulativePainter(this.values, this.color);
+  final String label;
+  CountTrendPainter(this.values, this.color, {this.label = 'efectivas'});
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
@@ -581,7 +655,7 @@ class _CumulativePainter extends CustomPainter {
     );
     final text = TextPainter(
       text: TextSpan(
-        text: '${values.last.toInt()} efectivas',
+        text: '${values.last.toInt()} $label',
         style: TextStyle(color: color),
       ),
       textDirection: TextDirection.ltr,
@@ -590,6 +664,6 @@ class _CumulativePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CumulativePainter old) =>
+  bool shouldRepaint(covariant CountTrendPainter old) =>
       old.values != values || old.color != color;
 }

@@ -262,7 +262,10 @@ cached monthly/daily tables, filtered detail, source coverage and current-month 
 Groups are TODOS/PREVENTIVO/NO_PREVENTIVO; services are comma-separated legacy classifier values.
 Viewer is forced to its own agent; management may choose authorized agents or unit total. Missing
 source coverage blanks results; missing targets remain null. Targets/achievement use approved V2
-exact adjusted targets and are shown for unfiltered service scope only. No legacy target defaults.
+exact adjusted targets; D39's general target remains the same under service filters. Team targets
+sum explicitly configured dated-primary agent targets only when all required targets exist. Original
+and adjusted goals are returned separately; daily goals display one decimal, calculations stay exact.
+No legacy target defaults or service/workshop target allocation.
 GET `/units/{unit}/effectiveness/version?year=2026&agent_id=...`: opaque cached input version;
 frontend checks every configured effectiveness interval (default 300 seconds), refetching only
 on change. No source reads, commission calculation or job execution on either route.
@@ -280,3 +283,12 @@ viewing the form never enables delivery. Browser opt-in remains a separate user 
 Unit setting `cloudtalk_schedule` uses the existing appointment-schedule schema and defaults,
 but stores independent values per source/unit; Superadmin writes only. CloudTalk worker timing
 and freshness use this setting, while appointment collectors keep `appointment_schedule`.
+
+GET `/units/motos/reports/{services|channels}?date=...`: authorized management/export only,
+cached active TiDB IDs (D82), explicitly mapped workshop/creator labels, unchanged service
+classification and unknown advisor/direction preserved. Missing coverage/mapping is unavailable.
+Uses the existing service/channel table purpose without injecting Autos advisor/agent defaults.
+GET `/units/motos/operational/trend`: unit aggregate permission; current-day cached snapshots,
+new appointments relative to the first comparable successful cut, previous successful operating
+day at the same local cutoff. Changed/incomplete branch scope has no invented comparison.
+GET `/tv/units/{unit}/operational/trend`: corresponding unit-only device credential; aggregates only.

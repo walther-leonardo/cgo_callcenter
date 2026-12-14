@@ -5,61 +5,79 @@ Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly appro
 
 ## Current final-phase checkpoint
 
-- Latest committed UI checkpoint **e2a81de**, following focused fix **2caf2f0** and **47592ef**.
-  Architecture frozen under the latest owner instruction. Current browser batch below is validated.
-- Fixed confirmed unnecessary commission work: the existing input guard is checked before
-  target distribution, assignments or effectiveness filtering. Unchanged agent-months return
-  their persisted calculation; changed inputs and successful source reconciliation refresh the
-  affected period. Frontend polling remains a cached read, with no source/financial calculation.
-- Automatic daily/pre-migration/pre-restore backups now use `backups/<instance-name>/` under
-  the instance parent. Manifests bind ownership to the resolved instance; cross-instance restore
-  is rejected before mutation, and retention never deletes unowned/legacy backups. Existing
-  shared backups are preserved and require local ownership review rather than silent restore.
-- **PASS — Simulated:** 30 focused commission/backup/storage/migration/scheduler/recovery tests
-  in 16.28s. Unchanged calculation tests fail if expensive processing is called; new target and
-  source evidence cases force recalculation. Sibling-instance retention/restore regression passes.
-- Removed obsolete dedicated-account-only installation text; D79 remains approved and the
-  existing confirmed TiDB file is reused. November pilot inputs requested once as a local file;
-  see CGO_V2_PILOT_SETUP.md. No repeated live diagnostic/authentication or new dependency.
-- Flutter now includes year/month effectiveness tables, legacy service filters/detail columns,
-  monthly matching count parity, daily fractional targets, cumulative chart, explicit candidate
-  review/reason and matured-change before/after acknowledgement. Missing coverage/targets remain
-  blank; Viewer is forced to own agent and has no review/export/peer controls. General team
-  targets and filtered-service targets are not fabricated; configured individual targets shown.
-- User administration supports explicit creation, master agent binding, access/activation,
-  password reset and session revocation; temporary passwords stay in memory and clear on success.
-  Notification administration exposes eligible unit recipients/device counts and fixed event/
-  weekday/Saturday rule editing, independent of device opt-in. No subscription secrets returned.
-- **PASS — Simulated:** integrated backend **217 passed in 91.65s** (one upstream warning), Flutter
-  analyze clean, **12 tests passed**, release **52.7s PASS**; compile/diff checks pass. New tests
-  cover legacy report counts, unavailable months, Viewer boundaries, cached-version polling,
-  notification explicit-save and password clearing. Initial short-window navigation overflow was
-  fixed with the existing scrollable rail; eight focused dashboard/forms tests then passed.
-- ClearMechanic/CloudTalk bounded browser collectors and opt-in worker jobs implemented, reusing
-  existing selectors/parser, separate V2 profiles, no V1 CDP/profile access. CloudTalk preflights
-  numeric ID and exact name aliases, reads today/yesterday, preserves dated primary attribution,
-  rejects incomplete pagination; unknown configuration cannot become a verified zero.
-- Independent CloudTalk schedules/settings form and freshness use the existing 5/3-minute schema
-  separately from appointment schedules. No browsers start on import/HTTP or worker construction.
-- **PASS — Live:** CloudTalk V2 browser sign-in recognized application controls; collection awaits
-  actual mappings. Initial ClearMechanic launch returned a 403 document; the first sign-in detector
-  incorrectly accepted it, then was corrected/tested. Sanitized control diagnostics identified the
-  access-denied document. Owner confirmed normal Chrome access; isolated normal-Chrome/CDP path
-  fixed the demonstrated compatibility issue and passed actual sign-in and one complete report read.
-  On 2026-12-13 20:31 Lima, Autos cache had 130 active appointments (56 tomorrow/74 later), actual
-  observation time, no temporary Excel retained. These are operational, not historical/financial counts.
-- **PASS — Simulated:** eight browser tests (4.02s), including owned ephemeral CDP port/profile,
-  explicit opt-in, source-failure isolation, date horizon, parser/pagination and 403 rejection. Earlier
-  browser/scheduler/API subset 21 passed; CloudTalk schedule form analysis clean. Legacy date-parser
-  and upstream test-client warnings only. Final schedule assertion rerun before committing.
-- Owner initialized the first real Superadmin locally; one active account verified without reading
-  password/hash. Empty isolated development set initialized, then actual Autos source populated.
-  Host-only preview **http://127.0.0.1:8766** (uvicorn session 75226, PID 35388 at checkpoint) returns
-  HTTP 200. Initial sandbox-only preview was unreachable and stopped; approved host loopback preview
-  replaced it. No production service/worker/deployment started; first password change remains required.
-- **Next:** remaining Motos operational reports/trend, report exports/TV controls and parity,
-  independent installation/device review. November historical/commission pilot awaits the requested
-  business mapping/target/policy file; do not repeat successful source authentication unnecessarily.
+- This checkpoint commits the validated final UI/report/push package on base **c51a7ff**, after
+  **e2a81de**, **2caf2f0** and **47592ef**. Use `git log -1` for its exact commit ID. Architecture remains frozen.
+  No main merge, push, production service, source write or deployment.
+- **Completed and validated:** early commission guard skips unchanged expensive processing;
+  changed target/source reconciliation invalidates the affected period. Automatic backup destinations
+  and manifests are instance-owned; foreign/unowned restore is refused before mutation. No legacy
+  backup/profile deletion or history rewrite. Three-file development daily backup was created.
+- **Completed and validated:** Motos service/channel tables and same-cut operational trends count
+  active IDs separately (D82), preserve unmatched services (D83), use exact manual mappings and show
+  unknown advisor as INDETERMINADO. Cancellation/reschedule exclusions and unit TV boundaries tested.
+  Both units have operational trend selectors, management-only local CSV exports and TV fullscreen.
+  CSV preserves accents/quotes and neutralizes executable text cells; Viewer/TV cannot export.
+- **Completed and validated:** D39/D41 general targets remain general under service filters; team
+  totals use only configured dated members' targets, with missing targets pending. Original/adjusted
+  amounts are separate, daily display has one decimal and calculations retain exact fractions.
+  D81 zero adjusted target stays pending review. Selected-agent cached financial results are visible
+  to authorized managers and own-only Viewer, without exposing money on General or TV.
+- Effectiveness review, D85 alerts/acknowledgement, manual matching, user lifecycle, explicit
+  notification rules and source schedule forms remain implemented. No UI read collects sources,
+  activates a policy, closes commissions or approves payroll. Device opt-in now refreshes recipient
+  counts while preserving draft rule fields. Local push status exposes no keys/endpoints/content.
+- **PASS — Simulated:** `.venv\Scripts\python.exe -m pytest tests -q`: **229 passed in 70.13s**.
+  Two known warnings: upstream Starlette/httpx deprecation and unchanged legacy synthetic Excel
+  date parsing. `dart format lib test`, `flutter analyze` clean; `flutter test`: **13 passed**;
+  `flutter build web --release --no-web-resources-cdn`: **34.8s PASS**. Node fixed push renderer:
+  **3 passed**. Python compilation and `git diff --check` pass. No dependencies added/upgraded.
+- **PASS — Simulated:** real Chrome with compiled Flutter and isolated synthetic loopback instance:
+  desktop login/aggregates, management CSV browser download, 390px responsive navigation and
+  1920px TV aggregate credential restoration/no individual navigation. Sanitized report:
+  CGO_V2_FRONTEND_SMOKE.json; images remain ignored in instances/ui-validation. These are viewport
+  checks, not actual mobile/TV/PWA acceptance. Earlier first-password-change browser check passed;
+  final fixture prepares that known step locally instead of unnecessarily repeating it.
+- **PASS — Live:** independent CloudTalk sign-in recognized application controls. Collection awaits
+  actual numeric source IDs/exact name aliases and dated unit mappings. ClearMechanic initially
+  returned 403 in Playwright Chrome; false sign-in detection was corrected and tested. Normal host
+  Chrome with V2-only profile/owned ephemeral loopback CDP passed sign-in and one complete report
+  read: 2026-12-13 20:31 Lima, 130 active appointments (56 tomorrow/74 later), actual observation
+  time, temporary Excel removed. No V1 browser/profile/CDP or collector was used.
+- Previously successful bounded TiDB/Databricks contract checks are retained; do not repeat them
+  without a changed input/failure. Quotations category 358/359 identifies Autos/Motos; IdSector
+  differs from SAP SECTOR 13/14 (PA22). D79 confirmed local TiDB configuration is reused.
+- **PASS — Live (provider only):** owner enabled own Autos technical event/device. Initial contact
+  path failed local py_vapid validation before any provider request. Owner supplied real local
+  contact; mailto prefix corrected locally without logging values. Key unchanged. One fixed technical
+  test delivered to provider (sent=1, failed=0, skipped=0). **BLOCKED — device display:** owner says
+  "Not visible yet". Do not claim display success or repeatedly send notices. Added browser-only
+  status button; owner confirmed allowed permission, registered device and zero active notices.
+  Added explicit fixed local display test (no network/source access) to distinguish Windows display
+  from provider delivery. Sunday suppresses scheduled summaries, not technical/local tests.
+  Follow-up Flutter analysis/four focused forms tests pass; final display-check release **27.7s PASS**.
+  Owner asked to click the explicit local test once and report actual Windows display.
+  No sensitive or individual push was sent.
+- Real development preview updated to validated build at **http://127.0.0.1:8766**, host-loopback
+  uvicorn **session 8814, PID 29836** at restart. Owner completed bootstrap/password change; preserve
+  existing account and source profiles. API only; no worker or service runs automatically.
+- **BLOCKED — business inputs:** current development config rechecked: agents/workshops/mappings/
+  monthly targets/policies all **0**. Owner's requested local business input file remains pending;
+  see CGO_V2_PILOT_SETUP.md. Never seed 600/510 or infer source-name matches/policy eligibility.
+  Therefore Motos operational publication, CloudTalk actual collection and real November historical/
+  commission pilot remain unvalidated. January initialization follows the accepted November pilot.
+- **PASS — Live (local installation):** fresh separate venv and unchanged pinned Python dependencies,
+  pip check, independent package path, CLI schema-12 initialization, fresh Flutter pub/build (37.4s)
+  and synthetic Chrome smoke (11.729s) passed in ignored instances/installation-validation. No
+  credentials, profiles, DBs or Git history copied. Initial sandbox DNS failed; scoped host-network
+  retry succeeded. Existing host SDKs/Chrome reused; a different machine was not tested. Evidence:
+  CGO_V2_INSTALLATION_SMOKE.json.
+- **Pending external acceptance:** equivalent live V1 business comparison; physical mobile/TV restart/fullscreen, installed iOS PWA and HTTPS push;
+  historical tracked-profile exposure review. No production cutover approval.
+- **Exact next action:** collect owner observation of Probar aviso local and Windows notification settings;
+  diagnose only the demonstrated push issue. When the business file is supplied, enter reviewed actual dated masters/targets/policy and
+  run the bounded November historical commands with existing SSO, then matching/financial parity.
+  Continue independent work only where it does not invent those missing inputs. Installation and
+  routine operation are documented in CGO_V2_INSTALLATION.md and CGO_V2_OPERATIONS.md.
 
 ## Prior cross-period/history job checkpoint
 

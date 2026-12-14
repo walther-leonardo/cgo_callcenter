@@ -1,9 +1,10 @@
 # CGO V2 manual development installation
 
-This guide covers the implemented backend, not completed M8 installation acceptance.
+This guide covers the runnable V2 components. Independent local installation passed; full M8
+business/device acceptance remains pending.
 V1 remains independent. Do not replace V1 startup, databases, collectors or browser profiles.
 Backend, Flutter and worker components are runnable below; complete parity, independent full
-installation acceptance, target-device validation and production publication remain pending.
+business acceptance, target-device validation and production publication remain pending.
 
 ## Independent folder and Python environment
 
@@ -79,7 +80,7 @@ manifests to bypass the check. Manual backup destinations may be chosen explicit
 
 Before updating: stop API and any future V2 worker, create a verified backup, review the
 feature branch changes, install dependencies in the V2 environment, then run initialize.
-Supported schema-1 through schema-10 instances are backed up before schema-11 migration. Unknown/newer or
+Supported older instances are backed up before migration to current schema 12. Unknown/newer or
 incomplete sets are refused. Do not rerun initialization to repair an incomplete set.
 Restart and verify health/login, preserving V1 independently.
 
@@ -263,7 +264,10 @@ closing. Complete historical ingestion and scorecard/live parity acceptance rema
 
 The local key command refuses overwrite. Create ignored `.env.push` with only
 `CGO_V2_VAPID_PRIVATE_KEY_PATH` (absolute instance `push_keys/private.pem` path) and
-`CGO_V2_VAPID_SUBJECT` (`mailto:` or HTTPS contact). Keep key/configuration outside public assets.
+`CGO_V2_VAPID_SUBJECT` (`mailto:actual-admin-contact@example.com` or a real HTTPS contact origin
+without a path). Use your actual contact; the example is not a default. The installed VAPID library
+rejects HTTPS paths. Local key/contact validation runs before subscription or delivery. Keep
+key/configuration outside public assets; never regenerate an existing private key as troubleshooting.
 
 ```powershell
 $env:CGO_V2_PUSH_CONFIG = (Resolve-Path .env.push).Path
@@ -275,7 +279,16 @@ administrators separately configure predefined events/recipients/schedules. Rule
 Defaults weekdays 12:00/19:05, Saturday 13:05; no Sunday/configured nonworking holiday summaries.
 Push renders fixed aggregate fields only, no individual/financial text/URL. Technical alerts are
 Superadmin-only. Subscriptions stay local and restore revokes them; browser logout disables the
-subscription and shared-browser switching detaches the prior owner. Real HTTPS/device delivery,
+subscription and shared-browser switching detaches the prior owner. After enabling, the recipient
+device count refreshes without discarding rule drafts. `Consultar estado del navegador` reads only
+permission, subscription and active notification count, never provider endpoint/key/content.
+Provider acceptance confirms receipt by the push service, not display on Windows. If permission is
+allowed and registration exists, inspect Chrome's Windows notification permission and No molestar /
+Notification Center before repeating tests. Zero active browser notifications can also mean a notice
+was dismissed; it does not prove delivery failure.
+The explicit Probar aviso local button creates a fixed local notice without Internet delivery;
+verify its display separately. Sunday suppression applies to scheduled operational summaries,
+not manual technical/local tests. Real HTTPS/device delivery,
 installed iOS PWA, permission denial and TV restart/revocation require live acceptance.
 
 No Cloudflare tunnel/domain/production publishing was performed. An approved rollout needs an
@@ -359,3 +372,13 @@ freshness evaluation. Browser jobs stay disabled unless the manual worker flag i
 For the current local preview, the owner bootstrapped `instances/development`; the loopback-only
 API/frontend is at `http://127.0.0.1:8766`. First sign-in requires changing the temporary password.
 No service, production replacement or deployment was installed.
+
+## Routine operation and acceptance
+
+See [CGO_V2_OPERATIONS.md](CGO_V2_OPERATIONS.md) for configuration order, cached report behavior,
+November pilot prerequisites, device checks and the exact current recovery point.
+
+Independent local installation evidence is in CGO_V2_INSTALLATION_SMOKE.json: a fresh venv,
+pinned dependencies, three-file initialization, fresh Flutter build and synthetic Chrome runtime
+passed without copying credentials or source profiles. Existing host SDKs/Chrome were reused;
+a new machine and external business/device acceptance remain separate gates.

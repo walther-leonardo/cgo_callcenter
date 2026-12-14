@@ -6,11 +6,13 @@ class NotificationRulesForm extends StatefulWidget {
   final CgoApi api;
   final String unit;
   final bool superadmin;
+  final int deviceRevision;
   const NotificationRulesForm({
     super.key,
     required this.api,
     required this.unit,
     required this.superadmin,
+    this.deviceRevision = 0,
   });
   @override
   State<NotificationRulesForm> createState() => _NotificationRulesFormState();
@@ -34,6 +36,14 @@ class _NotificationRulesFormState extends State<NotificationRulesForm> {
     weekdays.dispose();
     saturday.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant NotificationRulesForm old) {
+    super.didUpdateWidget(old);
+    if (old.deviceRevision != widget.deviceRevision) {
+      load();
+    }
   }
 
   Future<void> load() async {

@@ -23,7 +23,56 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage> {
   bool busy = false;
+  int deviceRevision = 0;
   String message = '';
+  Future<void> localTest() async {
+    setState(() => busy = true);
+    try {
+      await testLocalPush();
+      if (mounted) {
+        setState(
+          () => message = 'Aviso local creado. Revise también el Centro de notificaciones de Windows. Esta prueba no comprueba la entrega por Internet.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => message = 'No se pudo crear el aviso local. Revise el permiso y habilite este dispositivo.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> inspectBrowser() async {
+    setState(() => busy = true);
+    try {
+      final status = jsonDecode(await pushStatus()) as Map;
+      final permission = switch (status['permission']) {
+        'granted' => 'permitido',
+        'denied' => 'bloqueado',
+        'default' => 'sin decidir',
+        _ => 'no compatible',
+      };
+      if (mounted) {
+        setState(
+          () => message =
+              'Permiso: $permission · dispositivo registrado: ${status['subscribed'] == true ? 'Sí' : 'No'} · avisos activos en el navegador: ${status['displayed'] ?? 'desconocido'}. '
+              'Si no aparecen, revise las notificaciones de Chrome y No molestar en Windows.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => message = 'No se pudo leer el estado local del navegador.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> change(bool enabled) async {
     setState(() {
       busy = true;
@@ -71,11 +120,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
         }
       }
       if (mounted) {
-        setState(
-          () => message = enabled
+        setState(() {
+          deviceRevision++;
+          message = enabled
               ? 'Dispositivo habilitado para $requestedUnit. Un administrador configura los eventos y horarios.'
-              : 'Notificaciones desactivadas en este dispositivo para todas las unidades.',
-        );
+              : 'Notificaciones desactivadas en este dispositivo para todas las unidades.';
+        });
       }
     } catch (error) {
       if (mounted) {
@@ -114,6 +164,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
             onPressed: busy ? null : () => change(false),
             child: const Text('Desactivar en este dispositivo'),
           ),
+          OutlinedButton(
+            onPressed: busy ? null : inspectBrowser,
+            child: const Text('Consultar estado del navegador'),
+          ),
+          OutlinedButton(
+            onPressed: busy ? null : localTest,
+            child: const Text('Probar aviso local'),
+          ),
         ],
       ),
       if (busy) const LinearProgressIndicator(),
@@ -125,6 +183,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           api: widget.api,
           unit: widget.unit,
           superadmin: widget.superadmin,
+          deviceRevision: deviceRevision,
         ),
     ],
   );

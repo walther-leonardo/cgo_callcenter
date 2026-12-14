@@ -14,6 +14,7 @@ import 'masters_page.dart';
 import 'push_browser.dart';
 import 'effectiveness_page.dart';
 import 'users_page.dart';
+import 'web_actions.dart';
 
 void main() => runApp(const CgoApp());
 DateTime limaNow() => DateTime.now().toUtc().subtract(const Duration(hours: 5));
@@ -438,12 +439,22 @@ class _DashboardState extends State<Dashboard> {
       error = '',
       date = isoDay(limaNow()),
       signature = '',
-      reportKind = 'services';
-  Map<String, dynamic>? operational, table;
+      reportKind = 'services',
+      trendMetric = 'total';
+  Map<String, dynamic>? operational, table, trend;
   bool loading = false;
   Timer? timer;
   int pollSeconds = 60;
   bool get tv => widget.tvToken != null;
+  double? trendValue(Map point) {
+    final bucket = trendMetric == 'total'
+        ? point['nuevas_desde_inicio_dia']
+        : point['agenda_buckets'];
+    final value =
+        (bucket as Map?)?[trendMetric == 'total' ? 'total' : trendMetric];
+    return value is num ? value.toDouble() : null;
+  }
+
   bool get canReports => !tv && widget.profile['role'] != 'viewer';
   List<String> get units => tv
       ? [widget.initialUnit]
@@ -517,6 +528,20 @@ class _DashboardState extends State<Dashboard> {
         data = await widget.api.call('GET', 'units/$unit/operational');
         signature = key;
       }
+      Map<String, dynamic>? nextTrend;
+      if (requestedPage == 'Operación') {
+        try {
+          nextTrend = await widget.api.call(
+            'GET',
+            tv
+                ? 'tv/units/$unit/operational/trend'
+                : 'units/$unit/operational/trend',
+            credential: widget.tvToken,
+          );
+        } catch (_) {
+          /* Aggregate indicators remain usable when trend is unavailable. */
+        }
+      }
       if (mounted &&
           requestedUnit == unit &&
           requestedPage == page &&
@@ -527,6 +552,7 @@ class _DashboardState extends State<Dashboard> {
             table = data;
           } else {
             operational = data;
+            if (nextTrend != null) trend = nextTrend;
           }
           error = '';
         });
@@ -621,10 +647,28 @@ class _DashboardState extends State<Dashboard> {
                   unit = v;
                   operational = null;
                   table = null;
+                  trend = null;
                   signature = '';
                 });
                 unawaited(refresh(force: true));
               },
+            ),
+          if (tv)
+            IconButton(
+              onPressed: () async {
+                try {
+                  await toggleFullscreen();
+                } catch (_) {
+                  if (mounted) {
+                    setState(
+                      () => error =
+                          'Pantalla completa no disponible en este navegador.',
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.fullscreen),
+              tooltip: 'Pantalla completa',
             ),
           IconButton(
             onPressed: widget.onTheme,
@@ -853,6 +897,42 @@ class _DashboardState extends State<Dashboard> {
                 'Nuevas desde el inicio del día: ${(summary['nuevas_desde_inicio_dia'] as Map?)?['total'] ?? '—'}',
               ),
             ),
+          if ((trend?['points'] as List? ?? []).isNotEmpty) ...[
+            const Text('Evolución del día · cortes válidos'),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final choice in [
+                  ('total', 'Nuevas'),
+                  ('HOY', 'Hoy'),
+                  ('MANANA', 'Mañana'),
+                  ('PASADO_MANANA_O_MAS', 'D+2 y siguientes'),
+                ])
+                  ChoiceChip(
+                    label: Text(choice.$2),
+                    selected: trendMetric == choice.$1,
+                    onSelected: (_) => setState(() => trendMetric = choice.$1),
+                  ),
+              ],
+            ),
+            SizedBox(
+              height: tv ? 280 : 180,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: CountTrendPainter(
+                  [
+                    for (final point in trend!['points'] as List)
+                      if (trendValue(point as Map) != null) trendValue(point)!,
+                  ],
+                  Theme.of(context).colorScheme.primary,
+                  label: trendMetric == 'total' ? 'nuevas' : 'citas',
+                ),
+              ),
+            ),
+            Text(
+              'Comparación al mismo corte: ${trend?['comparison']?['difference'] ?? 'Sin referencia comparable'} · día anterior válido ${trend?['previous_day'] ?? '—'}',
+            ),
+          ],
           if (operational?['state'] == 'error')
             const Text(
               'Desactualizado. Se conservan los últimos datos válidos.',
@@ -864,6 +944,26 @@ class _DashboardState extends State<Dashboard> {
 
   Widget reports() => Column(
     children: [
+      if ((table?['columns'] as List? ?? []).isNotEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            onPressed: () {
+              try {
+                downloadCsv(
+                  'cgo-$unit-operacion-$date.csv',
+                  csvText(table!['columns'] as List, table!['rows'] as List),
+                );
+              } catch (_) {
+                setState(
+                  () => error =
+                      'La descarga requiere un navegador web compatible.',
+                );
+              }
+            },
+            child: const Text('Descargar tabla CSV'),
+          ),
+        ),
       Padding(
         padding: const EdgeInsets.all(16),
         child: Wrap(
@@ -1062,6 +1162,9 @@ class _IndividualPageState extends State<IndividualPage> {
       const SizedBox(height: 24),
       Text(
         'Meta ajustada: ${target?['adjusted_target'] ?? 'Pendiente de configuración'}',
+      ),
+      Text(
+        'Meta original: ${target?['original_target'] ?? 'Pendiente de configuración'}',
       ),
       Text('Comisión provisional: ${money(commission?['provisional_cents'])}'),
       if (commission?['calculation_state'] == 'pending_superadmin_review')

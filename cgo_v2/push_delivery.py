@@ -30,6 +30,12 @@ class PushSettings:
         result = cls(Path(values.get("CGO_V2_VAPID_PRIVATE_KEY_PATH") or ""),values.get("CGO_V2_VAPID_SUBJECT") or "")
         if not result.private_key_path.is_file() or not result.subject.startswith(("mailto:","https://")):
             raise AccessError(422,"Configuración de notificaciones incompleta")
+        from py_vapid import Vapid,VapidException
+        try:
+            result.public_key()
+            Vapid.from_file(str(result.private_key_path)).sign({'sub':result.subject,'aud':'https://fcm.googleapis.com'})
+        except (VapidException,ValueError,TypeError):
+            raise AccessError(422,'Contacto o clave VAPID incompatible; use mailto: o un origen HTTPS sin ruta') from None
         return result
 
     def public_key(self):
@@ -59,11 +65,12 @@ class PushSender:
                 vapid_claims={"sub":self.settings.subject},timeout=10,ttl=3600,verbose=False,headers={"Topic":payload["tag"]})
         except (WebPushException,RequestException) as error:
             status = getattr(getattr(error,"response",None),"status_code",None)
-            failure = PushFailure(status is None or status==429 or status>=500)
+            failure = PushFailure(status is None or status==429 or status>=500,status)
             raise failure from None
 
 
 class PushFailure(Exception):
-    def __init__(self,recoverable):
+    def __init__(self,recoverable,status_code=None):
         super().__init__("push_delivery_failed")
         self.code,self.recoverable = "push_delivery_failed",recoverable
+        self.status_code=status_code if isinstance(status_code,int) and 100<=status_code<=599 else None

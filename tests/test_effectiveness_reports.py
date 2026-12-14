@@ -54,3 +54,23 @@ def test_scorecard_api_version_and_filter_validation(environment):
     with db.connect('autos') as c:
         c.execute("UPDATE effectiveness_reconciliations SET invalidated_at='fixture'");c.commit()
     assert client.get(path+'/version?year=2026',headers=headers).json()!=first
+
+
+def test_general_target_keeps_service_filters_and_requires_all_explicit_team_parameters(environment):
+    from test_commission_reconciliation import configure,refresh
+    from cgo_v2.targets import TargetService
+    db,identity,agent,actor,targets,commissions=configure(environment)
+    with db.connect('config') as c:
+        c.execute("INSERT INTO agents(id,display_name,primary_unit) VALUES (99,'Second synthetic','autos')")
+        c.execute("INSERT INTO agent_authorized_units VALUES (99,'autos')")
+        c.execute("INSERT INTO agent_assignments VALUES (99,'2026-01-01','autos',?,'Synthetic dated assignment')",(actor.user_id,));c.commit()
+    refresh(db,agent)
+    service=EffectivenessService(db)
+    assert service.scorecards(actor,'autos',2026,11)['target_pending']
+    targets.set_target(actor,'autos',99,'2026-11','4','Explicit second synthetic target')
+    report=service.scorecards(actor,'autos',2026,11,services=['Preventivo'])
+    assert report['original_target']==report['adjusted_target']=='6'
+    assert next(row for row in report['monthly']['rows'] if row[0]=='Meta')[11]=='6'
+    assert next(row for row in report['monthly']['rows'] if row[0]=='cita efectiva')[11]==1
+    daily=next(row for row in report['daily']['rows'] if row[0]=='Meta')
+    assert all(value is None or (isinstance(value,str) and len(value.rsplit('.',1)[1])==1) for value in daily[1:])

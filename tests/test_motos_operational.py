@@ -85,3 +85,29 @@ def test_aggregate_cannot_claim_complete_unit_when_a_configured_workshop_is_not_
     assert MotosCache(db).latest()['available']
     client.post(BASE+'/workshops',headers=headers,json={'unit':'motos','display_name':'Unmapped fixture site'})
     assert MotosCache(db).latest()['available'] is False
+
+
+def test_motos_tables_keep_active_ids_workshops_unknown_advisor_and_creator(environment,tmp_path):
+    db,identity,client,headers=configure(environment)
+    records=[row(1),row(2),row(3,'cancelled')]
+    for record in records:record['service_level_1_snapshot']='MEC Mantenimiento Preventivo'
+    MotosCollector(db,settings(tmp_path),factory(FakeConnection(records))).collect([1],date(2026,12,12),date(2026,12,13),datetime(2026,12,12,15,tzinfo=timezone.utc))
+    service=client.get(BASE+'/units/motos/reports/services?date=2026-12-12',headers=headers).json()
+    assert service['available'] and service['columns'][-2:]==['INDETERMINADO','TOTAL']
+    assert service['rows'][0][0]=='Fixture workshop' and service['rows'][0][2]=='Preventivo'
+    assert service['rows'][-1][-1]==2
+    channels=client.get(BASE+'/units/motos/reports/channels?date=2026-12-12',headers=headers).json()
+    assert channels['rows'][-1][-2]==2 and ['INDETERMINADO','INDETERMINADO'] in channels['columns']
+    assert client.get(BASE+'/units/motos/reports/services?date=2026-12-14',headers=headers).json()['available'] is False
+
+
+def test_motos_trend_reuses_first_valid_cut_and_previous_operating_day(environment,tmp_path):
+    db,identity,client,headers=configure(environment)
+    for day,count,hour in [(11,1,15),(11,2,17),(12,2,15),(12,3,17)]:
+        MotosCollector(db,settings(tmp_path),factory(FakeConnection([row(i) for i in range(1,count+1)]))).collect([1],date(2026,12,11),date(2026,12,14),datetime(2026,12,day,hour,tzinfo=timezone.utc))
+    result=client.get(BASE+'/units/motos/operational/trend',headers=headers).json()
+    assert result['previous_day']=='2026-12-11' and len(result['points'])==2
+    assert result['comparison']['today']==result['comparison']['previous']==1
+    device=client.post(BASE+'/tv/devices',headers=headers,json={'label':'Fixture TV','unit':'motos'}).json()['device_token']
+    assert client.get(BASE+'/tv/units/motos/operational/trend',headers={'Authorization':'Bearer '+device}).json()==result
+    assert client.get(BASE+'/tv/units/autos/operational/trend',headers={'Authorization':'Bearer '+device}).status_code==403

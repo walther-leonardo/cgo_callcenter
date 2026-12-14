@@ -41,6 +41,16 @@ def test_configuration_read_hides_subscription_secrets_and_restricts_technical_r
     with pytest.raises(AccessError):service.configuration(viewer,'autos')
     with pytest.raises(AccessError):service.configuration(local_admin,'motos')
 
+
+def test_vapid_contact_is_validated_before_browser_registration_or_delivery(tmp_path):
+    from cgo_v2.push_delivery import generate_key,PushSettings
+    private=tmp_path/'private.pem';generate_key(private)
+    config=tmp_path/'push.env'
+    config.write_text(f'CGO_V2_VAPID_PRIVATE_KEY_PATH={private.as_posix()}\nCGO_V2_VAPID_SUBJECT=https://example.invalid/contact\n')
+    with pytest.raises(AccessError,match='VAPID'):PushSettings.from_file(config)
+    config.write_text(f'CGO_V2_VAPID_PRIVATE_KEY_PATH={private.as_posix()}\nCGO_V2_VAPID_SUBJECT=mailto:fixture@example.invalid\n')
+    assert PushSettings.from_file(config).public_key()
+
 def test_default_disabled_schedule_dedup_and_aggregate_only_payload(environment):
     db,service,admin,viewer = fixture(environment)
     summary = {"agenda_actual":42,"agenda_buckets":{"HOY":10,"MANANA":12,"PASADO_MANANA_O_MAS":20},"commission":999,"agent_name":"private-identity"}

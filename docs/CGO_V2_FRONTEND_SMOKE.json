@@ -1,0 +1,12 @@
+{
+  "status": "PASS — Simulated",
+  "scope": "Real Chrome/loopback/compiled Flutter with synthetic isolated data; simulated viewport sizes, not physical devices",
+  "checks": [
+    "desktop login/aggregate rendering (first change validated separately)",
+    "management CSV browser download",
+    "390px responsive aggregate/navigation rendering",
+    "1920px TV unit aggregate/credential restore/no individual navigation"
+  ],
+  "elapsed_seconds": 10.833,
+  "limitations": "No external integration, real policy or push delivery; physical mobile/TV and installed PWA still require live acceptance."
+}

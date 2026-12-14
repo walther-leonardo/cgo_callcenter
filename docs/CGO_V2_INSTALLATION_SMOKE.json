@@ -1,0 +1,28 @@
+{
+  "status": "PASS — Live",
+  "scope": "Independent local installation in ignored instances/installation-validation; no copied credentials, source profiles, databases or Git history",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.15.2"
+  },
+  "checks": [
+    "Fresh virtual environment",
+    "Install unchanged pinned requirements-v2.txt with scoped host network approval after sandbox DNS failure",
+    "pip check: no broken requirements",
+    "Import resolves inside independent source copy",
+    "CLI initialization of three empty schema-12 databases",
+    "Fresh Flutter dependency resolution and release build (37.4 seconds)",
+    "Synthetic compiled-Chrome desktop/mobile-width/CSV/TV restoration smoke (11.729 seconds)"
+  ],
+  "synthetic_runtime_status": "PASS — Simulated",
+  "commands": [
+    "python -m venv .venv",
+    "python -m pip install -r requirements-v2.txt",
+    "python -m pip check",
+    "python -m cgo_v2 initialize --instance instances/empty-installation-check",
+    "flutter pub get",
+    "flutter build web --release --no-web-resources-cdn",
+    "python scripts/validate_v2_frontend_browser.py"
+  ],
+  "limitations": "Existing host Python/Flutter/Chrome reused; not a new machine installation. External integrations, real business settings, physical devices, HTTPS/PWA and production cutover not validated here."
+}

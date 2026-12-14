@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'web_actions.dart';
 
 class CloudTalkPage extends StatefulWidget {
   final CgoApi api;
@@ -161,6 +162,26 @@ class _CloudTalkPageState extends State<CloudTalkPage> {
               )
               .toList(),
         ),
+        if (widget.management && columns.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: () {
+                try {
+                  downloadCsv(
+                    'cgo-${widget.unit}-cloudtalk-$date.csv',
+                    csvText(columns, rows),
+                  );
+                } catch (_) {
+                  setState(
+                    () => error =
+                        'La descarga requiere un navegador web compatible.',
+                  );
+                }
+              },
+              child: const Text('Descargar tabla CSV'),
+            ),
+          ),
         if (widget.management && columns.isNotEmpty)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

@@ -43,3 +43,18 @@ window.cgoPushDisable = async function () {
   const subscription = registration && await registration.pushManager.getSubscription();
   if (subscription) await subscription.unsubscribe();
 };
+window.cgoPushStatus = async function () {
+  const registration = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration(new URL('cgo-push/', document.baseURI));
+  const subscription = registration && await registration.pushManager.getSubscription();
+  const notifications = registration ? await registration.getNotifications() : [];
+  return JSON.stringify({permission: 'Notification' in window ? Notification.permission : 'unsupported',
+    subscribed: !!subscription, active: !!(registration && registration.active), displayed: notifications.length});
+};
+window.cgoPushLocalTest = async function () {
+  if (!('Notification' in window) || Notification.permission !== 'granted') throw new Error('Permission required');
+  const registration = await navigator.serviceWorker.getRegistration(new URL('cgo-push/', document.baseURI));
+  if (!registration || !registration.active) throw new Error('Registration required');
+  await registration.showNotification('CGO · Prueba local', {
+    body: 'Prueba de visualización en este dispositivo.', tag: 'cgo-local-display-test'
+  });
+};
