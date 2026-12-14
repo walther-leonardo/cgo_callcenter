@@ -18,6 +18,8 @@ class MatchingContext:
     appointment_range: tuple
     presence_range: tuple
     rounds: int
+    source_appointments: pd.DataFrame | None = None
+    source_presences: pd.DataFrame | None = None
 
 
 class _Ranges:
@@ -91,6 +93,6 @@ def complete_context(start,end,appointment_reader,presence_reader,*,max_days=400
             next_p_start=min(p_start,scheduled[chosen_a].min()-timedelta(days=4))
             next_p_end=max(p_end,scheduled[chosen_a].max()+timedelta(days=8))
         if (next_a_start,next_a_end,next_p_start,next_p_end)==(a_start,a_end,p_start,p_end):
-            return MatchingContext(citas.loc[chosen_a].copy(),present.loc[chosen_p].copy(),(a_start,a_end),(p_start,p_end),round_number)
+            return MatchingContext(citas.loc[chosen_a].copy(),present.loc[chosen_p].copy(),(a_start,a_end),(p_start,p_end),round_number,citas,present)
         a_start,a_end,p_start,p_end=next_a_start,next_a_end,next_p_start,next_p_end
     raise CollectorError('matching_context_unclosed')

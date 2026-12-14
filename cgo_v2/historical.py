@@ -62,5 +62,7 @@ def _publish(databases,unit,context,start,end,guard):
     checksum=hashlib.sha256((context.appointments.to_json(orient='records',date_format='iso')+context.presences.to_json(orient='records',date_format='iso')).encode()).hexdigest()
     version=json.dumps({'source_version':checksum,'mapping_version':guard,'appointment_range':[day.isoformat() for day in context.appointment_range],
         'presence_range':[day.isoformat() for day in context.presence_range]},sort_keys=True)
-    result=EffectivenessService(databases).refresh(unit,context.appointments,context.presences,start,end,context_complete=True,input_version=version,observed_at=datetime.now(timezone.utc).isoformat())
+    result=EffectivenessService(databases).refresh(unit,context.appointments,context.presences,start,end,context_complete=True,input_version=version,observed_at=datetime.now(timezone.utc).isoformat(),
+        source_appointments=context.source_appointments,source_presences=context.source_presences,
+        source_ranges=([day.isoformat() for day in context.appointment_range],[day.isoformat() for day in context.presence_range]))
     return {**result,'context_rounds':context.rounds,'appointment_range':context.appointment_range,'presence_range':context.presence_range}

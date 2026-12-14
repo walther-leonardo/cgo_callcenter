@@ -71,6 +71,7 @@ class Worker:
         self.databases,self.clock,self.sleep = databases,clock,sleep
         self.pool = ThreadPoolExecutor(max_workers=4,thread_name_prefix="cgo-source")
         self.jobs,self.running = {},set()
+        self.closers=[]
         self.guard = threading.Lock()
 
     def add(self,job):
@@ -148,3 +149,4 @@ class Worker:
 
     def close(self):
         self.pool.shutdown(wait=True)
+        for close in self.closers:close()

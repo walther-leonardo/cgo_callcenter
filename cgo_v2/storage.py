@@ -19,11 +19,12 @@ from .effectiveness_schema import UNIT as _EFFECTIVENESS_SCHEMA
 from .effectiveness_schema import RECONCILIATIONS as _RECONCILIATION_SCHEMA
 from . import notification_schema
 from . import capacity_schema
+from . import reconciliation_schema
 
 Unit = Literal["autos", "motos"]
 Database = Literal["config", "autos", "motos"]
 
-SCHEMA_VERSION = _SCHEMA_VERSION = 11
+SCHEMA_VERSION = _SCHEMA_VERSION = 12
 _COMMISSION_DETAIL_SCHEMA = "ALTER TABLE commission_calculations ADD COLUMN calculation_json TEXT NOT NULL DEFAULT '{}';\n"
 _COMMISSION_STATE_SCHEMA = """
 ALTER TABLE commission_calculations ADD COLUMN calculation_state TEXT NOT NULL DEFAULT 'pending_configuration';
@@ -229,9 +230,9 @@ class DatabaseSet:
                     continue
                 if version in range(1,_SCHEMA_VERSION):
                     if database == "config":
-                        schema = (_AUTH_SCHEMA if version == 1 else "") + (_MASTER_SCHEMA if version <= 2 else "") + (business_schema.CONFIG if version<=4 else "") + (notification_schema.CONFIG if version<=7 else "") + capacity_schema.CONFIG
+                        schema = (_AUTH_SCHEMA if version == 1 else "") + (_MASTER_SCHEMA if version <= 2 else "") + (business_schema.CONFIG if version<=4 else "") + (notification_schema.CONFIG if version<=7 else "") + (capacity_schema.CONFIG if version<=10 else "")
                     else:
-                        schema = (_OPERATIONAL_SCHEMA if version <= 3 else "") + (business_schema.UNIT if version<=4 else "") + (worker_schema.UNIT if version<=5 else "") + (_EFFECTIVENESS_SCHEMA if version<=6 else "") + (notification_schema.UNIT if version<=7 else "") + ((_RECONCILIATION_SCHEMA + _COMMISSION_STATE_SCHEMA) if version<=8 else "") + (_COMMISSION_DETAIL_SCHEMA if version<=9 else "")
+                        schema = (_OPERATIONAL_SCHEMA if version <= 3 else "") + (business_schema.UNIT if version<=4 else "") + (worker_schema.UNIT if version<=5 else "") + (_EFFECTIVENESS_SCHEMA if version<=6 else "") + (notification_schema.UNIT if version<=7 else "") + ((_RECONCILIATION_SCHEMA + _COMMISSION_STATE_SCHEMA) if version<=8 else "") + (_COMMISSION_DETAIL_SCHEMA if version<=9 else "") + reconciliation_schema.UNIT
                     connection.executescript(
                         "BEGIN IMMEDIATE;\n" + schema + f"PRAGMA user_version={_SCHEMA_VERSION};\nCOMMIT;"
                     )
@@ -242,7 +243,7 @@ class DatabaseSet:
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
                 ).fetchone()[0]:
                     raise RuntimeError(f"{database}.db contains an unknown schema")
-                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA + business_schema.CONFIG + notification_schema.CONFIG + capacity_schema.CONFIG if database == "config" else _UNIT_SCHEMA + _OPERATIONAL_SCHEMA + business_schema.UNIT + worker_schema.UNIT + _EFFECTIVENESS_SCHEMA + notification_schema.UNIT + _RECONCILIATION_SCHEMA + _COMMISSION_STATE_SCHEMA + _COMMISSION_DETAIL_SCHEMA
+                schema = _CONFIG_SCHEMA + _AUTH_SCHEMA + _MASTER_SCHEMA + business_schema.CONFIG + notification_schema.CONFIG + capacity_schema.CONFIG if database == "config" else _UNIT_SCHEMA + _OPERATIONAL_SCHEMA + business_schema.UNIT + worker_schema.UNIT + _EFFECTIVENESS_SCHEMA + notification_schema.UNIT + _RECONCILIATION_SCHEMA + _COMMISSION_STATE_SCHEMA + _COMMISSION_DETAIL_SCHEMA + reconciliation_schema.UNIT
                 # executescript commits before running; the explicit transaction ensures
                 # the schema and version become visible together.
                 connection.executescript(

@@ -12,6 +12,8 @@ from efectividad_reportes import construir_detalle_efectividad,calcular_indicado
 from .auth import AccessError
 from .permissions import allowed
 from .matching_precision import ordering_inputs,precision_review
+from .reconciliation_cache import record_change,invalidate_date,sync_contexts
+from .locking import instance_lock
 
 
 def encode(frame):
@@ -38,7 +40,7 @@ def verified_mapping(version):
 
 def coverage_state(connection,start,end,*,mapping_guard=None):
     """A successful refresh in another month cannot turn missing history into zero."""
-    intervals = connection.execute("SELECT report_start,report_end,observed_at,input_version FROM effectiveness_reconciliations WHERE report_start<? AND report_end>?",(end.isoformat(),start.isoformat())).fetchall()
+    intervals = connection.execute("SELECT report_start,report_end,observed_at,input_version FROM effectiveness_reconciliations WHERE report_start<? AND report_end>? AND invalidated_at IS NULL",(end.isoformat(),start.isoformat())).fetchall()
     successes = []
     for offset in range((end-start).days):
         day = (start+timedelta(days=offset)).isoformat()
@@ -52,16 +54,28 @@ def coverage_state(connection,start,end,*,mapping_guard=None):
 class EffectivenessService:
     def __init__(self,databases): self.databases = databases
 
-    def refresh(self,unit,citas,presencias,start,end,*,context_complete,input_version,observed_at=None,change_observed_at=None):
+    def refresh(self,*args,**kwargs):
+        # Source reads happen before this call; freeze cooperating local mapping/config edits
+        # from the final guard check through the atomic cache publication.
+        with instance_lock(self.databases.root):return self._prepare_refresh(*args,**kwargs)
+
+    def _prepare_refresh(self,unit,citas,presencias,start,end,*,context_complete,input_version,observed_at=None,change_observed_at=None,source_appointments=None,source_presences=None,source_ranges=None,source_refresh=True):
         if unit not in {"autos","motos"} or not context_complete or not date(2026,1,1)<=start<end:
             raise AccessError(422,"Contexto completo y período verificable requeridos")
         observed_at = observed_at or datetime.now(timezone.utc).isoformat()
         changed_at=change_observed_at or observed_at
+        if any(datetime.fromisoformat(stamp).tzinfo is None for stamp in (observed_at,changed_at)):
+            raise AccessError(422,'Las observaciones requieren zona horaria')
         guard = mapping_version(self.databases,unit)
         if verified_mapping(input_version) is None:
             input_version = json.dumps({"source_version":input_version,"mapping_version":guard},sort_keys=True)
         elif verified_mapping(input_version)!=guard:
             raise AccessError(409,"Mapeos cambiaron; reconstruir entradas desde las fuentes")
+        citas,presencias=self._canonical(unit,citas,presencias)
+        full_a,full_p=self._canonical(unit,source_appointments if source_appointments is not None else citas,source_presences if source_presences is not None else presencias)
+        return self._refresh(unit,citas,presencias,start,end,input_version,observed_at,changed_at,full_a,full_p,source_ranges,source_refresh)
+
+    def _canonical(self,unit,citas,presencias):
         cita_fields = ["id_cita","appointment_number","placa_normalizada","fecha_cita","fecha_hora_cita_lima","fecha_creacion_lima","agente","agent_id","motivos","canal_agenda","status"]
         presence_fields = ["presencia_id","placa_normalizada","fecha_visita","fuente","tiene_cotizacion","tiene_orden","numeros_cotizacion","numeros_orden"]
         if set(cita_fields)-set(citas.columns) or set(presence_fields)-set(presencias.columns):
@@ -78,8 +92,13 @@ class EffectivenessService:
         presencias["fecha_visita"] = pd.to_datetime(presencias.fecha_visita,errors="coerce")
         if citas.fecha_cita.isna().any() or presencias.fecha_visita.isna().any():
             raise AccessError(422,"Fechas de medición inválidas")
+        return citas,presencias
+
+    def _refresh(self,unit,citas,presencias,start,end,input_version,observed_at,changed_at,full_a,full_p,source_ranges,source_refresh):
         with self.databases.connect(unit) as connection:
             connection.execute("BEGIN IMMEDIATE")
+            period=(start.isoformat(),end.isoformat())
+            if source_refresh:sync_contexts(connection,encode(full_a),encode(full_p),period,changed_at,source_ranges or (period,(None,None)))
             overrides = connection.execute("SELECT presence_id,appointment_id FROM matching_overrides").fetchall()
             matching_citas=ordering_inputs(citas)
             candidates = construir_candidatos(matching_citas,presencias)
@@ -107,7 +126,8 @@ class EffectivenessService:
             precision_flags=precision_review(matches,candidates,citas)
             detail = construir_detalle_efectividad(citas,matches,presencias) if not citas.empty else pd.DataFrame(columns=["id_cita","fecha_cita"])
             scheduled = pd.to_datetime(detail.fecha_cita,errors="coerce").dt.date
-            detail = detail.loc[scheduled.ge(start)&scheduled.lt(end)].copy()
+            report_count=int((scheduled.ge(start)&scheduled.lt(end)).sum())
+            detail = detail.loc[scheduled.ge(date(2026,1,1))].copy()
             scope_ids = set(); review_count = 0
             creation_metadata={str(row['id_cita']):(row.get('creation_date'),bool(row.get('creation_time_known'))) for row in citas.to_dict('records')} if 'creation_date' in citas else {}
             for row in json.loads(encode(detail)):
@@ -115,7 +135,7 @@ class EffectivenessService:
                 label = str(row.get("persona_creditada") or "")
                 credited_id = int(label.split(":",1)[1]) if label.startswith("agent:") else None
                 review = bool(row.get("requiere_revision_manual")) or credited_id is None or identifier in precision_flags
-                review_count += int(review)
+                review_count += int(review and start.isoformat()<=str(row['fecha_cita'])[:10]<end.isoformat())
                 row["credited_agent_id"] = credited_id
                 row["requiere_revision_manual"] = review
                 if 'creation_date' in citas:
@@ -125,19 +145,39 @@ class EffectivenessService:
                 checksum = hashlib.sha256(payload.encode()).hexdigest()
                 previous = connection.execute("SELECT row_hash,payload_json FROM effectiveness_current WHERE appointment_id=?",(identifier,)).fetchone()
                 if previous and previous[0]!=checksum:
-                    connection.execute("INSERT INTO effectiveness_changes(appointment_id,before_json,after_json,observed_at) VALUES (?,?,?,?)",(identifier,previous[1],payload,changed_at))
+                    record_change(connection,identifier,previous[1],payload,changed_at)
+                    invalidate_date(connection,json.loads(previous[1])['fecha_cita'][:10],period,changed_at)
+                    invalidate_date(connection,str(row['fecha_cita'])[:10],period,changed_at)
+                elif not previous and connection.execute('SELECT 1 FROM effectiveness_reconciliations WHERE report_start<=? AND report_end>?',(str(row['fecha_cita'])[:10],str(row['fecha_cita'])[:10])).fetchone():
+                    record_change(connection,identifier,None,payload,changed_at)
+                    invalidate_date(connection,str(row['fecha_cita'])[:10],period,changed_at)
                 connection.execute("INSERT INTO effectiveness_current VALUES (?,?,?,?,?,?) ON CONFLICT(appointment_id) DO UPDATE SET scheduled_date=excluded.scheduled_date,credited_agent_id=excluded.credited_agent_id,review_required=excluded.review_required,row_hash=excluded.row_hash,payload_json=excluded.payload_json",
                     (identifier,str(row["fecha_cita"])[:10],credited_id,int(review),checksum,payload))
-            existing = connection.execute("SELECT appointment_id,payload_json FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<?",(start.isoformat(),end.isoformat())).fetchall()
+            deletion_start,deletion_end=source_ranges[0] if source_ranges else period
+            authoritative_ids=set(full_a.id_cita.astype(str))
+            existing = connection.execute("SELECT appointment_id,payload_json FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<?",(deletion_start,deletion_end)).fetchall()
             for identifier,payload in existing:
-                if identifier not in scope_ids:
-                    connection.execute("INSERT INTO effectiveness_changes(appointment_id,before_json,after_json,observed_at) VALUES (?,?,NULL,?)",(identifier,payload,changed_at))
+                if identifier not in authoritative_ids:
+                    record_change(connection,identifier,payload,None,changed_at)
+                    invalidate_date(connection,json.loads(payload)['fecha_cita'][:10],period,changed_at)
                     connection.execute("DELETE FROM effectiveness_current WHERE appointment_id=?",(identifier,))
+            # A moved/deleted source node can leave a claim outside this closed graph.
+            # Preserve its evidence, but never retain a second current claim or report zero.
+            claimed={str(row['presencia_id']) for row in json.loads(encode(detail)) if row.get('presencia_id') is not None}
+            for identifier,payload in connection.execute('SELECT appointment_id,payload_json FROM effectiveness_current').fetchall():
+                row=json.loads(payload)
+                if identifier not in scope_ids and str(row.get('presencia_id')) in claimed:
+                    row.update(es_efectiva=None,presencia_id=None,fecha_visita=None,nivel=None,diferencia_dias=None,requiere_revision_manual=True,pending_reconciliation=True)
+                    updated=json.dumps(row,ensure_ascii=False,sort_keys=True)
+                    record_change(connection,identifier,payload,updated,changed_at)
+                    invalidate_date(connection,row['fecha_cita'][:10],period,changed_at)
+                    connection.execute('UPDATE effectiveness_current SET review_required=1,row_hash=?,payload_json=? WHERE appointment_id=?',(hashlib.sha256(updated.encode()).hexdigest(),updated,identifier))
             connection.execute("INSERT INTO effectiveness_state VALUES (1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET report_start=excluded.report_start,report_end=excluded.report_end,observed_at=excluded.observed_at,input_version=excluded.input_version,appointments_json=excluded.appointments_json,presences_json=excluded.presences_json",
                 (start.isoformat(),end.isoformat(),observed_at,input_version,encode(citas),encode(presencias)))
-            connection.execute("INSERT INTO effectiveness_reconciliations VALUES (?,?,?,?) ON CONFLICT(report_start,report_end) DO UPDATE SET observed_at=excluded.observed_at,input_version=excluded.input_version",(start.isoformat(),end.isoformat(),observed_at,input_version))
+            connection.execute('INSERT INTO effectiveness_contexts VALUES (?,?,?,?,?,?,1) ON CONFLICT(report_start,report_end) DO UPDATE SET observed_at=excluded.observed_at,input_version=excluded.input_version,appointments_json=excluded.appointments_json,presences_json=excluded.presences_json,valid=1',(*period,observed_at,input_version,encode(citas),encode(presencias)))
+            connection.execute("INSERT INTO effectiveness_reconciliations(report_start,report_end,observed_at,input_version,invalidated_at) VALUES (?,?,?,?,NULL) ON CONFLICT(report_start,report_end) DO UPDATE SET observed_at=excluded.observed_at,input_version=excluded.input_version,invalidated_at=NULL",(*period,observed_at,input_version))
             connection.commit()
-            return {"rows":len(detail),"manual_review":review_count}
+            return {"rows":report_count,"manual_review":review_count}
 
     def read(self,actor,unit,start,end,agent_id=None):
         action = "individual" if agent_id is not None else "export"
@@ -165,12 +205,31 @@ class EffectivenessService:
         return {**coverage,"summary":calcular_indicadores_periodo(frame),
             "within_latest_reconciliation":state[1]<=start.isoformat() and end.isoformat()<=state[2]}
 
+    def alerts(self,actor,unit):
+        if not allowed(actor,'manual_correction',unit):raise AccessError(403,'Acceso denegado')
+        with self.databases.connect(unit) as connection:
+            changes=connection.execute('SELECT id,appointment_id,before_json,after_json,observed_at FROM effectiveness_changes WHERE post_maturation=1 AND acknowledged_at IS NULL ORDER BY id DESC LIMIT 500').fetchall()
+            stale=connection.execute('SELECT report_start,report_end,invalidated_at FROM effectiveness_reconciliations WHERE invalidated_at IS NOT NULL ORDER BY report_start').fetchall()
+        return {'changes':[dict(id=r[0],appointment_id=r[1],before=json.loads(r[2]) if r[2] else None,after=json.loads(r[3]) if r[3] else None,observed_at=r[4]) for r in changes],
+            'stale_periods':[dict(start=r[0],end=r[1],invalidated_at=r[2]) for r in stale]}
+
+    def acknowledge(self,actor,unit,identifier,reason):
+        if not allowed(actor,'manual_correction',unit):raise AccessError(403,'Acceso denegado')
+        if not reason.strip():raise AccessError(422,'Motivo requerido')
+        now=datetime.now(timezone.utc)
+        with self.databases.connect(unit) as connection:
+            cursor=connection.execute('UPDATE effectiveness_changes SET acknowledged_by=?,acknowledged_at=? WHERE id=? AND post_maturation=1 AND acknowledged_at IS NULL',(actor.user_id,now.isoformat(),identifier))
+            if cursor.rowcount!=1:raise AccessError(409,'Alerta inexistente o ya revisada')
+            connection.execute('INSERT INTO business_events(actor_user_id,action,subject,detail_json,occurred_at,confidential) VALUES (?,?,?,?,?,0)',(actor.user_id,'historical_alert_ack',str(identifier),json.dumps({'reason':reason.strip()}),int(now.timestamp())))
+            connection.commit()
+
     def override(self,actor,unit,presence_id,appointment_id,reason):
         if not allowed(actor,"manual_correction",unit) or not reason.strip():
             raise AccessError(403,"Acceso denegado o motivo requerido")
         with self.databases.connect(unit) as connection:
             connection.execute("BEGIN IMMEDIATE")
-            state = connection.execute("SELECT report_start,report_end,input_version,appointments_json,presences_json,observed_at FROM effectiveness_state").fetchone()
+            states = connection.execute("SELECT report_start,report_end,input_version,appointments_json,presences_json,observed_at FROM effectiveness_contexts WHERE valid=1 ORDER BY observed_at DESC").fetchall()
+            state=next((row for row in states if any(str(a['id_cita'])==str(appointment_id) for a in json.loads(row[3])) and any(str(p['presencia_id'])==str(presence_id) for p in json.loads(row[4]))),None)
             if not state:
                 raise AccessError(409,"Falta contexto verificado para revisión")
             if verified_mapping(state[2])!=mapping_version(self.databases,unit):
@@ -196,4 +255,4 @@ class EffectivenessService:
             connection.execute("INSERT INTO business_events(actor_user_id,action,subject,detail_json,occurred_at,confidential) VALUES (?,?,?,?,?,0)",
                 (actor.user_id,"matching_override",str(presence_id),json.dumps({"appointment_id":str(appointment_id),"reason":reason.strip()}),int(datetime.now(timezone.utc).timestamp())))
             connection.commit()
-        return self.refresh(unit,candidates_citas,candidates_presences,date.fromisoformat(state[0]),date.fromisoformat(state[1]),context_complete=True,input_version=state[2],observed_at=state[5],change_observed_at=now)
+        return self.refresh(unit,candidates_citas,candidates_presences,date.fromisoformat(state[0]),date.fromisoformat(state[1]),context_complete=True,input_version=state[2],observed_at=state[5],change_observed_at=now,source_refresh=False)

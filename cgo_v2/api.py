@@ -159,6 +159,10 @@ class MatchingCorrection(StrictModel):
     reason: str = Field(min_length=1,max_length=500)
 
 
+class AlertAcknowledgement(StrictModel):
+    reason: str = Field(min_length=1,max_length=500)
+
+
 class Subscription(StrictModel):
     endpoint: str = Field(max_length=4096)
     p256dh: str = Field(max_length=200,repr=False)
@@ -428,7 +432,7 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
 
     @app.put(prefix + "/units/{unit}/settings/{name}")
     def update_setting(unit: UnitName, name: str, data: SettingChange, current: Session = Depends(ready)):
-        require(current, "schedules" if name in {"appointment_schedule","recovery"} else "business_rules", unit)
+        require(current, "schedules" if name in {"appointment_schedule","recovery","historical_schedule"} else "business_rules", unit)
         if not data.reason.strip():
             raise AccessError(422, "Motivo requerido")
         value = validate_setting(name, data.value)
@@ -734,6 +738,15 @@ def create_app(instance_root: Path, *, identity: IdentityService | None = None) 
         if not date(2026,1,1)<=start<end or (end-start).days>366:
             raise AccessError(422,"Período inválido")
         return effectiveness.summary(current.principal,unit,start,end)
+
+    @app.get(prefix + '/units/{unit}/effectiveness/alerts')
+    def historical_alerts(unit: UnitName,current: Session=Depends(ready)):
+        return effectiveness.alerts(current.principal,unit)
+
+    @app.post(prefix + '/units/{unit}/effectiveness/alerts/{alert_id}/acknowledge',status_code=204)
+    def historical_acknowledge(unit: UnitName,alert_id: int,data: AlertAcknowledgement,current: Session=Depends(ready)):
+        effectiveness.acknowledge(current.principal,unit,alert_id,data.reason)
+        return Response(status_code=204)
 
     @app.post(prefix + "/units/{unit}/matching-overrides")
     def matching_override(unit: UnitName,data: MatchingCorrection,current: Session=Depends(ready)):

@@ -5,6 +5,22 @@ M2–M6 partial with incremental validation; full M7/M8 acceptance pending. No p
 
 ## Current resumed implementation (supersedes historical status below)
 
+After committed foundation **6441430**, schema 12 adds retained period contexts and conservative
+invalidation when later source nodes change/disappear or introduce matching competition. Closed
+components publish together; duplicate old outside-graph claims become pending reconciliation,
+without false zeros. Old valid manual contexts remain reviewable; stale contexts are blocked.
+Matured-change in-app API and audited acknowledgement apply D85 exactly; acknowledgement never
+approves matching or finance. Stale provisional commissions are hidden until reconciliation while
+approved baselines remain immutable. Optional worker history jobs share one serialized memory-only
+OAuth connection, preflight complete source workshop mappings, initialize month by month and
+apply current twice-daily/previous daily schedules. Explicit Superadmin enablement is required;
+settings UI is implemented. Real source ingestion/acceptance and remaining report/review UI pending.
+
+Latest full regression: **207 passed in 77.76s**, one upstream warning; final lock/boundary fixes
+plus two extra cases: **21 passed in 16.34s**. Flutter analyze clean, nine widget tests passed,
+release build **47.2s PASS**. No additional live source read, deployment or production change.
+The paragraphs below are prior chronological checkpoint evidence.
+
 Current uncommitted foundation after **9e7d704**: bounded Autos/Motos historical adapters and
 graph-complete context expansion, endpoint-only OAuth host commands, D84 date-only creation
 precision/manual review, final-window closing/source timestamp safeguards and schema-11 workshop

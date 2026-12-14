@@ -21,6 +21,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final reason = TextEditingController();
   String message = '';
   bool busy = true;
+  bool historyEnabled = false;
   @override
   void initState() {
     super.initState();
@@ -57,6 +58,19 @@ class _SettingsPageState extends State<SettingsPage> {
       final polling = result['polling']['value'] as Map;
       final retention = result['retention']['value'] as Map;
       final schedule = result['appointment_schedule']['value'] as Map;
+      final history = result['historical_schedule']?['value'] as Map? ?? {};
+      historyEnabled = history['enabled'] == true;
+      fields['history_start'] = TextEditingController(
+        text: '${history['start_date'] ?? '2026-01-01'}',
+      );
+      fields['history_times'] = TextEditingController(
+        text: ((history['current_times'] as List?) ?? ['12:00', '19:00']).join(
+          ', ',
+        ),
+      );
+      fields['history_previous'] = TextEditingController(
+        text: '${history['previous_time'] ?? '03:00'}',
+      );
       for (final key in ['operational', 'cloudtalk', 'tv', 'effectiveness']) {
         fields[key] = TextEditingController(text: '${polling[key]}');
       }
@@ -101,6 +115,16 @@ class _SettingsPageState extends State<SettingsPage> {
         };
       } else if (name == 'retention') {
         value = {'operational_days': int.parse(fields['days']!.text)};
+      } else if (name == 'historical_schedule') {
+        value = {
+          'enabled': historyEnabled,
+          'start_date': fields['history_start']!.text.trim(),
+          'current_times': fields['history_times']!.text
+              .split(',')
+              .map((v) => v.trim())
+              .toList(),
+          'previous_time': fields['history_previous']!.text.trim(),
+        };
       } else {
         value = {
           'timezone': 'America/Lima',
@@ -188,6 +212,34 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               if (widget.superadmin) ...[
+                const SizedBox(height: 24),
+                const Text('Conciliación histórica · hora de Lima'),
+                SwitchListTile(
+                  title: const Text('Habilitar conciliación de esta unidad'),
+                  value: historyEnabled,
+                  onChanged: (value) => setState(() => historyEnabled = value),
+                ),
+                const Text(
+                  'Requiere fuentes y sedes verificadas. Inicializa por mes; los períodos antiguos se revisan a pedido.',
+                ),
+                Wrap(
+                  spacing: 16,
+                  children: [
+                    field('history_start', 'Inicio (AAAA-MM-01)'),
+                    field(
+                      'history_times',
+                      'Mes actual · HH:MM separados por coma',
+                    ),
+                    field('history_previous', 'Mes anterior · HH:MM'),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton(
+                    onPressed: () => save('historical_schedule'),
+                    child: const Text('Guardar conciliación'),
+                  ),
+                ),
                 const SizedBox(height: 24),
                 const Text('Recolección de citas · hora de Lima'),
                 for (final day in ['weekdays', 'saturday']) ...[

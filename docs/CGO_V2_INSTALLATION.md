@@ -298,9 +298,25 @@ D83 retains the existing service classifier; unmatched descriptions remain INDET
 explicit policy eligibility. D84 compares known creation dates and flags uncertain within-day
 ties for manual review, preserving unknown source time. Graph closure may extend beyond the
 requested month; every read is bounded and only additional needed ranges are queried. Publication
-requires successful reads/closure and unchanged mappings. Source/customer live reconciliation,
-successive-period cache authority, historical correction contexts and periodic history jobs remain
-pending; do not treat these foundation commands as accepted historical/commission initialization.
+requires successful reads/closure and unchanged mappings. Successive-period authority, retained
+manual-review contexts and periodic jobs are fixture-tested. Source/customer live reconciliation
+remains pending; do not treat these commands as accepted historical/commission initialization.
+
+Optional host worker history capability (manual launch, no service/deployment):
+
+```powershell
+.venv\Scripts\python.exe -m cgo_v2 worker --instance instances/development --databricks-config .env.databricks --credentials .env.tidb-readonly
+```
+
+In Configuración, Superadmin explicitly enables historical reconciliation per unit, chooses the
+initial month (default January 2026) and at least two daily current-month times. Previous month
+is reconciled daily; initialization handles one missing older month at a time. Older periods can
+be reconciled using the bounded host commands above. All jobs share a serialized in-memory OAuth
+session; missing complete workshop mappings fail before sign-in. Authentication failure latches
+until the host manually restarts the worker after renewing sign-in; independent jobs continue.
+Source changes invalidate dependent period coverage. Cached old details remain visible as
+unavailable, and matured changes are available to authorized reviewers via the in-app alert API.
+Acknowledgement never approves financial adjustments or resolves matching conflicts.
 
 Workshop capacity references/topes are now versioned in Maestros; approval happens separately in
 Metas. Accepting a server suggestion checks its version and retains its exact fraction plus original

@@ -89,4 +89,4 @@ def test_motos_historical_context_uses_sector14_and_separate_consistent_tidb_wit
     with db.connect('motos') as c:
         assert c.execute('SELECT count(*) FROM operational_snapshots').fetchone()[0]==0
         assert c.execute('SELECT count(*) FROM source_status').fetchone()[0]==0
-        assert c.execute('SELECT count(*) FROM effectiveness_current').fetchone()[0]==1
+        assert c.execute('SELECT count(*) FROM effectiveness_current').fetchone()[0]==2

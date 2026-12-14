@@ -31,8 +31,8 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D23 | config.db/autos.db/motos.db initialized separately; isolated instance tests |
 | D24 | Full-set locked backup/restore, pre-migration safeguards, daily backup and SA global web-configurable retention tested |
 | D25 | Clean initialization; no legacy data migration; partial rule/table preservation verified; full matching/commission parity pending |
-| D26 | Jan-2026 initialization and actual source coverage pending; no fabricated history |
-| D27 | Cached global matching/manual overrides and change audit tested; historical source jobs/maturation alerts pending |
+| D26 | Fixture-tested bounded month-by-month initialization jobs from configurable Jan-2026 default; actual source/business coverage acceptance pending |
+| D27 | Cross-period graph cache/invalidation, retained manual contexts, current twice-daily/previous daily jobs and matured in-app alert API tested; report/review UI and live acceptance pending |
 | D28 | Immutable local commission baseline and signed pending differences tested; real historical input acceptance pending |
 | D29 | Day-8, reconciliation/coverage/conflict/configuration gates and stale input guard tested; SA closing route/form implemented |
 | D30 | Independent adjustment register with stale-approval denial tested; SA decision form implemented |
@@ -90,4 +90,4 @@ Partial and pending rows must not be treated as complete; acceptance gates remai
 | D82 | Owner chose stable active Motos ID counts over Autos duplicate grouping; mapped projection, cancellation/reschedule exclusion and duplicate fixture tested |
 | D83 | Owner confirmed unchanged Motos classifier after live service aggregate inspection; unmatched descriptions remain INDETERMINADO for explicit policy eligibility |
 | D84 | Owner approved known creation dates with manual review for unresolved within-day missing time; ephemeral sort keys never replace unknown source time; cases tested |
-| D85 | Owner approved day+8 00:00 Lima in-app alert cutoff; final-window closing/source-timestamp guards tested; matured-change alert implementation pending |
+| D85 | Exact day+8 00:00 Lima cutoff, initial-backfill suppression, idempotent matured change API/acknowledgement and source-timestamp safeguards tested; review UI pending |

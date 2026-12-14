@@ -37,6 +37,7 @@ class CommissionService:
         with self.databases.connect(unit) as connection:
             inputs.append(connection.execute("SELECT appointment_id,row_hash FROM effectiveness_current WHERE scheduled_date>=? AND scheduled_date<? ORDER BY appointment_id",(first.isoformat(),end)).fetchall())
             inputs.append(connection.execute("SELECT presence_id,appointment_id,updated_at FROM matching_overrides ORDER BY presence_id").fetchall())
+            inputs.append(connection.execute('SELECT report_start,report_end,invalidated_at FROM effectiveness_reconciliations WHERE report_start<? AND report_end>? ORDER BY report_start,report_end',(end,first.isoformat())).fetchall())
         from .effectiveness import mapping_version
         inputs.append(mapping_version(self.databases,unit))
         return hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()
@@ -128,13 +129,17 @@ class CommissionService:
         self.require(actor,"individual",unit,agent_id)
         month_start(month)
         with self.databases.connect(unit) as connection:
-            calculation = connection.execute("SELECT amount_cents,calculation_state,calculation_json,unresolved_conflicts FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
+            calculation = connection.execute("SELECT amount_cents,calculation_state,calculation_json,unresolved_conflicts,input_guard FROM commission_calculations WHERE agent_id=? AND month=? ORDER BY id DESC LIMIT 1",(agent_id,month)).fetchone()
             closing = connection.execute("SELECT id,approved_cents FROM commission_closings WHERE agent_id=? AND month=?",(agent_id,month)).fetchone()
             approved,pending = 0,False
             if closing:
                 approved = connection.execute("SELECT COALESCE(SUM(difference_cents),0) FROM commission_adjustments WHERE closing_id=? AND status='approved'",(closing[0],)).fetchone()[0]
                 pending = connection.execute("SELECT 1 FROM commission_adjustments WHERE closing_id=? AND status='pending'",(closing[0],)).fetchone() is not None
+        fresh=bool(calculation and calculation[4]==self._input_guard(unit,agent_id,month))
+        if calculation and not fresh:
+            calculation=(None,'pending_reconciliation',json.dumps({'state':'pending_reconciliation','amount_cents':None}),calculation[3],calculation[4])
         return {"state":"pending_adjustment" if pending else "closed" if closing else calculation[1] if calculation else "pending_configuration",
+            "calculation_fresh":fresh,
             "provisional_cents":calculation[0] if calculation else None,
             "calculation_state":calculation[1] if calculation else "pending_configuration",
             "calculation":json.loads(calculation[2]) if calculation else {},

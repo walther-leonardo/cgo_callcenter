@@ -234,3 +234,25 @@ Reduction requests may explicitly accept a one-day server suggestion with
 rejected and the server stores the exact rational fraction, never the displayed rounded decimal.
 Numeric strings support bounded exact rationals such as `1/3`; malformed/huge exponent/precision
 inputs are rejected before large-number allocation. Decimal text is presentation only.
+
+## Historical reconciliation and in-app review
+
+Period coverage is unavailable when a later source read changes its matching context. Cached
+detail remains reviewable; unavailable coverage never becomes a zero. Global closed components
+are persisted together, with one current claim per presence. Manual corrections can use any
+valid retained period context and preserve the original source observation timestamp.
+GET `/units/{unit}/effectiveness/alerts`: manual-correction permission; up to 500 unacknowledged
+post-maturation changes plus stale periods. No Viewer/TV access or individual/financial push.
+POST `/units/{unit}/effectiveness/alerts/{id}/acknowledge`: `{reason}`; audited acknowledgement
+only, without resolving matching conflicts, reconciling sources or approving commissions.
+Maturity begins scheduled date +8 at 00:00 America/Lima. Initial backfill does not create alerts.
+Commission reads expose `calculation_fresh`; changed source/config guards hide the stale
+provisional result until worker reconciliation. Approved closing baselines remain preserved.
+
+Unit settings add `historical_schedule` (Superadmin writes): `enabled:false`,
+`start_date:"2026-01-01"` (first of a month, never before January 2026),
+`current_times:["12:00","19:00"]` (2–8 distinct Lima daily times), `previous_time:"03:00"`.
+The explicit worker `--databricks-config` option enables source-session capability; local settings
+and verified complete workshop mappings are still required. Initialization handles one missing
+older month per invocation, current month at least twice daily, previous month daily; older
+reconciliation is also available through bounded host commands. HTTP does not launch jobs/OAuth.

@@ -3,7 +3,39 @@
 Updated: 2026-12-13 (America/Lima). Branch: feature/cgo-v2.
 Binding requirements: CGO_V2_MASTER_PLAN.md, D01-D85 (D80–D85 explicitly approved in chat). No main merge, push or deployment.
 
-## Current historical/capacity foundation checkpoint
+## Current cross-period/history job checkpoint
+
+- Previous committed foundation **6441430**. Current validated batch: schema **12**, separate
+  retained period contexts, source-change invalidation, graph-wide atomic results, authoritative
+  deletion handling and clearing stale outside-graph presence claims without inventing zeros.
+  Coverage is invalidated for affected neighboring periods, including previously verified-empty
+  periods receiving a new boundary appointment. Old valid manual contexts remain usable;
+  invalidated contexts cannot apply stale corrections. Final mapping guard/publication is locked.
+- D85 matured-change evidence and authenticated alert/acknowledgement API implemented. Exact
+  Lima +8 cutoff, initial-backfill suppression, idempotence, acknowledgement audit and unit/role
+  restrictions tested. No individual/financial push or automatic financial approval. Full review UI
+  remains pending. Manual corrections retain original source observation time.
+- Commission input guards include coverage invalidation; reads mark stale calculations pending
+  until worker reconciliation, preserving immutable approved baselines.
+- Optional worker `--databricks-config`: one serialized in-memory OAuth session for both units,
+  current-month twice-daily slots, daily previous month and one older missing month per invocation
+  from configurable January-2026 default. Complete workshop mappings are checked before OAuth.
+  Historical settings are disabled until explicit Superadmin configuration; Spanish settings form
+  added. Authentication failure latches to avoid repeated browser prompts; other jobs continue.
+- **207 backend tests passed in 77.76s**, one upstream warning, PASS — Simulated. Subsequent final
+  publication lock/boundary-invalidating changes and two additional cases: **21 passed in 16.34s**.
+  Earlier focused commission/cache regression: **44 passed**. Flutter analyze clean, nine widget
+  tests passed, release build **47.2s PASS**. Initial sandbox SDK-cache command stalled; scoped
+  approved SDK checks succeeded and the initial command was stopped. Compile/diff checks pass.
+- Schema-11 migration preserves current detail/calculation data, backs up all three databases,
+  backfills the latest canonical context and marks older unrecoverable coverage unavailable.
+- No new live source query or production process/browser/profile change in this batch.
+- **Exact next action:** complete effectiveness report/scorecard/candidate-review and alert UI,
+  user administration and notification-recipient/rule UI; then independent install/resource/device
+  acceptance. Real identity/workshop mappings, historical business inputs and live/customer parity
+  remain acceptance gates; historical initialization and M4–M8 are not accepted as complete.
+
+## Prior historical/capacity foundation checkpoint
 
 - Last committed checkpoint **9e7d704** (174 backend/eight Flutter tests); subsequent work below
   is the current validated batch being prepared for commit. Preserve it on interruption.

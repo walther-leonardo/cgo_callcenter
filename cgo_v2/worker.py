@@ -55,9 +55,17 @@ def backup_daily(databases,now,retention_days=7):
                 shutil.rmtree(resolved)
 
 
-def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetime.now(LIMA)):
+def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetime.now(LIMA),databricks_config=None):
     worker = Worker(databases,clock=clock)
     now = clock()
+    if databricks_config:
+        from .historical_jobs import HistoricalRunner
+        history=HistoricalRunner(databases,databricks_config,credentials,clock=clock)
+        worker.closers.append(history.close)
+        for unit in ('autos','motos'):
+            for kind in ('current','previous','initialize'):
+                worker.add(Job('history_'+unit+'_'+kind,unit,lambda unit=unit,kind=kind:history.run(unit,kind),now,
+                    lambda current:current+timedelta(minutes=1),configurable_recovery=True))
     worker.add(Job("daily_backup","autos",lambda:backup_daily(databases,clock(),backup_retention(databases)),daily_due(now),daily_due,retries=0))
 
     def cleanup():
@@ -130,8 +138,8 @@ def make_worker(databases,credentials=None,push_config=None,clock=lambda:datetim
     return worker
 
 
-def run(databases,credentials=None,push_config=None):
-    worker = make_worker(databases,credentials,push_config)
+def run(databases,credentials=None,push_config=None,databricks_config=None):
+    worker = make_worker(databases,credentials,push_config,databricks_config=databricks_config)
     stop = threading.Event()
     try:
         while not stop.is_set():

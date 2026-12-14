@@ -111,7 +111,7 @@ def main():
         print(f"Local reconciliation: {result['state']}; unchanged={result['unchanged']}. No source queries or closing performed.")
     elif args.command == "worker":
         from .worker import run
-        run(databases,args.credentials,args.push_config)
+        run(databases,args.credentials,args.push_config,args.databricks_config)
     elif args.command == "push-key":
         from .push_delivery import generate_key
         generate_key(root / "push_keys" / "private.pem")

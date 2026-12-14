@@ -6,6 +6,13 @@ import pytest
 from cgo_v2.storage import DatabaseSet, _CONFIG_SCHEMA, _UNIT_SCHEMA
 
 
+def remove_schema12(connection):
+    connection.execute('DROP TABLE effectiveness_contexts')
+    connection.execute('ALTER TABLE effectiveness_reconciliations DROP COLUMN invalidated_at')
+    for column in ('post_maturation','acknowledged_by','acknowledged_at'):
+        connection.execute(f'ALTER TABLE effectiveness_changes DROP COLUMN {column}')
+
+
 def test_v1_foundation_migration_preserves_data_and_backs_up_first(tmp_path):
     db = DatabaseSet(tmp_path / "instance")
     db.root.mkdir()
@@ -59,7 +66,9 @@ def test_schema9_upgrade_adds_calculation_details_without_recreating_coverage(tm
     db = DatabaseSet(tmp_path / "instance");db.initialize()
     for name in ("config","autos","motos"):
         with db.connect(name) as c:
-            if name!="config": c.execute("ALTER TABLE commission_calculations DROP COLUMN calculation_json")
+            if name!="config":
+                remove_schema12(c)
+                c.execute("ALTER TABLE commission_calculations DROP COLUMN calculation_json")
             else:
                 c.execute("DROP TABLE workshop_date_caps");c.execute("DROP TABLE workshop_capacities")
                 c.execute("ALTER TABLE target_reductions DROP COLUMN capacity_basis_json")
@@ -80,6 +89,7 @@ def test_schema10_capacity_upgrade_preserves_existing_reduction_and_does_not_see
             if name=='config':
                 c.execute('DROP TABLE workshop_date_caps');c.execute('DROP TABLE workshop_capacities')
                 c.execute('ALTER TABLE target_reductions DROP COLUMN capacity_basis_json')
+            else:remove_schema12(c)
             c.execute('PRAGMA user_version=10');c.commit()
     db.initialize()
     with db.connect('config') as c:

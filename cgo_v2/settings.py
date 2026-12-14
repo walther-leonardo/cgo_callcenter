@@ -1,5 +1,5 @@
 """Validated, non-secret unit settings. Business targets/policies have separate contracts."""
-from datetime import time
+from datetime import time,date
 import json
 from typing import Literal
 
@@ -53,7 +53,29 @@ class AppointmentSchedule(StrictModel):
     intensive_minutes: int = Field(default=3, ge=1, le=120)
 
 
-CATALOG = {"polling": Polling, "retention": Retention, "appointment_schedule": AppointmentSchedule,"recovery":Recovery}
+class HistoricalSchedule(StrictModel):
+    enabled: bool = False
+    start_date: str = '2026-01-01'
+    current_times: list[str] = Field(default_factory=lambda:['12:00','19:00'],min_length=2,max_length=8)
+    previous_time: str = '03:00'
+
+    @model_validator(mode='after')
+    def bounded(self):
+        first=date.fromisoformat(self.start_date)
+        if first.day!=1 or first<date(2026,1,1):raise ValueError('Inicio histórico inválido')
+        values=self.current_times+[self.previous_time]
+        if len(set(self.current_times))!=len(self.current_times) or any(len(value)!=5 or time.fromisoformat(value).isoformat(timespec='minutes')!=value for value in values):
+            raise ValueError('Horarios históricos inválidos')
+        return self
+
+
+CATALOG = {"polling": Polling, "retention": Retention, "appointment_schedule": AppointmentSchedule,"recovery":Recovery,'historical_schedule':HistoricalSchedule}
+
+
+def historical_schedule(databases,unit):
+    with databases.connect('config') as connection:
+        row=connection.execute("SELECT value_json FROM settings WHERE unit=? AND name='historical_schedule'",(unit,)).fetchone()
+    return HistoricalSchedule.model_validate(json.loads(row[0]) if row else {})
 
 
 def validate_setting(name: str, value: dict) -> dict:
